@@ -2005,7 +2005,7 @@
         <fullname>Sony PlayStation 3</fullname>
         <path>%ROMPATH%/ps3</path>
         <extension>.desktop .ps3 .PS3 .ps3dir .PS3DIR .psn .PSN .iso .ISO</extension>
-        <command label="RPCS3 (Standalone)">env QT_QPA_PLATFORM=xcb ./Apps/RPCS3/lanzar.sh --no-gui %ROM%</command>
+        <command label="RPCS3 (Standalone)">./Apps/RPCS3/lanzar.sh --no-gui %ROM%</command>
         <platform>ps3</platform>
         <theme>ps3</theme>
     </system>
