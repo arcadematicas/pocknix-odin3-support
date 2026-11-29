@@ -2005,13 +2005,10 @@
         <fullname>Sony PlayStation 3</fullname>
         <path>%ROMPATH%/ps3</path>
         <extension>.desktop .ps3 .PS3 .ps3dir .PS3DIR .psn .PSN .iso .ISO</extension>
-        <command label="RPCS3 PSN (Standalone)">%EMULATOR_RPCS3% --no-gui ./ROMs/ps3/dev_hdd0/game/%INJECT%=%BASENAME%.psn</command>
-        <command label="RPCS3 Directory (Standalone)">./Apps/RPCS3/lanzar.sh --no-gui %ROM%</command>
+        <command label="RPCS3 (Standalone)">env QT_QPA_PLATFORM=xcb ./Apps/RPCS3/lanzar.sh --no-gui %ROM%</command>
         <platform>ps3</platform>
         <theme>ps3</theme>
-    <command label="RPCS3 Shortcut (Standalone)">%ENABLESHORTCUTS% %EMULATOR_OS-SHELL% %ROM%</command>
-        <command label="RPCS3 Game Serial (Standalone)">%EMULATOR_RPCS3% --no-gui %RPCS3_GAMEID%:%INJECT%=%BASENAME%.ps3</command>
-        </system>
+    </system>
     <system>
         <name>ps4</name>
         <fullname>Sony PlayStation 4</fullname>
