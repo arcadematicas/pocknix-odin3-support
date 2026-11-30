@@ -225,3 +225,20 @@ no se mueve lo suficiente para distinguirlo del ruido.
 **Consecuencia importante**: si esto se sostiene, **el kernel 8 no hace falta** para arreglar la
 suspensión: se queda el 7 con el lote DP/dock y los ajustes de GPU, y el "suspend-safe" queda
 guardado como plan B.
+
+## 10. 30/11/2026 — restaurado lo que se quitó como sospechoso
+
+La suspensión está resuelta con el servicio `pocknix-fake-suspend` (BSP 64) y el kernel `7.2.15-8`
+lleva **19 h de uptime** sin reinicios. Como el kernel 8 no era la causa, se devuelve el lote que
+se había retirado:
+
+- **Reactiva­dos** en `kernel/sm8750/patches/20-sm8750/`: `0620`, `0621`, `0622`, `0623`, `0624`,
+  `2170` (poll térmico GPU) y `2171` (`perfmode_bw` en A8x).
+- **DTS** (`cq8725s-ayn-common.dtsi`): vuelve `link-frequencies` en `&mdss_dp0_out` **hasta HBR3
+  (810 MHz)** y `try-power-role = "sink"` en `/pmic-glink/connector@0`.
+- `9999` (mapa de cooling de GPU) se queda como está.
+- `pkgrel` del kernel a **9** para forzar rebuild.
+
+**Pendiente de validar**: build del kernel, instalación, 3 ciclos de suspensión (`rtcwake` 2/10/30
+min, mismo `boot_id`), audio class-H, mando y dock con DP. Si algo falla, el paquete `7.2.15-8`
+sigue en `localrepo` para volver.

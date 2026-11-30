@@ -137,3 +137,10 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · **(F)** Fransis delante · **(A)** Al
 - Tienda de AppImages: revisar `metalmike17/appimage-vault` e integrar lo que sirva.
 - Paquete propio de PyQt6 (`calvos-pyqt6`) para no depender de pip.
 - Puente Plasma -> perfil de energia para el resto de dispositivos ARM (hoy es de la Odin).
+
+- [ ] **(A)** **Kernel `7.2.15-12`** construido y empaquetado el 30/11: DTB con **HBR3 + try-power-role=sink**
+      (reconstruidos), los 7 parches de DP/GPU ya presentes (la "trampa" del `-8`) y la serie de audio
+      armada **0087 + 0088**. Pendiente: instalar en la Odin, 3 ciclos de suspensión, audio con 4 replugs
+      y dock DP 4K60. Ver `docs/AUDIO-SERIE-ARMADA-20261129.md` y `docs/KERNEL-BUILD-TRAMPAS.md`.
+- [ ] **Audio `0083` + `0089`** de armada: conflicto de contexto, fusionar a mano (`0089` es el que
+      explica el "se oye raro hasta reenchufar").
