@@ -26,3 +26,29 @@ tools/calvos-tg.sh -t 14 "texto"             # a un tema concreto
 
 Funciona desde los dos equipos. Pendiente: engancharlo a `make publish-image` para que la build se
 anuncie sola en releases con el `.zst` y el `SHA256SUMS`.
+
+## Flujo de release (imagen → partes → anuncio)
+
+Todo va a Telegram; en R2 no se publican imágenes (ocupan demasiado).
+
+```bash
+DEVICE=sm8750 make sd-image        # construye build/image/sm8750/pocknix-sm8750-sd.img
+DEVICE=sm8750 make publish-image   # comprime a .zst fechado + .sha256 (sin remoto: no sube)
+DEVICE=sm8750 make release         # trocea en <4 GB, checksums y MUESTRA el anuncio
+DEVICE=sm8750 make release ARGS=--publicar   # lo publica en el tema releases
+```
+
+`make release` deja en `build/image/sm8750/`:
+
+- `pocknix-sm8750-AAAAMMDD-sd.img.zst.part00…` — partes de **3.984.588.800 B** (3,98 GB, la
+  convención de siempre; cabe en el límite de 4 GB de Telegram)
+- `pocknix-sm8750-AAAAMMDD-sd.img.zst-SHA256SUMS.txt` — checksums de todas las partes
+
+y publica un mensaje con: fecha, tamaño, lista de partes, **sha256 del fichero completo**, sha256 de
+cada parte, cómo unirlas (`cat …part* > img.zst`), cómo comprobarlas y cómo flashear.
+
+**Los ficheros no se suben solos**: a un mensaje de un bot no se le pueden añadir adjuntos. El
+anuncio queda publicado y Fransis **responde a ese mensaje** con las partes y el `SHA256SUMS`.
+
+Opcional: `ARGS="--publicar --notas \"kernel 7.2.15-12; audio 0087/0088; DTB HBR3\""` añade la lista
+de cambios al anuncio.
