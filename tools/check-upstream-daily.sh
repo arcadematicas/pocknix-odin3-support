@@ -30,30 +30,29 @@ done
 OUTDIR="${XDG_DATA_HOME:-${HOME}/.local/share}/pocknix/upstream"
 mkdir -p "${OUTDIR}"
 
-# --- MAKO: seguimiento de soporte AArch64 -------------------------------------
-# Interesa saber (a) si hay release nueva del Renderer y (b) si esa release ya trae
-# binarios aarch64/arm64. Mientras siga en x86_64 no hay nada que hacer en nuestro lado.
+# --- MAKO arm64: SOLO el fork comunitario (Ken5998) ---------------------------
+# El MAKO oficial (eugeniosegala) no publica binario ARM y no nos interesa para la Odin.
+# Lo que seguimos es el fork que compila el Renderer v5 para aarch64. Ver docs/FRAME-GEN-ARM.md.
 mako_line() {
-  timeout 40 curl -fsSL -H 'User-Agent: pocknix-upstream-check' \
-    'https://api.github.com/repos/eugeniosegala/MAKO/releases?per_page=10' 2>/dev/null \
-  | python3 -c '
-import json, sys
+  timeout 40 python3 - <<'PY' 2>/dev/null || echo "MAKO arm64: sin datos (red)"
+import json, urllib.request
+UA = {"User-Agent": "pocknix-upstream-check", "Accept": "application/vnd.github+json"}
+def get(u):
+    req = urllib.request.Request(u, headers=UA)
+    return json.load(urllib.request.urlopen(req, timeout=20))
 try:
-    rel = json.load(sys.stdin)
+    rel = get("https://api.github.com/repos/Ken5998/mako-arm64/releases?per_page=5")
 except Exception:
-    print("MAKO: sin datos (API)"); raise SystemExit
-render = next((r for r in rel if str(r.get("tag_name","")).startswith("render-")), None)
-plugin = next((r for r in rel if str(r.get("tag_name","")).startswith("plugin-")), None)
-if not render:
-    print("MAKO: sin releases"); raise SystemExit
-assets = " ".join(a.get("name","") for a in render.get("assets", []))
-arm = any(t in assets.lower() for t in ("aarch64", "arm64"))
-print("MAKO: %s (%s) | aarch64=%s | plugin=%s" % (
-    render.get("tag_name"),
-    (render.get("published_at") or "")[:10],
-    "SI" if arm else "NO",
-    (plugin or {}).get("tag_name", "?")))
-' 2>/dev/null || echo "MAKO: sin datos (red)"
+    print("MAKO arm64: sin datos (API)"); raise SystemExit
+if not rel:
+    print("MAKO arm64 (Ken5998): sin releases"); raise SystemExit
+r = rel[0]
+assets = [a.get("name", "") for a in r.get("assets", [])]
+arm = [a for a in assets if "arm64" in a.lower() or "aarch64" in a.lower()]
+print("MAKO arm64 (Ken5998): %s (%s) | assets=%d | arm64=%s" % (
+    r.get("tag_name", "?"), (r.get("published_at") or "")[:10], len(assets),
+    ", ".join(arm) if arm else "NO"))
+PY
 }
 # --- Hooandee: plugins que van en la imagen -----------------------------------
 # Delegado en tools/check-hooandee.sh. El "Panel de Control" se vende y se autoactualiza en el

@@ -1369,3 +1369,28 @@ Reglas cortas:
   - la **guía de usuario** correspondiente en `docs/guias/` (qué es, dónde está,
     cómo se usa) y, si toca, el documento técnico de `docs/`.
 - Las guías de `docs/guias/` son **de usuario**; el detalle interno sigue en `docs/`.
+
+
+## REGLA PERMANENTE (29/11/2026) — trazabilidad de TODO mensaje a terceros
+- Todo mensaje que mandemos a un sitio ajeno (issue, PR, comentario, review, Bugzilla, foro,
+  Discord, Telegram de un proyecto) se anota EL MISMO DIA en
+  pocknix-odin3-support/docs/UPSTREAM-TRACKER.md: fecha, enlace, tipo, estado, "depende de",
+  siguiente accion. Si no esta en la tabla, no existe.
+- La fila NO se borra hasta que el hilo se cierre o se de por resuelto; entonces pasa a
+  "closed/hecho" y se archiva.
+- Antes de decir "no se que paso con X": mirar el tracker y refrescar con
+  `python3 tools/upstream-tracker.py --dry-run --report`.
+- Fransis pierde la pista: el control es responsabilidad nuestra, no suya.
+
+
+## REGLA DE ARQUITECTURA (29/11/2026) — un solo puesto de trabajo
+- La Odin 3 es SOLO el objetivo de las pruebas. NO se trabaja desde ella ni se edita alli.
+- Se trabaja desde el portatil (esta maquina, /home/fransis) o desde el sobremesa
+  (192.168.4.60). Nada de copias bifurcadas: una sola fuente de verdad; lo que se genere en la
+  Odin se trae aqui, nunca al reves.
+- Todos los chivatos (tracker de repos/issues, noticias, vigias, cron) viven en el portatil,
+  que esta siempre encendido: systemd --user + ~/bin/avisar-telegram.sh
+  (credenciales en ~/peanuts-watch/telegram.env).
+- Programar algo en la Odin "porque esta a mano" es un error: se mueve al portatil.
+- Instalado el 29/11: upstream-tracker.service + .timer (08:30 diario, Persistent=true),
+  estado en ~/.local/share/upstream-tracker/state.json.

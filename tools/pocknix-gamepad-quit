@@ -14,25 +14,29 @@
 #
 #  QUE HACE
 #    Escucha el mando fisico (sin capturarlo: el emulador sigue recibiendo sus
-#    botones) y, al detectar START+SELECT, cierra la aplicacion que ES-DE haya
-#    lanzado: primero SIGTERM (para que guarde), y si en TIMEOUT segundos sigue
-#    viva, SIGKILL.
+#    botones) y, al detectar L1+R1+START+SELECT, cierra la app en curso: primero
+#    SIGTERM (para que guarde), y si en TIMEOUT segundos sigue viva, SIGKILL.
 #
-#  POR QUE "EL HIJO DE ES-DE" Y NO "LA VENTANA ACTIVA"
-#    Porque el foco se queda en ES-DE; la ventana del emulador puede no tenerlo.
-#    ES-DE lanza los emuladores con `Apps/<X>/lanzar.sh` (que hace exec), asi que
-#    la app cuelga de ES-DE en el arbol de procesos. Se cierra TODO lo que cuelgue
-#    de ES-DE, menos ES-DE.
+#  DOS ORIGENES
+#    - ES-DE/DeckStation: se cierra TODO lo que cuelgue de ES-DE, menos ES-DE.
+#    - Steam: se lee el appid en foco de gamescope (xprop -root
+#      GAMESCOPE_FOCUSED_APP, DISPLAY=:0) y se cierra el arbol de
+#      SteamLaunch AppId=<appid> (o el proceso cuyo cmdline contenga el appid).
+#      Se ignoran el appid 0 y el 769 (UI de Steam).
+#    START+SELECT solo NO vale: el cliente Steam se queda el combo y abre su
+#    teclado. Por eso el combo por defecto incluye tambien L1 y R1.
 #
 #  USO
 #    pocknix-gamepad-quit              # servicio: escucha el mando
-#    pocknix-gamepad-quit --status     # que mando usa, que hijo cerraria
+#    pocknix-gamepad-quit --status     # mandos, arbol de ES-DE y appid de Steam
 #    pocknix-gamepad-quit --once       # cierra ahora (sin mando, para probar)
-#    pocknix-gamepad-quit --combo START+SELECT
+#    pocknix-gamepad-quit --combo L1+R1+START+SELECT   (por defecto)
+#    pocknix-gamepad-quit --combo START+SELECT         (lo consume Steam)
 #    pocknix-gamepad-quit --device "AYN Odin3 Gamepad"
 # ===========================================================================
 import argparse
 import os
+import re
 import signal
 import struct
 import subprocess
@@ -110,6 +114,81 @@ def descendientes(pid, vistos=None):
             salida.append(hp)
             cola.append(hp)
     return salida
+
+
+# ---------------------------------------------------------- juego de Steam en foco
+STEAM_UI_APPIDS = (0, 769)     # 0 = nadie, 769 = UI de Steam (QAM, biblioteca...)
+
+
+def _appid_de_xprop(mando):
+    """Extrae el appid de la salida de xprop; None si no hay atom/respuesta."""
+    try:
+        salida = subprocess.run(mando, capture_output=True, text=True, timeout=5,
+                                env=dict(os.environ, DISPLAY=":0")).stdout
+    except Exception:
+        return None
+    m = re.search(r"=\s*(0x[0-9a-fA-F]+|[0-9]+)", salida)
+    if not m:
+        return None
+    valor = m.group(1)
+    return int(valor, 16) if valor.lower().startswith("0x") else int(valor)
+
+
+def steam_appid_en_foco():
+    """Appid del juego de Steam en primer plano, o None (UI de Steam incluida)."""
+    appid = _appid_de_xprop(["xprop", "-root", "GAMESCOPE_FOCUSED_APP"])
+    if appid is None:
+        # El servicio corre como 'deck', pero si se lanza como root el Xauthority
+        # de deck es el que vale. runuser solo existe/funciona siendo root.
+        appid = _appid_de_xprop(["runuser", "-u", "deck", "--", "env", "DISPLAY=:0",
+                                 "xprop", "-root", "GAMESCOPE_FOCUSED_APP"])
+    if appid is None or appid in STEAM_UI_APPIDS:
+        return None
+    return appid
+
+
+def pids_con_appid(appid):
+    """Fallback: procesos cuyo cmdline contiene el appid (sin nosotros)."""
+    token = str(appid).encode()
+    pids = []
+    for entrada in os.listdir("/proc"):
+        if not entrada.isdigit():
+            continue
+        pid = int(entrada)
+        if pid == os.getpid():
+            continue
+        try:
+            with open("/proc/%d/cmdline" % pid, "rb") as f:
+                cmdline = f.read().replace(b"\0", b" ")
+        except OSError:
+            continue
+        if token in cmdline:
+            pids.append(pid)
+    return pids
+
+
+def arbol_steam(appid):
+    """Raices del juego de Steam y todos sus descendientes."""
+    if not appid:
+        return []
+    raices = []
+    try:
+        salida = subprocess.run(["pgrep", "-af", "SteamLaunch AppId=%d" % appid],
+                                capture_output=True, text=True, timeout=5).stdout
+        for linea in salida.splitlines():
+            pid = linea.split(None, 1)[0]
+            if pid.isdigit():
+                raices.append(int(pid))
+    except Exception:
+        pass
+    if not raices:
+        raices = pids_con_appid(appid)
+    if not raices:
+        return []
+    arbol = set(raices)
+    for p in raices:
+        arbol.update(descendientes(p))
+    return sorted(p for p in arbol if p != os.getpid())
 
 
 # ------------------------------------------------------------------------ la accion
@@ -228,7 +307,7 @@ def con_ascendientes(objetivos, esde=None):
     return sorted(todos)
 
 
-def cerrar_app(esde, timeout=TIMEOUT):
+def cerrar_app(esde, timeout=TIMEOUT, appid=None):
     objetivos = []
 
     # 1) lo que cuelga de ES-DE (el caso normal)
@@ -243,12 +322,21 @@ def cerrar_app(esde, timeout=TIMEOUT):
         log("  ventanas de aplicacion: %s" % " ".join(map(str, por_ventana)))
         objetivos.extend(por_ventana)
 
-    objetivos = [p for p in objetivos if p != os.getpid()]
+    # 3) juego de Steam en primer plano: SteamLaunch AppId=<appid> + su arbol
+    if appid:
+        steam = arbol_steam(appid)
+        if steam:
+            log("  Steam appid %d: %s" % (appid, " ".join(map(str, steam))))
+            objetivos.extend(steam)
+        else:
+            log("  Steam appid %d: no encuentro su proceso" % appid)
+
+    objetivos = sorted(set(p for p in objetivos if p != os.getpid()))
     if not objetivos:
-        log("  no encuentro ninguna aplicacion que cerrar (ni hijo de ES-DE ni ventana)")
+        log("  no encuentro nada que cerrar (ni ES-DE, ni ventana, ni juego de Steam)")
         return False
 
-    # 3) con sus padres: el runner del AppImage tambien hay que cerrarlo
+    # 4) con sus padres: el runner del AppImage tambien hay que cerrarlo
     objetivos = con_ascendientes(objetivos, esde)
 
     log("  cerrando %d proceso(s): %s" % (len(objetivos), " ".join(map(str, objetivos))))
@@ -310,7 +398,7 @@ def escuchar(ruta, combo, esde=None):
                     if ahora - ultimo_disparo > 1.5:      # anti-rebote
                         ultimo_disparo = ahora
                         log("\n  COMBO detectado (%s)" % "+".join(combo))
-                        cerrar_app(pid_de_esde())
+                        cerrar_app(pid_de_esde(), TIMEOUT, steam_appid_en_foco())
     except OSError as e:
         log("  %s ya no existe (%s); toca volver a buscar los mandos" % (ruta, e))
         return
@@ -322,7 +410,8 @@ def main():
     ap = argparse.ArgumentParser(add_help=True)
     ap.add_argument("--device", action="append", default=None,
                     help="nombre del mando (por defecto: AYN Odin3 y el virtual de InputPlumber)")
-    ap.add_argument("--combo", default="START+SELECT", help="botones que disparan (por defecto START+SELECT)")
+    ap.add_argument("--combo", default="L1+R1+START+SELECT",
+                    help="botones que disparan (por defecto L1+R1+START+SELECT; START+SELECT lo consume Steam)")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="segundos antes de SIGKILL")
     ap.add_argument("--status", action="store_true", help="informa y sale")
     ap.add_argument("--once", action="store_true", help="cierra ahora, sin escuchar el mando")
@@ -349,11 +438,17 @@ def main():
         print("ES-DE: %s" % ("pid %d" % esde if esde else "no esta corriendo"))
         if esde:
             print("cerraria: %s" % (" ".join(map(str, descendientes(esde))) or "(nada)"))
+        appid = steam_appid_en_foco()
+        if appid:
+            print("Steam appid en foco: %d; árbol: %s"
+                  % (appid, " ".join(map(str, arbol_steam(appid))) or "(nada)"))
+        else:
+            print("sin juego de Steam")
         return 0
 
     if args.once:
-        print("cerrando lo que cuelgue de ES-DE (pid %s)..." % esde)
-        cerrar_app(esde, TIMEOUT)
+        print("cerrando ES-DE (pid %s) y juego de Steam en foco..." % esde)
+        cerrar_app(esde, TIMEOUT, steam_appid_en_foco())
         return 0
 
     if not encontrados:

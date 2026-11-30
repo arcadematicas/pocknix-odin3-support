@@ -39,7 +39,7 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · **(F)** Fransis delante · **(A)** Al
 - [ ] **(F)** Mando en modo juego con Peanuts (Steam Input ON y OFF). En escritorio ya va con
       `SDL_GAMECONTROLLER_IGNORE_DEVICES=0x2020/0x3001`.
 - [ ] **(F)** RustDesk: escala **100 % + reconectar**; si el cursor cuadra, decidir 100 % o cliente
-      web. (Bug KDE #466276.)
+      web.
 - [ ] **(F)** VA-API real: Moonlight H.264/HEVC y 4K HEVC en mpv; consumo; que no interfiera con
       captura/Steam.
 - [ ] **(F)** DeckStation: PS2 (`ICO`/`Shadow of the Colossus`), PS3 (`Saint Seiya`), openbor.
@@ -92,23 +92,25 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · **(F)** Fransis delante · **(A)** Al
 - [ ] **RustDesk (rustdesk/rustdesk)** — abrir issue: *aarch64 AppImage bundles GStreamer 1.16 +
       libpipewire 0.2 → SIGSEGV (`pw_thread_loop_new`) al capturar con el portal ScreenCast/
       RemoteDesktop en PipeWire 1.x; el `.deb` funciona*. Adjuntar stack y versiones.
-- [ ] **KDE #466276** (cursor con escalado; duplicados #471997, #524406) — comentar nuestro caso:
-      Odin 3, 1 salida **rotada** a escala 1.5, RustDesk; workaround 100 % + reconectar; web client OK.
-- [ ] **Armada / ROCKNIX** — compartir el fix del zumbido: `qcom,ssp-period = <6>` +
-      `qcom,pcm-ports-mask = <0x204>` en `&swr1` (docs/AUDIO-ZUMBIDO-20261126.md); y ROCKNIX#3655
-      (DSP en suspensión) cuando lo probemos.
-- [ ] **Peanuts PR #130** — comentar que el AppImage necesita **`xcb-util-cursor`** además de
-      zenity/PyQt6 (la doc no lo dice) y que en Linux el idioma va por `DM_LANG` en
-      `settings.env`/`<titleID>.env`; ofrecer el hallazgo. **Añadir**: el launcher Linux no
-      tiene pantalla de firmware y EoW crashea sin las fuentes de consola (issue #7, ya cerrado
-      en Android); nosotros lo resolvemos con `nximport_cli fonts` + `DM_FONT_DIR`
-      (`docs/PEANUTS.md`).
+- [x] ~~**KDE #466276** (cursor con escalado)~~ — **descartado 29/11**: no se reporta nada.
+      El workaround 100 % + reconectar es suficiente.
+- [x] ~~**Armada / ROCKNIX**: fix del zumbido~~ — **descartado 29/11**: el fix
+      (`qcom,ssp-period = <6>` + `pcm-ports-mask = <0x204>` en `&swr1`,
+      docs/AUDIO-ZUMBIDO-20261126.md) **lo dieron ellos**; no hay nada que reportar.
+      Solo queda ROCKNIX#3655 (DSP en suspensión) si lo probamos.
+- [x] **Peanuts PR #130** — **aceptado upstream**: `titooo7` implementó las tres peticiones
+      (pantalla **Firmware…**, `DM_FONT_DIR`, `docs/LINUX.md` con `libxcb-cursor0` y `DM_LANG`)
+      en `9b481f38`. `igawa6`: review **después de 0.1.10**; `davdxpx` revisa la ventana.
+      Pendiente solo probar la build cuando salga.
 - [x] **(A)** **ReTri (peiikai/ReTri)**: **reportado** el 28/11 →
-      https://github.com/peiikai/ReTri/issues/143 (glitch `[tex] type mismatch` + cuelgue con
-      audio en la build ARM nightly; logs en un gist y specs). **Depende de ellos**: si piden
-      backtrace, reproducir el cuelgue y adjuntar `gdb -p` (`thread apply all bt`).
+      https://github.com/peiikai/ReTri/issues/143. **29/11**: romfs verificado limpio (1.0.0,
+      10.963 ficheros), freeze reproducido y adjuntados log de 60 kB, zip de logs y backtrace de
+      55 hilos. **Depende de ellos**: análisis del `[hang]` (mutex del arbiter del recompilador).
       Ver `docs/RETRI-ARM-20261128.md`.
-- [ ] **SkywardRecomp #19** — esperando respuesta; probar v0.8.4 y actualizar.
+- [x] **SkywardRecomp #19** — **comentado 29/11** pidiendo cierre (no reproduce con v0.8.2,
+      warm/cold cache, 11.000 frames, 60 fps):
+      https://github.com/Ramasanjaya22/SkywardRecomp/issues/19#issuecomment-7263954721
+      **Depende de ellos**: que lo cierren.
 - [ ] **pocknix PR #81** — esperando review; no tocar.
 - [ ] **metalmike17/appimage-vault** — revisar catálogo, ver qué sirve para la Odin y valorar
       integrarlo en la tienda (`calvos-appman` / Decky store).
