@@ -1394,3 +1394,20 @@ Reglas cortas:
 - Programar algo en la Odin "porque esta a mano" es un error: se mueve al portatil.
 - Instalado el 29/11: upstream-tracker.service + .timer (08:30 diario, Persistent=true),
   estado en ~/.local/share/upstream-tracker/state.json.
+
+## Canal de Telegram (30/11/2026)
+
+El proyecto se publica en el grupo **CalvOS** de Telegram (`-1003987878953`, foro):
+**tema 84 = changelogs**, **tema 14 = releases**. Bot propio **@c4lv0sbot** (admin), token en
+`~/.config/calvos-telegram.env` (600). NO usar el bot de `opencode` (va por webhook).
+
+- `tools/calvos-tg.sh [--diario|--releases] [-f fichero] "texto"` — publica.
+- `tools/preparar-release.sh` / `make release` — trocea la imagen en partes de 3.984.588.800 B,
+  escribe `SHA256SUMS`, anuncia en releases. `ARGS=--publicar` para enviarlo.
+- `tools/cierre-dia.sh` — resumen diario (commits, paquetes construidos, pendientes) al tema
+  changelogs; timer `calvos-cierre-dia.timer` a las 21:00 en el PC. Una entrada por día.
+
+Límite que condiciona el diseño: la Bot API en la nube sube **50 MB** por fichero (2 GB con
+servidor local; 4 GB solo con cuenta de usuario). Por eso **el bot publica el anuncio y Fransis
+adjunta los ficheros respondiendo a ese mensaje**: a un mensaje del bot no se le pueden añadir
+adjuntos.

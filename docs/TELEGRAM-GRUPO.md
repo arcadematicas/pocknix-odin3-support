@@ -52,3 +52,18 @@ anuncio queda publicado y Fransis **responde a ese mensaje** con las partes y el
 
 Opcional: `ARGS="--publicar --notas \"kernel 7.2.15-12; audio 0087/0088; DTB HBR3\""` añade la lista
 de cambios al anuncio.
+
+## Cierre del día
+
+`tools/cierre-dia.sh` resume lo del día (commits del repo de soporte, paquetes construidos en
+`build/localrepo`, pendientes nuestros del tracker) y lo publica en changelogs con la fecha.
+
+```bash
+tools/cierre-dia.sh --dry-run   # ver lo que saldría
+tools/cierre-dia.sh             # publicar (si no hay entrada ya)
+tools/cierre-dia.sh --forzar    # publicar aunque no haya cambios
+```
+
+Timer de usuario en el PC: `calvos-cierre-dia.timer`, **21:00** con `Persistent=true` (si el PC
+estaba apagado, se lanza al encender). Marca por día en `~/.local/state/calvos-tg/` para no
+duplicar.
