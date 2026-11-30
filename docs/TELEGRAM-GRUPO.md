@@ -48,7 +48,10 @@ y publica un mensaje con: fecha, tamaño, lista de partes, **sha256 del fichero 
 cada parte, cómo unirlas (`cat …part* > img.zst`), cómo comprobarlas y cómo flashear.
 
 **Los ficheros no se suben solos**: a un mensaje de un bot no se le pueden añadir adjuntos. El
-anuncio queda publicado y Fransis **responde a ese mensaje** con las partes y el `SHA256SUMS`.
+anuncio queda publicado y Fransis **responde a ese mensaje** con las partes.
+
+El anuncio se **fija** automáticamente en el tema (el anterior deja de estarlo) y el bot adjunta el
+`SHA256SUMS` como respuesta, que sí cabe en el límite de 50 MB de la Bot API.
 
 Opcional: `ARGS="--publicar --notas \"kernel 7.2.15-12; audio 0087/0088; DTB HBR3\""` añade la lista
 de cambios al anuncio.

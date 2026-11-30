@@ -95,9 +95,15 @@ echo "partes: ${#PARTS[@]} | checksums: $(basename "${SHAFILE}")"
 
 if [ "${PUBLICAR}" = 1 ]; then
   AQUI="$(dirname "$0")"
-  "${AQUI}/calvos-tg.sh" --releases "$(cat /tmp/anuncio-release.html)" || die "no se pudo publicar"
-  ok "anuncio publicado en releases"
-  log "responde a ese mensaje con: ${BASE}.part* y $(basename "${SHAFILE}")"
+  MID="$("${AQUI}/calvos-tg.sh" --releases --pin "$(cat /tmp/anuncio-release.html)" | tail -1)"
+  [ -n "${MID}" ] || die "no se pudo publicar el anuncio"
+  ok "anuncio publicado y fijado (mensaje ${MID})"
+  # Los checksums sí caben en la Bot API (50 MB): van adjuntos como respuesta.
+  "${AQUI}/calvos-tg.sh" --releases --reply "${MID}" -f "${SHAFILE}" \
+    "SHA256SUMS de $(basename "${ZST}")" >/dev/null \
+    && ok "checksums adjuntos en la respuesta" \
+    || warn "no se pudieron adjuntar los checksums (súbelos a mano)"
+  log "responde a ese mensaje con: ${BASE}.part*"
 else
   warn "no publicado (añade --publicar)"
 fi
