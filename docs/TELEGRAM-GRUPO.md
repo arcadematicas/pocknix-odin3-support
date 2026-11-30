@@ -3,6 +3,25 @@
 Grupo: https://t.me/+Pz1kfKX8UZs0OWE0
 Uso: diario/changelog del proyecto y publicación de builds oficiales.
 
+## Datos ya configurados (30/11/2026)
+
+| | |
+|---|---|
+| Bot | **@c4lv0sbot** (admin del grupo, creado con @BotFather) |
+| `chat_id` | `-1003987878953` |
+| Tema del foro | **84 = changelogs** (`CALVOS_TG_THREAD=84`) |
+| Config | `~/.config/calvos-telegram.env` (chmod 600) en portátil y en el PC |
+
+Publicar:
+
+```bash
+tools/calvos-tg.sh --diario "texto"        # va al hilo de changelogs
+tools/calvos-tg.sh -f build.img.zst "..."  # adjunta la build
+```
+
+Funciona desde los dos equipos. Pendiente: engancharlo a `make publish-image` para que la build se
+anuncie sola.
+
 ## Dos cosas distintas
 
 | Necesidad | Quién lo hace |
