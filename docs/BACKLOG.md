@@ -144,3 +144,11 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · **(F)** Fransis delante · **(A)** Al
       y dock DP 4K60. Ver `docs/AUDIO-SERIE-ARMADA-20261129.md` y `docs/KERNEL-BUILD-TRAMPAS.md`.
 - [ ] **Audio `0083` + `0089`** de armada: conflicto de contexto, fusionar a mano (`0089` es el que
       explica el "se oye raro hasta reenchufar").
+
+- [x] **Kernel `7.2.15-12`** instalado en la Odin el 30/11: DTB con HBR3 + `try-power-role=sink`
+      confirmado en el DT vivo; suspensión PASS en 60/120/300 s con el mismo `boot_id`.
+- [x] **Wi-Fi tras resume**: no reconectaba (`wlan0`→`wlan3`); hook
+      `zzz-calvos-wifi-recover` en `pocknix-bsp-sm8750 0.2.0-66`. Ver `docs/SUSPEND-WIFI-20261130.md`.
+- [ ] **Pendiente de validar con la Odin**: ciclo de suspensión de 30 min, audio con auriculares
+      (4 replugs, serie armada 0087/0088) y dock DP 4K60.
+- [ ] Reportar a ath12k/cfg80211 el `WARNING` de `nl80211_get_reg_do` durante el resume.

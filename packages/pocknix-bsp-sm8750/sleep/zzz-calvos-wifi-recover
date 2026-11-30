@@ -1,0 +1,17 @@
+#!/bin/sh
+# Ultimo hook del sleep: tras zz-wifi (rescan PCI + rename a wlan0), si la wifi no
+# ha vuelto sola, activa la radio y levanta el perfil. Con ath12k el rescan deja la
+# interfaz como wlanN y NetworkManager no reconecta por si solo.
+set -u
+[ "$1" = "post" ] || exit 0
+PROFILE="${CALVOS_WIFI_PROFILE:-Lacueva}"
+sleep 2
+i=0
+while [ "$i" -lt 5 ]; do
+  nmcli -t -f DEVICE,STATE dev 2>/dev/null | grep -qE '^wlan[0-9]+:connected' && exit 0
+  nmcli radio wifi on >/dev/null 2>&1
+  nmcli con up id "$PROFILE" >/dev/null 2>&1
+  sleep 4
+  i=$((i+1))
+done
+exit 0
