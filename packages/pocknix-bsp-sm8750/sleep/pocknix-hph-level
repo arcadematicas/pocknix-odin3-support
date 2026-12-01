@@ -1,0 +1,17 @@
+#!/bin/sh
+# pocknix-hph-level — mantiene la ganancia del amplificador de auriculares en el
+# nivel configurado. El driver del WCD939x la deja en 18/24 tras cada replug (nivel
+# conservador) y el usuario lo nota como "volumen muy bajo". Con estos auriculares
+# 23-24 saturan el class-H (entrecorta), asi que el techo practico es 21.
+# CALVOS_HPH_VOLUME lo cambia (0-24).
+set -u
+LVL="${CALVOS_HPH_VOLUME:-21}"
+get() { amixer -c 0 cget numid=$1 2>/dev/null | sed -n 's/^ *: values=//p' | head -1; }
+set_v() { amixer -c 0 cset numid=31 "$LVL" >/dev/null 2>&1; amixer -c 0 cset numid=32 "$LVL" >/dev/null 2>&1; }
+while :; do
+  if [ "$(get 111)" = "on" ]; then
+    v="$(get 31)"
+    [ "$v" = "$LVL" ] || set_v
+  fi
+  sleep 2
+done

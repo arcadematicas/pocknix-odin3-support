@@ -41,3 +41,34 @@ se reenchufa". Merece una fusión dedicada, no un `patch -p1` a ciegas.
 3. **Suspensión**: 3 ciclos `rtcwake` (120 s, 600 s, 1800 s) con el mismo `boot_id`.
 4. **Dock**: DP a 4K60 y audio por DP (parches 0622-0624 restaurados).
 5. Si algo falla: `linux-pocknix-sm8750-7.2.15-8` sigue en `localrepo` para volver.
+
+## Prueba en la Odin (01/12/2026) — con auriculares reales
+
+Kernel `7.2.15-12` (con `0087` + `0088`).
+
+### Lo bueno: el zumbido ha desaparecido
+
+5 replugs seguidos y **ningún zumbido**. Era el objetivo de la serie y se da por resuelto.
+
+### Lo que apareció después
+
+1. **Caída brusca de volumen en el 2.º replug**: el driver deja `HPHL/HPHR Volume` en
+   **18 de 24** (nivel conservador) y de ahí no sube. Con el volumen del sistema al máximo
+   suena muy bajo.
+2. **Techo real del amplificador: 21/24**. A 22 va bien, pero **23 y 24 entrecortan**: el
+   class-H entra en protección con estos auriculares. No es un bug, es el límite físico.
+3. **El sink `AYN Odin 3 EQ` desaparece un instante en el replug**: el filter-chain se
+   recarga y PipeWire cae al sink crudo (`Built-in Audio Headphones playback`). Cosmético,
+   pero explica el "otro nombre" que se ve en el selector de volumen.
+4. `HPHL Impedance = 64/64` — valor sospechoso; el parche **`0089`** (pendiente de fusionar)
+   va justo de un códec que queda sin trimear y da lecturas raras.
+
+### Arreglo del volumen
+
+`/usr/bin/pocknix-hph-level` + `pocknix-hph-level.service` (usuario), en
+**`pocknix-bsp-sm8750 0.2.0-67`**: mientras el jack está conectado, mantiene
+`HPHL/HPHR Volume` en `CALVOS_HPH_VOLUME` (**21** por defecto). Sondea cada 2 s y corrige
+si el driver lo baja.
+
+**Pendiente**: instalar el `0.2.0-67` en la Odin (construido, sin desplegar) y repetir los
+replugs para confirmar que el volumen se mantiene y no hay cortes.

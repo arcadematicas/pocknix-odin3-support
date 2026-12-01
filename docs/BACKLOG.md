@@ -152,3 +152,11 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · **(F)** Fransis delante · **(A)** Al
 - [ ] **Pendiente de validar con la Odin**: ciclo de suspensión de 30 min, audio con auriculares
       (4 replugs, serie armada 0087/0088) y dock DP 4K60.
 - [ ] Reportar a ath12k/cfg80211 el `WARNING` de `nl80211_get_reg_do` durante el resume.
+
+- [x] **Audio con auriculares (01/12)**: sin zumbido con `0087`+`0088`. Volumen: techo 21/24
+      (23-24 saturan el class-H); el driver lo dejaba en 18 tras replug. Servicio
+      `pocknix-hph-level` en `pocknix-bsp-sm8750 0.2.0-67` (construido, pendiente de instalar).
+- [ ] Fusionar `0089` (códec sin trimear) e investigar `HPHL Impedance = 64/64`.
+- [ ] El sink `AYN Odin 3 EQ` parpadea en el replug (recarga del filter-chain); mantener nombre/volumen.
+- [ ] Reinicio espontáneo del 01/12 al tocar la Wi-Fi: sin panic ni rastro. Si vuelve,
+      `journalctl -b -1 -k` a /var/tmp y mirar `pstore` antes de nada.
