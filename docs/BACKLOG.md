@@ -138,12 +138,14 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · **(F)** Fransis delante · **(A)** Al
 - Paquete propio de PyQt6 (`calvos-pyqt6`) para no depender de pip.
 - Puente Plasma -> perfil de energia para el resto de dispositivos ARM (hoy es de la Odin).
 
-- [ ] **(A)** **Kernel `7.2.15-12`** construido y empaquetado el 30/11: DTB con **HBR3 + try-power-role=sink**
-      (reconstruidos), los 7 parches de DP/GPU ya presentes (la "trampa" del `-8`) y la serie de audio
-      armada **0087 + 0088**. Pendiente: instalar en la Odin, 3 ciclos de suspensión, audio con 4 replugs
-      y dock DP 4K60. Ver `docs/AUDIO-SERIE-ARMADA-20261129.md` y `docs/KERNEL-BUILD-TRAMPAS.md`.
-- [ ] **Audio `0083` + `0089`** de armada: conflicto de contexto, fusionar a mano (`0089` es el que
-      explica el "se oye raro hasta reenchufar").
+- [x] **(A)** **Kernel `7.2.15-12`** construido, empaquetado e instalado (30/11): DTB con **HBR3 +
+      try-power-role=sink**, parches de DP/GPU y la serie de audio armada **0087 + 0088**.
+      Suspensión PASS en 60/120/300 s con el mismo `boot_id`.
+- [x] **Audio `0083`**: ya estaba como `2604` desde el kernel `-6` (arranque único del class-H).
+      **`0089`** fusionado como `2605` en el kernel **`7.2.15-13`** (02/12): el códec leía
+      `BIAS_VBG_FINE_ADJ 0x55` (debería ser `0xa5`) e `INTR_MASK_2 0x0e` (debería ser `0x3e`).
+      Sin trims, el compander muteaba las señales fuertes y se caían los canales. Validado en la
+      Odin: volumen a tope limpio y varios replugs sin cortes.
 
 - [x] **Kernel `7.2.15-12`** instalado en la Odin el 30/11: DTB con HBR3 + `try-power-role=sink`
       confirmado en el DT vivo; suspensión PASS en 60/120/300 s con el mismo `boot_id`.
@@ -153,10 +155,18 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · **(F)** Fransis delante · **(A)** Al
       (4 replugs, serie armada 0087/0088) y dock DP 4K60.
 - [ ] Reportar a ath12k/cfg80211 el `WARNING` de `nl80211_get_reg_do` durante el resume.
 
-- [x] **Audio con auriculares (01/12)**: sin zumbido con `0087`+`0088`. Volumen: techo 21/24
-      (23-24 saturan el class-H); el driver lo dejaba en 18 tras replug. Servicio
-      `pocknix-hph-level` en `pocknix-bsp-sm8750 0.2.0-67` (construido, pendiente de instalar).
-- [ ] Fusionar `0089` (códec sin trimear) e investigar `HPHL Impedance = 64/64`.
+- [x] **Audio con auriculares (01/12; cerrado el 02/12)**: sin zumbido con `0087`+`0088`; BSP
+      `0.2.0-67` instalado con el servicio `pocknix-hph-level` activo. La causa real del
+      "se entrecorta" era el códec sin trimear (`0089`), no el UCM: con el compander activo la
+      ganancia de PA (`HPHL/HPHR`) **no manda** (probado 21→0: no cambia nada) y el volumen
+      digital a 0 dB (84) es limpio y suficiente. Hoy el slider del sink físico es software.
+- [ ] **(A)** **UCM: volumen de auriculares en digital** (para mañana, con calma). En
+      `AYN-Odin3.conf` (y `AYN-Odin3Portal.conf` / `dock-kit`) definir
+      `HP Digital Playback Volume` → `RX_RX0/RX_RX1 Digital Volume` (como armada PR #834) y
+      **capar en el kernel** esos controles a **84 (0 dB)** en `sc8280xp.c` para
+      `ayn,odin3`/`ayn,odin3portal`; sin el cap el slider llegaría a +40 dB. Después BSP -68 y
+      kernel -14. **Sin el cap NO tocar el UCM.**
+- [ ] `HPHL Impedance` leía 64/64; comprobar si el reset de `0089` lo dejó en valores normales.
 - [ ] El sink `AYN Odin 3 EQ` parpadea en el replug (recarga del filter-chain); mantener nombre/volumen.
 - [ ] Reinicio espontáneo del 01/12 al tocar la Wi-Fi: sin panic ni rastro. Si vuelve,
       `journalctl -b -1 -k` a /var/tmp y mirar `pstore` antes de nada.

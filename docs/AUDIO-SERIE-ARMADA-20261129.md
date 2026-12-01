@@ -72,3 +72,41 @@ si el driver lo baja.
 
 **Pendiente**: instalar el `0.2.0-67` en la Odin (construido, sin desplegar) y repetir los
 replugs para confirmar que el volumen se mantiene y no hay cortes.
+
+## Prueba del 02/12/2026 — el códec sin trimear era la causa (0089)
+
+Con el kernel `7.2.15-12` (0087+0088, sin 0089) el síntoma empeoró: a volumen alto se
+entrecortaba y a veces se caía un canal o los dos, todo el rato. Leído el código por debugfs
+(`/sys/kernel/debug/regmap/sdw:3:0:0217:010e:00:3-wcd939x_csr/registers`):
+
+| Registro | Valor leído | Valor correcto |
+|---|---|---|
+| `BIAS_VBG_FINE_ADJ` (0x3029) | **0x55** | 0xa5 |
+| `INTR_MASK_2` (0x346d) | **0x0e** | 0x3e |
+
+Es exactamente el caso de **`0089`**: sin los trims del power-on, el compander del HPH muta las
+señales fuertes. Se fusionó tal cual como
+`2605-ASoC-wcd939x-reset-an-untrimmed-codec-once-the-SoundWire-bus-runs.patch` (`patch -p1` limpio,
+el árbol ya tenía 0087/0088) y se instaló el kernel **`7.2.15-13`** con `pkgrel=13`.
+
+Resultado en la Odin: **volumen a tope limpio, sin cortes de canal, y varios replugs seguidos OK.**
+La nota de debugfs puede seguir leyendo `0x55` porque el registro no es volátil y el regmap
+devuelve la caché; lo que manda es la escucha.
+
+### La ganancia de PA no sirve como volumen
+
+Con el compander activo (perfil de auriculares), poner `HPHL/HPHR Volume` de 21 a 0 **no cambia
+nada** (probado). El único control útil es el volumen digital del RX macro:
+
+- `RX_RX0/RX_RX1 Digital Volume`, rango 0..124, dB −84..+40, **84 = 0 dB** (el valor del BootSequence).
+- Por eso el slider del sink físico (PipeWire) hoy es software: `PlaybackMixerElem "HP Digital"` no
+  existe en el remap (solo se define `HP Volume` → HPHL/HPHR, que no manda).
+
+### Pendiente para la próxima sesión
+
+1. En `AYN-Odin3.conf` (y Portal/dock) añadir al remap
+   `"name='HP Digital Playback Volume'"` → `RX_RX0/RX_RX1 Digital Volume` (como armada PR #834).
+2. Capar esos dos controles a **84 (0 dB)** en `sound/soc/qcom/sc8280xp.c` para
+   `ayn,odin3`/`ayn,odin3portal` con `snd_soc_limit_volume()`. Sin el cap, 100 % del slider =
+   +40 dB. Después: kernel **-14** y BSP **-68**.
+3. Repetir replugs y comprobar que el slider mueve el control digital y que el máximo sigue limpio.
