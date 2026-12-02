@@ -1,4 +1,8 @@
-# MAKO (Lossless Scaling) en la AYN Odin 3 — por qué NO funciona todavía
+# MAKO (Lossless Scaling) en la AYN Odin 3 — análisis histórico (15/09/2026)
+
+> **Superado.** El estado actual está en [`FRAME-GEN-ARM.md`](FRAME-GEN-ARM.md): ya existe
+> Renderer aarch64 (`Ken5998/mako-arm64` 5.0.0) y el Panel de Control 0.101.1 lo integra con el
+> parche de pocknix (`pocknix-decky` pkgrel 76).
 
 **Fecha:** 15/09/2026
 **Estado:** integración **lista**, funcionalidad **bloqueada por MAKO** (falta un Renderer AArch64)

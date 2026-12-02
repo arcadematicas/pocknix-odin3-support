@@ -1,4 +1,11 @@
-# Frame generation en ARM (aarch64) — estado 26/11/2026
+# Frame generation en ARM (aarch64) — estado 02/12/2026
+
+> **Estado actual (02/12/2026):** el Panel de Control **0.101.1** está vendorizado en
+> `pocknix-decky` (pkgrel 76) con el parche ARM rebasado al nuevo `upscalers/mako.py`. El
+> upstream x86 va por **MAKO 5.5.0**; en ARM se sigue usando el Renderer **5.0.0 arm64** de
+> `Ken5998/mako-arm64` (v0.1.0, sha256 `3bace05d…`), con `VERSION5_ARM = "5.0.0"` para que el
+> `_prepare_fg` de 5.5+ no se dispare. Pendiente: instalar en la Odin (estaba offline) y probar
+> WWHD/30→60. El resto del documento es el análisis de 26/11.
 
 ## Resumen
 
@@ -60,8 +67,9 @@ Cambios necesarios (patch a `panel-de-control/py_modules/upscalers/mako.py`):
    sha256 `3bace05df3c99508f84f403d7a6585de6e2351411bde6fc844141e1e1c854aad`, 11.218.307 B.
 2. **PAYLOAD aarch64** = el de v5 **sin** `lib32/libmako-render.so` **ni**
    `share/.../VkLayer_MAKO_render.x86.json` (el tarball ARM trae un único JSON).
-3. **Motor por defecto en ARM: 4 (LSFG)** — es el nativo; el motor 5 (MAKO FG) usa
-   `lib/mako-fg/mako-fg-host`, que es **x86-64** y solo corre por FEX (experimental).
+3. **Motor por defecto en ARM: 5 (MAKO FG)** — es el único instalable; el 4 (LSFG) no existe
+   para ARM. El `save` coacciona 4→5, así que elegir LSFG en la UI guarda un perfil de MAKO 5.
+   El host `lib/mako-fg/mako-fg-host` es **x86-64** y corre por FEX (experimental).
 4. **Detección de "foreign"**: el panel se niega a gestionar si existe
    `~/.local/bin/mako-launch` (instalación standalone). Si se integra en el panel, **no** se
    instala el tarball a mano.
@@ -70,9 +78,9 @@ Extra: en `pocknix-control/py_modules/pocknix_control/mako.py` (`mako_status()`)
 también el prefijo del panel como "instalado", para que el toggle por juego de PocknixControl
 aparezca cuando el panel lo haya instalado.
 
-Ojo: `packages/pocknix-decky/mako-aarch64.patch` fuerza hoy a **MAKO's Decky plugin** a
-instalar el renderer x86 en ARM (por eso no funcionaba). Cuando el panel gestione la build
-aarch64, ese parche debe retirarse y dejar un solo instalador.
+Ojo: `packages/pocknix-decky/mako-aarch64.patch` ya **no se aplica** en el `PKGBUILD` (queda
+como histórico); el único instalador ARM es el del Panel. El plugin standalone `Mako` sigue
+siendo x86 y no debe usarse en la Odin.
 
 Mejor aún: proponerlo upstream a Hooandee (es su plugin) con este mismo parche.
 
