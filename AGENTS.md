@@ -4,6 +4,21 @@ Documento de contexto del proyecto. Cargado automáticamente al trabajar en este
 repo. El detalle por temas está abajo; para el historial completo de sesiones ver
 `~/.opencode_memory.md` (solo referencias) y los logs de la Odin.
 
+## Memoria, estado y presupuesto de tokens (02/12/2026)
+
+- **Empieza por** `docs/MEMORY/STATE.md` + `NEXT.md` + `techContext.md`, el `docs/INDEX.md` y
+  este AGENTS.md. No leas `~/.opencode_memory.md` entero ni el histórico de 835 KB.
+- **El estado no va aquí**: vive en `docs/MEMORY/STATE.md` (máquinas, versiones, validado,
+  bloqueos) y la cola en `NEXT.md`. Este AGENTS.md es estable.
+- **Al cerrar**: actualizar STATE/NEXT, apuntar 5 líneas en `~/.opencode_memory.md` y commit.
+- **Tokens**: `rg`/`sed -n`/`git log -1`; no `find /`; no `cat` de más de ~200 líneas; no repetir
+  `pacman -Q`/`uname`/`git status` si el STATE lo dice; no `ping/ssh` si el usuario dice on/off;
+  no consultar GitHub si `docs/UPSTREAM-TRACKER.md` o el chivato ya lo tienen; preguntar una vez
+  y apuntar; subagentes solo si hay cuota y son independientes.
+- **Secretos**: `~/.config/calvos-secrets.env` (600) en cada máquina; nunca en el repo,
+  AGENTS.md ni docs/MEMORY.
+- **Chivatos**: el informe de `watch-releases`/`upstream-tracker` es la fuente de novedades.
+
 ## Qué es esto
 Pocknix (Arch Linux ARM) corriendo en una **AYN Odin 3** (Snapdragon SM8750 /
 Adreno 830). Trabajo: kernel a medida, batería, Steam en modo juego, plugin

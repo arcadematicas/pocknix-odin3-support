@@ -1,0 +1,58 @@
+# STATE — CalvOS / AYN Odin 3 / DeckStation
+
+**Actualizado:** 2026-12-02 (mediodía). Es la única página de estado; el diario largo es
+`~/.opencode_memory.md` y el histórico está en el archivo de 835 KB.
+
+## Máquinas
+
+- **Portátil** `cachyos-ultrabook` — 192.168.4.25 / Tailscale 100.86.246.79. OpenCode; **no**
+  tiene árbol editable: solo el espejo `~/.local/share/pocknix-mirror` (read-only) y clones
+  locales (`~/deckstation-arm`). Secretos en `~/.config/calvos-secrets.env` (600).
+- **PC** `cachyos-x8664` — 192.168.4.60. Árbol único `~/pocknix-odin3-project`:
+  `pocknix-os` (se compila), `pocknix-odin3-support` (el centro) y `pocknix-os-upstream`.
+  SSH alias `pc-local`. Secretos en su `~/.config/calvos-secrets.env` (600).
+- **Odin** `calvos` — 192.168.4.22 / Tailscale 100.92.187.6. Usuario `deck`; DeckStation en
+  `/opt/deckstation`; el 16TB está montado en el PC. **No comprobar on/off ni versiones si el
+  usuario ya lo dice**; se apunta aquí.
+
+## Odin (último validado)
+
+- Kernel **`7.2.15-14`**: parche `2606` que capa `RX_RX0/RX_RX1 Digital Volume` a **84 (0 dB)**
+  en `ayn,odin3`/`ayn,odin3portal`, más `0089` (reset del WCD939x sin trimear).
+- BSP **`0.2.0-68`**: UCM con `HP Digital Playback Volume` → `RX_RX0/RX_RX1 Digital Volume`.
+- Audio: **0089 resolvió los cortes**; replugs OK. El sink expone `HW_VOLUME_CTRL`, pero
+  **PipeWire 1.6.11 sigue moviendo el nodo en software**; el `HP Digital` interno de la UCM no
+  es el slider. La ganancia de PA no manda con el compander. `pocknix-hph-level` usa numids
+  viejos → **retirar en BSP 69**; el audio queda como está.
+- DeckStation/Panel: Hooandee **0.101.1**; MAKO arm64 **`Ken5998/mako-arm64 v0.1.0`**
+  (Renderer **v5.0.0 arm64**); `pocknix-decky` vendoriza Panel **0.76.0** + MAKO **3.2.0 x86**
+  → actualizar; `pocknix-control` (CalvOS Control) ya detecta MAKO v5; PR **#1524** abierto.
+- **Vita3K**: AppImage aarch64 build **4492** en `~/Descargas`, la UI arranca; faltan firmware
+  (`PSVUPDAT.PUP`, del usuario) y juegos.
+- **ARMSX2 3.0.1**: AppImage Linux arm64 publicado; el `updater/git.txt` de DeckStation ya
+  apunta a `ARMSX2/ARMSX2`; falta instalar/probar.
+
+## PC / repos
+
+- `pocknix-odin3-support`: **`e776430`** (BSP 68) pusheado; `docs/MEMORY` nuevo.
+- `pocknix-os`: commit **`dd47068c`** (kernel -14 + BSP) en `arcadematicas/pocknix-os` rama
+  `lepton`; el paquete `linux-pocknix-sm8750-7.2.15-14` está en `build/localrepo/sm8750`.
+- Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
+  en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
+  falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
+  el Telegram salió parcial. **Fix pendiente**: `espere-red.sh` + `After=network-online.target`
+  y reenvío con `--force`.
+
+## Bloqueos
+
+- **AM2R nativo**: falta `AM2R_11.zip` (el 1.5 español no vale); el launcher/runtime ARM ya
+  pasan el compatibility check.
+- **Condemned 2 nativo**: falta el Title Update; el recomp de Windows ya usa la carpeta `Assets`.
+- **Peanuts Linux**: el release 0.1.10 es solo APK; el PR #130 (AppImage aarch64) sigue
+  open/dirty y sin review de `igawa6`.
+- **Vita3K**: firmware y juegos son del usuario; no se empaquetan.
+
+## Última validación
+
+- 02/12: kernel -14/BSP 68 instalados; 0089 y audio; replugs; Vita3K UI; MAKO arm64 v5.0.0
+  y Panel 0.101.1 confirmados; chivato con carrera de red.

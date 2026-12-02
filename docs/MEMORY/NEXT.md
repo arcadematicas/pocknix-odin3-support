@@ -1,0 +1,32 @@
+# NEXT — cola de trabajo (2026-12-02)
+
+Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloque.
+
+1. **Chivato**: `ExecStartPre=/home/fransis/bin/espere-red.sh` +
+   `After/Wants=network-online.target` en `vigilar-releases`, `revisar-upstream`,
+   `mako-check` y `vigia-odin-sync` (y `vigilar-peanuts`/`vigilar-deckard` de sistema).
+   Reejecutar `watch-releases.py --notify --force` y `mako-check`; informe de MAKO v0.1.0,
+   Hooandee 0.101.1/`a6075eb`, ARMSX2 3.0.1 y Syluxium.
+
+2. **`pocknix-decky` / Panel / MAKO**:
+   - Hooandee Panel de Control **0.101.1** (release 01/12, commit `a6075eb`) y
+     **MAKO arm64 v5.0.0** (`Ken5998/mako-arm64` v0.1.0, rasterizador
+     `MAKO-Renderer-v5.0.0-linux-arm64`); el paquete vendoriza 0.76.0 + MAKO 3.2.0 x86.
+   - Subir `pocknix-decky` a pkgrel 76, ajustar `mako`/`mako-aarch64.patch` y
+     `pocknix-control`, construir, instalar en la Odin y actualizar el PR **#1524**.
+   - Actualizar `docs/MAKO-AARCH64.md`/`FRAME-GEN-ARM.md`.
+
+3. **BSP 69**: quitar `pocknix-hph-level` (servicio y `.install`); build/instalar; audio.
+
+4. **Kernel 7.2.15-15 + Turnip**:
+   - ROCKNIX **#3680** (UCSI altmode/DP, probado en Odin 3).
+   - ROCKNIX **#3655** (parar ADSP en suspend).
+   - Armada **0090/0091** (SoundWire resume/re-enum).
+   - Mesa **MR!46796** (Turnip UBWC/3D CS) en `pocknix-turnip-arm`.
+   - Build/instalar; probar DP, suspend y BL3.
+
+5. **ARMSX2 3.0.1** en DeckStation: catálogo/Updater e instalación en la Odin.
+
+6. **Juegos** (después del sistema): SkywardRecomp **v0.8.6** (#19), ReTri **v0.2.0** y test
+   #143, Peanuts #103 (build de prueba con `DM_STALL_DUMP=12`), Vita3K (firmware/juego).
+   AM2R y Condemned quedan bloqueados por el 1.1 y el TU.
