@@ -42,15 +42,16 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    Pocknix. Smoke test en el RP5 del amigo; la release del Odin no se bloquea si falla.
 
 8. ✅ **Zelda 3 HD (extra, 02/12 noche)**: repo https://github.com/arcadematicas/zelda3
-   (rama `linux-hd`, `88d1202`), release `linux-hd-es-2026.12.02` con x86_64 y aarch64
-   traducidos. Carpeta híbrida: Linux x86_64, Windows `844f8ca` (launcher 1.8.2) y
-   `zelda3-aarch64`, compartiendo `msu/`, `sprites-gfx/`, `saves/` y `zelda3_assets.dat`
-   761.116 B (es+it). Menús/opciones en español; Windows (Wine) y x86_64 (Xvfb) validados;
-   **aarch64 renderiza bajo qemu y está copiado a la Odin en `/home/deck/zelda3-es`**;
-   pendiente la prueba real en pantalla.
+   (rama `linux-hd`, `7f829df`), release `linux-hd-es-shaders-2026.12.02` con x86_64 y
+   aarch64. Menús/opciones en español (selector es/it/en se queda) y **selector de shaders**
+   en Gráficos > Aspecto HD > Shader: Ninguno/SNES CRT/SNES NTSC/Four Swords. Carpeta híbrida
+   con `msu/`, `sprites-gfx/`, `shaders/retroarch` (39 MB) y `zelda3_assets.dat` 761.116 B.
+   x86_64 validado; ARM64 copiado a `/home/deck/zelda3-es`; pendiente prueba real en pantalla.
 9. **Zelda 3 HD upstream**: revisar `ghost19880/zelda3` cada poco; si hay commits nuevos,
    rebasar `linux-hd`, rebuild x86_64/aarch64 (`build-linux.sh`/`build-linux-arm64.sh`) y
    actualizar la release. No meter ROM ni assets en git.
-10. **Zelda 3 HD i18n (fase 2)**: traducir también el HUD nuevo (PARLA/LEE/ABRE…), nombres
-    de objetos del inventario, cheats y textos de ayuda; valorar build Windows con mingw o
-    dejar el .exe upstream en inglés. Revisar upstream antes de rebasar.
+10. **Zelda 3 HD fase 2**: traducir el HUD nuevo (PARLA/LEE/ABRE…), nombres de objetos del
+    inventario, cheats y textos de ayuda; valorar build Windows con mingw o dejar el .exe
+    upstream en inglés. RetroCrisis es `.slangp` (Vulkan) y no lo carga el motor `.glslp`:
+    equivalentes GLSL ya en el menú; si se quiere el pack exacto, convertir presets.
+    Revisar upstream antes de rebasar.

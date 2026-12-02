@@ -51,9 +51,11 @@
   `9f41f93e` (overlay 16), `b3dd52b5` (rootfs con el parche), `7bc798a5` (Turnip devel
   MR!46796).
 - **Zelda 3 HD**: fork `arcadematicas/zelda3` (padre `ghost19880/zelda3`), rama por defecto
-  `linux-hd` (`88d1202`): build Linux x86_64/aarch64, `build-linux-arm64.sh` + `Dockerfile.arm64`,
-  `zelda3.ini` ES/HD y **menús/opciones nuevos en español**. Sin ROM/assets (gitignore).
-  Release `linux-hd-es-2026.12.02` (x86_64 + aarch64 traducidos). El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
+  `linux-hd` (`7f829df`): build Linux x86_64/aarch64, `build-linux-arm64.sh` + `Dockerfile.arm64`,
+  `zelda3.ini` ES/HD, **menús/opciones en español** y **selector de shaders** (Ninguno/SNES
+  CRT/SNES NTSC/Four Swords). Sin ROM/assets (gitignore). Release
+  `linux-hd-es-shaders-2026.12.02` (x86_64 + aarch64). El selector de idiomas se queda
+  (es/it/en). El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
@@ -100,5 +102,7 @@
   (~800 MB). Windows (Wine) y x86_64 (Xvfb) validados; aarch64 renderiza bajo qemu.
 - 02/12 20:55: Odin online; BSP 69, decky 76, overlay 16 y Turnip 20261202 instalados;
   `pocknix-hph-level` fuera; Panel 0.101.1 + parche MAKO ARM; modo trabajo ON.
-- 02/12 noche: menús/opciones del Zelda 3 HD traducidos al español (`88d1202`); release
-  `linux-hd-es-2026.12.02`; ARM64 traducido copiado a `/home/deck/zelda3-es` con MSU.
+- 02/12 noche: menús/opciones del Zelda 3 HD traducidos al español; **selector de shaders**
+  en Gráficos > Aspecto HD > Shader (Ninguno/SNES CRT/SNES NTSC/Four Swords), probado en
+  x86_64; commit `7f829df`, release `linux-hd-es-shaders-2026.12.02`; ARM64 nuevo copiado a
+  `/home/deck/zelda3-es` con `shaders/retroarch` (39 MB) y MSU.
