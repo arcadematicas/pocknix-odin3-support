@@ -8,8 +8,9 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    Reejecutar `watch-releases.py --notify --force` y `mako-check`; informe de MAKO v0.1.0,
    Hooandee 0.101.1/`a6075eb`, ARMSX2 3.0.1 y Syluxium.
 
-2. 🔄 **`pocknix-decky` / Panel / MAKO** (02/12: `pocknix-decky` 0.1.0-76 construido;
-   `pocknix-system-overlay` 0.1.0-16 pendiente de build; falta instalar en la Odin):
+2. 🔄 **`pocknix-decky` / Panel / MAKO** (02/12: `pocknix-decky` 0.1.0-76 y
+   `pocknix-system-overlay` 0.1.0-16 construidos y en `/tmp/opencode/stage`; el watcher los
+   instalará cuando vuelva la Odin):
    - Hooandee Panel de Control **0.101.1** (release 01/12, commit `a6075eb`) y
      **MAKO arm64 v5.0.0** (`Ken5998/mako-arm64` v0.1.0, rasterizador
      `MAKO-Renderer-v5.0.0-linux-arm64`); el paquete vendoriza 0.76.0 + MAKO 3.2.0 x86.
@@ -17,8 +18,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
      `pocknix-control`, construir, instalar en la Odin y actualizar el PR **#1524**.
    - Actualizar `docs/MAKO-AARCH64.md`/`FRAME-GEN-ARM.md`.
 
-3. 🔄 **BSP 69** (02/12: fuente preparada y build en curso): `pocknix-hph-level` fuera del
-   `PKGBUILD`/`.install` y binario/servicio borrados; pendiente instalar.
+3. 🔄 **BSP 69** (02/12: paquete construido y en stage): `pocknix-hph-level` fuera del
+   `PKGBUILD`/`.install` y binario/servicio borrados; pendiente instalar (watcher).
 
 4. ⛔ **Kernel 7.2.15-15 + Turnip** (bloqueado por WIP sin commitear; revisar antes):
    - ROCKNIX **#3680** (UCSI altmode/DP, probado en Odin 3).

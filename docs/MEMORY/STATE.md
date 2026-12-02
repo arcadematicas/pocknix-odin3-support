@@ -43,7 +43,8 @@
   `AGENTS.md`; el project-root `AGENTS.md` es symlink al del soporte.
 - Docs MAKO: `20f72fd` (MAKO/panel 0.101.1 y parche ARM rebasado; MAKO-AARCH64 histórico).
 - MAKO/Panel: support `74b6a01` (decky 76 + system-overlay 16), `534e550` (mako-check
-  vendorizado), `7111c7e` (docs); pocknix-os `34285976` (decky 76), `9f41f93e` (overlay 16).
+  vendorizado), `7111c7e` (docs), `44063ee` (memoria); pocknix-os `34285976` (decky 76),
+  `9f41f93e` (overlay 16), `b3dd52b5` (rootfs con el parche).
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
@@ -56,15 +57,16 @@
   `vigilar-releases`, `revisar-upstream`, `mako-check`, `vigia-odin-sync`, `bots-vigia` y los
   system `vigilar-peanuts`/`vigilar-deckard`; `watch-releases --force`, `mako-check` y
   `upstream-tracker` relanzados; Telegram OK (mensajes 225-227).
-- **MAKO/Panel**: Panel **0.101.1** vendorizado; parche
-  `panel-de-control-arm64-mako.patch` rebasado al `mako.py` nuevo (VERSION5_ARM `5.0.0`;
-  upstream x86 ya 5.5.0); `pocknix-decky` **0.1.0-76** construido (39,18 MB) y
-  `pocknix-system-overlay` **0.1.0-16** (el que aplica el parche en la Odin) pendiente de build.
-  `mako-check` ahora valida contra el Panel vendorizado (main solo aviso).
-- **BSP 69**: `pocknix-hph-level` fuera del `PKGBUILD`/`.install`; binario y servicio borrados;
-  build en curso.
-- **Odin**: offline desde ~13:00 (Tailscale last seen 20m); no se pudo poner en modo trabajo ni
-  instalar nada. Reintentar cuando vuelva. Sin USB/ADB; la /22 solo tiene PC y portátil.
+- **MAKO/Panel/BSP**: paquetes **construidos y verificados** en `/tmp/opencode/stage`:
+  `pocknix-bsp-sm8750-0.2.0-69` (47 MB, 0 referencias a hph-level),
+  `pocknix-decky-0.1.0-76` (38 MB, Panel 0.101.1) y
+  `pocknix-system-overlay-0.1.0-16` (104 MB, parche MAKO con `VERSION5_ARM`). SHA256SUMS
+  relativo. `mako-check` valida contra el Panel vendorizado (main solo aviso).
+- **Watcher Odin**: `/tmp/opencode/odin-watch.sh` (PID 235595) comprueba cada 60 s hasta 6 h;
+  cuando aparezca la Odin ejecuta `/tmp/opencode/install-odin.sh` (modo trabajo, copia,
+  `pacman -U`, retira hph-level, aplica el parche del Panel) y avisa por Telegram.
+- **Odin**: offline desde ~13:00 (último aviso 27m); sin USB/ADB; la /22 solo tiene PC y
+  portátil. No se pudo poner en modo trabajo a mano; lo hará el watcher al volver.
 - **Kernel -15**: el árbol de `pocknix-os` tiene WIP sin commitear (0620-0624/2170/2171 en
   `.disabled`, 2114/2115/2161 nuevos, DTS/HiFi); **NO tocar sin revisar**. Faltan ROCKNIX
   #3680/#3655, Armada 0090/0091 y Turnip MR!46796.
