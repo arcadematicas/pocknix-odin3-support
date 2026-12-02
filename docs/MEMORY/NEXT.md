@@ -47,6 +47,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    en Gráficos > Aspecto HD > Shader: Ninguno/SNES CRT/SNES NTSC/Four Swords. Carpeta híbrida
    con `msu/`, `sprites-gfx/`, `shaders/retroarch` (39 MB) y `zelda3_assets.dat` 761.116 B.
    x86_64 validado; ARM64 copiado a `/home/deck/zelda3-es`; pendiente prueba real en pantalla.
+   PRs #2 (menú ES + shaders) y #3 (build Linux) abiertas al upstream `ghost19880/zelda3`;
+   pendientes de revisión.
 9. **Zelda 3 HD upstream**: revisar `ghost19880/zelda3` cada poco; si hay commits nuevos,
    rebasar `linux-hd`, rebuild x86_64/aarch64 (`build-linux.sh`/`build-linux-arm64.sh`) y
    actualizar la release. No meter ROM ni assets en git.

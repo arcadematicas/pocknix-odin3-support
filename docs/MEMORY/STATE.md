@@ -55,7 +55,9 @@
   `zelda3.ini` ES/HD, **menús/opciones en español** y **selector de shaders** (Ninguno/SNES
   CRT/SNES NTSC/Four Swords). Sin ROM/assets (gitignore). Release
   `linux-hd-es-shaders-2026.12.02` (x86_64 + aarch64). El selector de idiomas se queda
-  (es/it/en). El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
+  (es/it/en).
+- **Zelda 3 HD upstream**: PRs abiertas a `ghost19880/zelda3`: **#2** (menú ES + selector de
+  shaders) y **#3** (scripts Linux x86_64/aarch64); pendientes de revisión del autor. El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
