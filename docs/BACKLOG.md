@@ -160,6 +160,12 @@ Leyenda: `[ ]` pendiente · `[x]` hecho · **(F)** Fransis delante · **(A)** Al
       "se entrecorta" era el códec sin trimear (`0089`), no el UCM: con el compander activo la
       ganancia de PA (`HPHL/HPHR`) **no manda** (probado 21→0: no cambia nada) y el volumen
       digital a 0 dB (84) es limpio y suficiente. Hoy el slider del sink físico es software.
+- [ ] **(F/A)** **AM2R nativo ARM64**. Fransis dejó el launcher AM2ARM 1.6.3 en
+      `/home/deck/AM2ARM-launcher/` con el 1.5 español, pero el parche solo acepta el **AM2R 1.1
+      original** (`data.win` sha256 `36e4a251…`; el 1.5 es `02624b41…`). No está en ningún disco ni
+      se descarga (release retirada por Nintendo; AM2ARM solo reparte parches).
+      **F**: conseguir `AM2R_11.zip` (o APK/carpeta con su `data.win`) en
+      `/home/deck/AM2ARM-launcher/AM2ARM/`. **A**: pasar el patcher y dejar acceso directo.
 - [ ] **(A)** **UCM: volumen de auriculares en digital** (para mañana, con calma). En
       `AYN-Odin3.conf` (y `AYN-Odin3Portal.conf` / `dock-kit`) definir
       `HP Digital Playback Volume` → `RX_RX0/RX_RX1 Digital Volume` (como armada PR #834) y
