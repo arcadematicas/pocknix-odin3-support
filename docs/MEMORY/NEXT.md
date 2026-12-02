@@ -34,3 +34,9 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 6. **Juegos** (después del sistema): SkywardRecomp **v0.8.6** (#19), ReTri **v0.2.0** y test
    #143, Peanuts #103 (build de prueba con `DM_STALL_DUMP=12`), Vita3K (firmware/juego).
    AM2R y Condemned quedan bloqueados por el 1.1 y el TU.
+
+7. **RP5 preview** (target `sm8250`): `pocknix-decky` 77 + `pocknix-system-overlay` 16 +
+   `pocknix-branding` en `devices/sm8250/packages.list`; perfil `retroid_pocket_5` en el Panel;
+   `tools/build-both.sh` / `docs/RP5-CALVOS.md`. Build con `DEVICE=sm8250 POCKNIX_EMULATION=1`;
+   el kernel/BSP/firmware son de Pocknix. Smoke test en el RP5 del amigo; la release del Odin no
+   se bloquea si falla. El perfil RP5 y el MAKO/Adreno 650 son lo primero a validar.

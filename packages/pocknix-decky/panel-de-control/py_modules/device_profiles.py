@@ -133,6 +133,9 @@ ARM_DEVICE_TABLE = (
     DeviceProfile("ayn_odin3", "AYN Odin 3", "Snapdragon 8 Elite", "qualcomm",
                   1, 6, 10, 10, dt_compatible=("ayn,odin3",), experimental=True,
                   panel="oled", hdr=True, arch="arm"),
+    DeviceProfile("retroid_pocket_5", "Retroid Pocket 5", "Snapdragon 865", "qualcomm",
+                  1, 6, 10, 10, dt_compatible=("retroid,pocket-5",), experimental=True,
+                  panel="oled", display_refresh_hz=60, hdr=True, arch="arm"),
 )
 
 # Ordered most-specific first (so "ROG Ally X" wins before "ROG Ally").

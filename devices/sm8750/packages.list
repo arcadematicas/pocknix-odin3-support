@@ -28,3 +28,6 @@ zenity
 spirv-tools
 xcb-util-cursor
 qt6-wayland
+# --- CalvOS (capa shared) ---
+pocknix-decky          # Decky Loader + Panel de Control + MAKO + PocknixControl
+pocknix-system-overlay # branding CalvOS, udev, parche del Panel, etc.

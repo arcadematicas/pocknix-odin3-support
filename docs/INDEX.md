@@ -68,3 +68,11 @@ no busques en el archivo de 835 KB ni en la API salvo que falte.
 - Chivato: `~/watch-releases/watch-releases.py`, `tools/upstream-tracker.py`,
   `tools/check-upstream-daily.sh`; timers del PC.
 - Telegram: `tools/calvos-tg.sh`; `~/.config/calvos-telegram.env`.
+
+## Retroid Pocket 5 (preview)
+
+- `docs/RP5-CALVOS.md`: target `sm8250`, capa CalvOS + kernel/BSP/firmware Pocknix.
+- `tools/build-both.sh`: build Odin `sm8750` + RP5 `sm8250`; `POCKNIX_EMULATION=1`.
+- Listas: `devices/sm8250/packages.list` (pocknix-decky 77, system-overlay, branding) y
+  `devices/sm8750/packages.list` (misma capa CalvOS en la imagen del Odin).
+- Panel: perfil `retroid_pocket_5` en `device_profiles.py`.

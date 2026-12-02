@@ -67,6 +67,10 @@
   `_develcommit=be1c9063` y paquete `20261202` en build (8 Mesas). Watcher
   `/tmp/opencode/turnip-watch.sh` (PID 286089): al terminar lo deja en stage y manda **un**
   resumen; si falla, otro con el motivo.
+- **RP5 preview**: target `sm8250` con la capa CalvOS. `devices/sm8250/packages.list` con
+  `pocknix-decky`/`pocknix-system-overlay`/`pocknix-branding`; perfil `retroid_pocket_5` en
+  `device_profiles.py`; `pocknix-decky` 77; `tools/build-both.sh` y `docs/RP5-CALVOS.md`.
+  Kernel/BSP/firmware de Pocknix; sin parches sm8750. Build pendiente; preview.
 - **Watcher Odin**: `/tmp/opencode/odin-watch.sh` (PID 235595) comprueba cada 60 s hasta 6 h;
   cuando aparezca la Odin ejecuta `/tmp/opencode/install-odin.sh` (modo trabajo, copia,
   `pacman -U`, retira hph-level, aplica el parche del Panel) y avisa por Telegram.
