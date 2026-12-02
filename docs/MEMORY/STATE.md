@@ -94,6 +94,7 @@
 
 - 02/12: kernel -14/BSP 68 instalados; 0089 y audio; replugs; Vita3K UI; MAKO arm64 v5.0.0
   y Panel 0.101.1 confirmados; chivato con carrera de red.
-- 02/12 (noche): **Zelda 3 HD** — build Linux x86_64 probado (arranca y carga MSU/assets ES);
-  borrados los `_1` duplicados del repack (~800 MB liberados). Windows y Linux comparten
-  carpeta, `msu/`, `sprites-gfx/` y `zelda3_assets.dat` de 705K.
+- 02/12 (noche): **Zelda 3 HD** — build Linux x86_64 y **Windows 844f8ca** (la que baja el
+  Launcher HD 1.8.2) en la misma carpeta, compartiendo `msu/`, `sprites-gfx/`, `saves/` y
+  `zelda3_assets.dat` de 761.116 B (es+it). Borrados los `_1` (~800 MB). Windows probado con
+  Wine y Linux con Xvfb: ambos arrancan, renderizan y cargan MSU en español.
