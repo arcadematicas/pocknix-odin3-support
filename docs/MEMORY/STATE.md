@@ -19,14 +19,18 @@
 
 - Kernel **`7.2.15-14`**: parche `2606` que capa `RX_RX0/RX_RX1 Digital Volume` a **84 (0 dB)**
   en `ayn,odin3`/`ayn,odin3portal`, más `0089` (reset del WCD939x sin trimear).
-- BSP **`0.2.0-68`**: UCM con `HP Digital Playback Volume` → `RX_RX0/RX_RX1 Digital Volume`.
+- BSP **`0.2.0-69`** instalado (02/12 20:55): UCM con `HP Digital Playback Volume` →
+  `RX_RX0/RX_RX1 Digital Volume`; `pocknix-hph-level` retirado (servicio y binario).
 - Audio: **0089 resolvió los cortes**; replugs OK. El sink expone `HW_VOLUME_CTRL`, pero
   **PipeWire 1.6.11 sigue moviendo el nodo en software**; el `HP Digital` interno de la UCM no
   es el slider. La ganancia de PA no manda con el compander. `pocknix-hph-level` usa numids
-  viejos → **retirar en BSP 69**; el audio queda como está.
-- DeckStation/Panel: Hooandee **0.101.1**; MAKO arm64 **`Ken5998/mako-arm64 v0.1.0`**
-  (Renderer **v5.0.0 arm64**); `pocknix-decky` vendoriza Panel **0.76.0** + MAKO **3.2.0 x86**
-  → actualizar; `pocknix-control` (CalvOS Control) ya detecta MAKO v5; PR **#1524** abierto.
+  viejos → **retirado en BSP 69**; el audio queda como está.
+- DeckStation/Panel **instalados** (02/12 20:55): Hooandee **Panel 0.101.1**,
+  `pocknix-decky 0.1.0-76`, `pocknix-system-overlay 0.1.0-16`; parche MAKO ARM aplicado
+  (`VERSION5_ARM=5.0.0`; `pocknix-panel-control-patch` OK); MAKO plugin 3.2.0 + payload ARM.
+  `pocknix-control` (CalvOS Control) ya detecta MAKO v5; PR **#1524** sigue abierto.
+- **Turnip**: `pocknix-turnip-arm 20261202-1` instalado; 8 Mesas (25.0.7…26.3.1) +
+  **27.0.0devel** (`be1c9063`, MR!46796).
 - **Vita3K**: AppImage aarch64 build **4492** en `~/Descargas`, la UI arranca; faltan firmware
   (`PSVUPDAT.PUP`, del usuario) y juegos.
 - **ARMSX2 3.0.1**: AppImage Linux arm64 publicado; el `updater/git.txt` de DeckStation ya
@@ -47,9 +51,9 @@
   `9f41f93e` (overlay 16), `b3dd52b5` (rootfs con el parche), `7bc798a5` (Turnip devel
   MR!46796).
 - **Zelda 3 HD**: fork `arcadematicas/zelda3` (padre `ghost19880/zelda3`), rama por defecto
-  `linux-hd` (`03c5c89`): build Linux x86_64/aarch64, `build-linux-arm64.sh` + `Dockerfile.arm64`,
-  `zelda3.ini` ES/HD. Sin ROM/assets (gitignore). Release `linux-hd-2026.12.02` con ambos
-  binarios. El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
+  `linux-hd` (`88d1202`): build Linux x86_64/aarch64, `build-linux-arm64.sh` + `Dockerfile.arm64`,
+  `zelda3.ini` ES/HD y **menús/opciones nuevos en español**. Sin ROM/assets (gitignore).
+  Release `linux-hd-es-2026.12.02` (x86_64 + aarch64 traducidos). El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
@@ -62,25 +66,17 @@
   `vigilar-releases`, `revisar-upstream`, `mako-check`, `vigia-odin-sync`, `bots-vigia` y los
   system `vigilar-peanuts`/`vigilar-deckard`; `watch-releases --force`, `mako-check` y
   `upstream-tracker` relanzados; Telegram OK (mensajes 225-227).
-- **MAKO/Panel/BSP**: paquetes **construidos y verificados** en `/tmp/opencode/stage`:
-  `pocknix-bsp-sm8750-0.2.0-69` (47 MB, 0 referencias a hph-level),
-  `pocknix-decky-0.1.0-76` (38 MB, Panel 0.101.1) y
-  `pocknix-system-overlay-0.1.0-16` (104 MB, parche MAKO con `VERSION5_ARM`). SHA256SUMS
-  relativo. `mako-check` valida contra el Panel vendorizado (main solo aviso).
-- **Turnip**: Mesa **MR!46796** (UBWC/3D CS) **mergeado**; `pocknix-turnip-arm` con
-  `_develcommit=be1c9063` y paquete `20261202` en build (8 Mesas). Watcher
-  `/tmp/opencode/turnip-watch.sh` (PID 286089): al terminar lo deja en stage y manda **un**
-  resumen; si falla, otro con el motivo.
+- **MAKO/Panel/BSP**: ✅ instalados en la Odin (BSP 69, decky 76, overlay 16); parche MAKO
+  ARM aplicado. `mako-check` valida contra el Panel vendorizado (main solo aviso).
+- **Turnip**: ✅ `pocknix-turnip-arm 20261202-1` instalado (8 Mesas + 27.0.0devel).
 - **RP5 preview**: target `sm8250` **preparado**, pero **el build no se lanza ahora**: se
   compila junto al Odin solo en la release (`tools/build-both.sh`, `DEVICES="sm8750 sm8250"`).
   La imagen RP5 saldrá como preview; kernel/BSP/firmware de Pocknix, sin parches sm8750.
   Listas con `pocknix-decky` 77/`pocknix-system-overlay`/`pocknix-branding`; perfil
   `retroid_pocket_5`; `docs/RP5-CALVOS.md`.
-- **Watcher Odin**: `/tmp/opencode/odin-watch.sh` (PID 235595) comprueba cada 60 s hasta 6 h;
-  cuando aparezca la Odin ejecuta `/tmp/opencode/install-odin.sh` (modo trabajo, copia,
-  `pacman -U`, retira hph-level, aplica el parche del Panel) y avisa por Telegram.
-- **Odin**: offline desde ~13:00 (último aviso 27m); sin USB/ADB; la /22 solo tiene PC y
-  portátil. No se pudo poner en modo trabajo a mano; lo hará el watcher al volver.
+- **Odin**: ✅ online 02/12 20:52; paquetes instalados 20:55 y modo trabajo ON. Zelda 3 HD
+  ARM64 traducido copiado a `/home/deck/zelda3-es` (assets ES, sprites, shaders y MSU);
+  pendiente la prueba real en pantalla.
 - **Kernel -15**: el árbol de `pocknix-os` tiene WIP sin commitear (0620-0624/2170/2171 en
   `.disabled`, 2114/2115/2161 nuevos, DTS/HiFi); **NO tocar sin revisar**. Faltan ROCKNIX
   #3680/#3655, Armada 0090/0091 y Turnip MR!46796.
@@ -101,5 +97,8 @@
 - 02/12 (noche): **Zelda 3 HD** — build Linux x86_64, **Windows 844f8ca** (launcher 1.8.2) y
   **Linux aarch64** (Debian arm64, glibc máx. 2.35, SDL2) en la misma carpeta, compartiendo
   `msu/`, `sprites-gfx/`, `saves/` y `zelda3_assets.dat` de 761.116 B (es+it). Borrados los `_1`
-  (~800 MB). Windows (Wine) y x86_64 (Xvfb) validados; aarch64 renderiza bajo qemu, pendiente
-  de la Odin.
+  (~800 MB). Windows (Wine) y x86_64 (Xvfb) validados; aarch64 renderiza bajo qemu.
+- 02/12 20:55: Odin online; BSP 69, decky 76, overlay 16 y Turnip 20261202 instalados;
+  `pocknix-hph-level` fuera; Panel 0.101.1 + parche MAKO ARM; modo trabajo ON.
+- 02/12 noche: menús/opciones del Zelda 3 HD traducidos al español (`88d1202`); release
+  `linux-hd-es-2026.12.02`; ARM64 traducido copiado a `/home/deck/zelda3-es` con MSU.
