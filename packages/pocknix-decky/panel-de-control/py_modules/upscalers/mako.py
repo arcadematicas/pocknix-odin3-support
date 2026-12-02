@@ -16,6 +16,9 @@ import threading
 import time
 from pathlib import Path
 
+from controllers.detect import clean_env
+from user_session import session_for_uid, spawn_args
+
 from . import games, ownership
 from .assets import sha256
 from .catalog import Asset
@@ -31,44 +34,25 @@ PAYLOAD = ("bin/mako-launch", "bin/mako-cli", "bin/mako-vrr-lease",
            "share/mako-render/vulkan/implicit_layer.d/VkLayer_MAKO_render.json",
            "share/mako-render/vulkan/implicit_layer.d/VkLayer_MAKO_render.x86.json")
 # MAKO 5 bundles its own frame generation model; MAKO 4 needs the user's Lossless.dll.
-VERSION5 = "5.0.0"
-ASSET5 = Asset("mako-render-5.0.0", "MAKO-Renderer-v5.0.0-linux.tar.xz",
-               "c59eda9681aab614474fc74a99194fe6445190fcea500eed89367e09b299fb9f", 8734820,
-               ("https://github.com/eugeniosegala/MAKO/releases/download/render-v5.0.0/MAKO-Renderer-v5.0.0-linux.tar.xz",))
+VERSION5 = "5.5.0"
+ASSET5 = Asset("mako-render-5.5.0", "MAKO-Renderer-v5.5.0-linux.tar.xz",
+               "4f6d8a170738d4b5297fe76f254689ffc8128a6e36306af59a44a55c45737db2", 9711516,
+               ("https://github.com/eugeniosegala/MAKO/releases/download/render-v5.5.0/MAKO-Renderer-v5.5.0-linux.tar.xz",))
+PREPARE_FG_MIN = (5, 5, 0)
 PAYLOAD5 = PAYLOAD + ("lib/mako-fg/version.json", "lib/mako-fg/mako-fg-host",
                       "lib/mako-fg/model/weights.bin", "lib/mako-fg/model/ops.spv",
                       "lib/mako-fg/model/transport.spv", "lib/mako-fg/model/mixture.spv")
-# aarch64 (calvOS): upstream solo publica x86_64. Se usa la build comunitaria del MISMO
-# Renderer v5.0.0 (Ken5998/mako-arm64, GPL-3.0). En ARM no hay lib32 ni el JSON .x86 (un unico
-# layer JSON) y ademas trae la capa de escalado separada. El motor 5 (MAKO FG) es el unico
-# posible en ARM: su host es x86-64 y corre por FEX (experimental); LSFG va nativo en la capa.
-ASSET5_ARM = Asset("mako-render-5.0.0-arm64", "MAKO-Renderer-v5.0.0-linux-arm64.tar.gz",
-                   "3bace05df3c99508f84f403d7a6585de6e2351411bde6fc844141e1e1c854aad", 11218307,
-                   ("https://github.com/Ken5998/mako-arm64/releases/download/v0.1.0/"
-                    "MAKO-Renderer-v5.0.0-linux-arm64.tar.gz",))
-PAYLOAD5_ARM = ("bin/mako-launch", "bin/mako-cli", "bin/mako-vrr-lease",
-                "lib/libmako-render.so", "lib/libmako-render-scaling.so",
-                "share/mako-render/vulkan/implicit_layer.d/VkLayer_MAKO_render.json",
-                "lib/mako-fg/version.json", "lib/mako-fg/mako-fg-host",
-                "lib/mako-fg/model/weights.bin", "lib/mako-fg/model/ops.spv",
-                "lib/mako-fg/model/transport.spv", "lib/mako-fg/model/mixture.spv")
-
-
-def _arm():
-    """True en aarch64/arm64: se usa la build comunitaria y solo el motor 5."""
-    return platform.machine().lower() in ("aarch64", "arm64")
-
-
 FLOW = {"quality": 1.0, "balanced": 0.75, "performance": 0.5, "fastest": 0.25}
 FG_MODES = ("quality", "balanced", "performance", "extra-performance")
 DEFAULTS = {"enabled": True, "engine": 4, "mode": "fixed", "multiplier": 2, "target_fps": 120,
             "max_multiplier": 3, "flow": "quality", "flow_scale": 0.75, "fg_mode": "balanced", "performance": False,
             "scaling_enabled": False, "scaling_factor": 1.5, "scaling_sharpness": 0.8}
-if _arm():
-    DEFAULTS["engine"] = 5
-
 LOG = logging.getLogger(__name__)
 MAX_JSON = 128 * 1024
+
+
+def line_version(status, line):
+    return (status.get('v5') or {}).get('version') if line == 5 else status.get('version')
 
 
 class MakoError(Exception):
@@ -208,11 +192,9 @@ class Mako:
             return state, self.prefix, PAYLOAD, VERSION
         if not isinstance(state.get('v5'), dict):
             state['v5'] = {}
-        return state['v5'], self.prefix5, (PAYLOAD5_ARM if _arm() else PAYLOAD5), VERSION5
+        return state['v5'], self.prefix5, PAYLOAD5, VERSION5
 
     def _engine_of(self, appid, profile):
-        if _arm() and profile.get('engine') == 4:
-            return 5
         if profile.get('engine') in (4, 5):
             return profile['engine']
         # Paused profiles written before they recorded their engine: MAKO 5 configs name their model.
@@ -230,15 +212,15 @@ class Mako:
     def status(self):
         with self._lock:
             state = self._state()
-            installed = self._installed(state, 5 if _arm() else 4)
+            installed = self._installed(state)
             dll = self._dll()
             checked = state.get('inspection', {})
             if not isinstance(checked, dict):
                 checked = {}
             compatible = bool(checked.get('compatible') and checked.get('signature') == self._signature(dll))
-            supported = platform.machine().lower() in ('x86_64', 'amd64', 'aarch64', 'arm64')
+            supported = platform.machine().lower() in ('x86_64', 'amd64')
             reason = ('mako_arch' if not supported else 'mako_not_installed' if not installed else
-                      None if _arm() else 'mako_dll_missing' if not dll else None if compatible else 'mako_unchecked')
+                      'mako_dll_missing' if not dll else None if compatible else 'mako_unchecked')
             profiles = {}
             for key, value in list(state['profiles'].items())[:256]:
                 if not isinstance(value, dict) or not re.fullmatch(r'[0-9]{1,20}', key):
@@ -253,9 +235,20 @@ class Mako:
                   'version': state['v5'].get('version', VERSION5) if installed5 else None}
             return {'installed': installed, 'ready': reason is None, 'reason': reason, 'v5': v5,
                     'notice_dismissed': state.get('notice_dismissed') is True,
-                    'supported': supported, 'spatial_ready': supported and (installed or installed5), 'dll': bool(dll), 'version': (state['v5'].get('version', VERSION5) if _arm() else state.get('version', VERSION)) if installed else None,
+                    'supported': supported, 'spatial_ready': supported and (installed or installed5), 'dll': bool(dll), 'version': state.get('version', VERSION) if installed else None,
                     'foreign': (self.home / '.local/bin/mako-run').exists() or (self.home / '.local/bin/mako-launch').exists(),
                     'profiles': profiles}
+
+    # Lock-free reads for the overlay poll: the manifest is replaced atomically and install holds the lock for seconds.
+    def profile_line(self, appid):
+        profile = self._state()['profiles'].get(appid)
+        return (5 if profile.get('engine') == 5 else 4) if isinstance(profile, dict) else None
+
+    def line_version(self, line):
+        state = self._state()
+        if not self._installed(state, line):
+            return None
+        return state['v5'].get('version', VERSION5) if line == 5 else state.get('version', VERSION)
 
     def dismiss_notice(self):
         with self._lock:
@@ -264,14 +257,11 @@ class Mako:
             self._save(state)
             return self.status()
 
-    def install(self, cache, progress=None, cancelled=None, *, asset=None, version=None, before_commit=None, line=4):
-        if _arm() and line == 4:
-            # En ARM no hay renderer v4: todo va por la linea 5 (build aarch64).
-            line = 5
-        asset = asset or (ASSET5_ARM if _arm() else (ASSET if line == 4 else ASSET5))
+    def install(self, cache, progress=None, cancelled=None, *, asset=None, version=None, before_commit=None, line=4, require_installed=False):
+        asset = asset or (ASSET if line == 4 else ASSET5)
         progress = progress or (lambda size: None)
         cancelled = cancelled or (lambda: False)
-        if platform.machine().lower() not in ('x86_64', 'amd64', 'aarch64', 'arm64'):
+        if platform.machine().lower() not in ('x86_64', 'amd64'):
             raise MakoError('mako_arch')
         with self._lock:
             state = self._state()
@@ -286,6 +276,8 @@ class Mako:
             state = self._state()
             record, prefix, payload, default_version = self._line(state, line)
             upgrading = self._installed(state, line)
+            if require_installed and not upgrading:
+                raise MakoError('mako_not_installed')
             if upgrading:
                 self._verify_install(state, line)
                 # Only a named version replaces an installed line: a plain install racing an update never downgrades it.
@@ -308,21 +300,11 @@ class Mako:
             backup = staging.with_name(staging.name + "-previous")
             try:
                 found = set()
-                with tarfile.open(archive, 'r:*') as handle:
-                    names = [str(Path(name)) for name in handle.getnames()]
-                    roots = {name.split('/', 1)[0] for name in names}
-                    top = ''
-                    if len(roots) == 1 and names:
-                        root = next(iter(roots))
-                        if root and all(name == root or name.startswith(root + '/') for name in names):
-                            if not any(entry == root or entry.startswith(root + '/') for entry in payload):
-                                top = root + '/'
+                with tarfile.open(archive, 'r:xz') as handle:
                     for member in handle:
                         name = str(Path(member.name))
                         if Path(name).is_absolute() or '..' in Path(name).parts or member.issym() or member.islnk():
                             raise MakoError('mako_archive')
-                        if top and name.startswith(top):
-                            name = name[len(top):]
                         if name not in payload:
                             continue
                         if name in found or not member.isfile() or not 0 < member.size <= 64 * 1024 * 1024:
@@ -350,6 +332,9 @@ class Mako:
                             raise MakoError('mako_conflict')
                         config = self.config_root / appid / 'conf.toml'
                         self._safe(config)
+                        if not config.exists():
+                            LOG.warning('MAKO action=update code=config_missing appid=%s', appid)
+                            continue
                         if config.stat().st_size > MAX_JSON or sha256(config) != profile.get('hash'):
                             raise MakoError('mako_conflict')
                         self._validate(config.read_text(), prefix=staging)
@@ -388,7 +373,31 @@ class Mako:
                         shutil.rmtree(backup) if backup.is_dir() else backup.unlink()
                     except OSError:
                         LOG.warning("MAKO action=update code=backup_cleanup_failed")
+            if line == 5:
+                self._prepare_fg(prefix, version)
             return self.status()
+
+    def _prepare_fg(self, prefix, version):
+        """Warm MAKO FG's shader cache in the background as the user, so it lands in their ~/.cache (5.5+ only)."""
+        match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)', str(version))
+        cli = prefix / 'bin/mako-cli'
+        if not match or tuple(map(int, match.groups())) < PREPARE_FG_MIN or not cli.is_file():
+            return
+        argv = [str(cli), 'prepare-mako-fg', '--background']
+        try:
+            if os.geteuid() == 0:
+                session = session_for_uid(self.home.stat().st_uid)
+                if session is None:
+                    LOG.info('MAKO action=prepare_fg code=no_user_session')
+                    return
+                argv, env, identity = spawn_args(session, argv)
+                extra = {'env': env, **identity}
+            else:
+                extra = {'env': {**clean_env(), 'HOME': str(self.home)}}
+            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True, close_fds=True, **extra)
+        except OSError:
+            LOG.warning('MAKO action=prepare_fg code=spawn_failed')
 
     def _verify_install(self, state, line=4):
         if not self._installed(state, line):
@@ -471,7 +480,7 @@ class Mako:
                     self._event(state, 'remove', appid)
                     self._persist_files(changes, state)
                     return {'env': {}, 'wrappers': [], 'profile': None}
-                if platform.machine().lower() not in ('x86_64', 'amd64', 'aarch64', 'arm64'):
+                if platform.machine().lower() not in ('x86_64', 'amd64'):
                     raise MakoError('mako_arch')
                 if appid not in state['profiles'] and len(state['profiles']) + len(paused) >= 256 and appid not in paused:
                     raise MakoError('mako_profile_limit')
@@ -597,6 +606,7 @@ class Mako:
             empty['rejections']['state_unavailable'] = 1
             return empty
         states = []
+        ended = []
         for path in paths:
             data = _json(path)
             updated = data.get('updated_unix_ms')
@@ -613,9 +623,22 @@ class Mako:
                 reason = 'process_identity'
             if reason:
                 empty['rejections'][reason] = empty['rejections'].get(reason, 0) + 1
+                if reason in ('writer_unlocked', 'process_identity'):
+                    ended.append((reason, data))
                 continue
             states.append(data)
         if not states:
+            if ended:
+                reason, last = max(ended, key=lambda item: item[1]['updated_unix_ms'])
+                active = last.get('frame_generation_active')
+                age = max(0, int(time.time() - last['updated_unix_ms'] / 1000))
+                fact = {'role': last['role'], 'active': active if type(active) is bool else None,
+                        'error': bool(last.get('error'))}
+                if reason == 'writer_unlocked':
+                    empty['last_run'] = fact | {'writer_lock': 'released', 'ended_s_ago': age}
+                else:
+                    empty['last_seen'] = fact | {'writer_lock': 'held', 'process_identity': 'unmatched',
+                                                 'state_age_s': age}
             return empty
         data = max(states, key=lambda value: value['updated_unix_ms'])
         fields = {'multiplier', 'target_fps', 'adaptive_max_multiplier', 'flow_scale', 'performance_mode',

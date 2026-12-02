@@ -4,6 +4,10 @@
 # The plugin frontend (dist/index.js) is prebuilt and committed — no node at package build time.
 pkgname=pocknix-decky
 pkgver=0.1.0
+# 76: re-vendor Hooandee's "Panel de Control" to v0.101.1 (release 01/12, commit a6075eb) y
+#     rebase del parche ARM de MAKO al nuevo `upscalers/mako.py` (upstream x86 ya va por 5.5.0;
+#     en ARM se usa la build arm64 5.0.0 de Ken5998 y se fija VERSION5_ARM para no disparar el
+#     `_prepare_fg` de 5.5+). El plugin standalone `Mako` sigue sin parchear: el ARM va por el Panel.
 # 48: the QAM update button no longer builds its own bare `pacman -Syu`; it calls
 #     /usr/bin/pocknix-update (pocknix-base, now the single updater engine and owner of the
 #     --overwrite policy), with a degraded in-module pacman fallback. Also appends the unit's
@@ -41,7 +45,7 @@ pkgver=0.1.0
 #     Why: the new Decky QAM update button is broken on ARM, so on the Odin there was no way to
 #     update Decky by hand. The frontend is NOT patched locally (upstream will fix it). See
 #     docs/DECKY-AUTOUPDATE.md. To revert, `pacman -S pocknix-decky` re-seeds the bundled build.
-pkgrel=75
+pkgrel=76
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -109,7 +113,7 @@ package() {
   rm -f "${dest_css}/dist"/*.map
   find "${dest_css}" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-  # Hooandee's "Panel de Control" (v0.70.1, GPL-3.0): pure Python backend + prebuilt dist JS.
+  # Hooandee's "Panel de Control" (v0.101.1, GPL-3.0): pure Python backend + prebuilt dist JS.
   # This plugin self-updates, so pocknix-decky-sync seeds it ONLY when missing and never stomps
   # a user's own update; keep the folder name with the space — it is Decky's real plugin dir and
   # what the self-updater rewrites in place.

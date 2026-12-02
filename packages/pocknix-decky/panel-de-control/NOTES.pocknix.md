@@ -4,19 +4,23 @@ Plugin upstream: https://github.com/Hooandee/panel-de-control
 
 ## Versión vendida
 
+- **v0.101.1** (release `panel-de-control-v0.101.1`, publicada el 2026-12-01; commit `a6075eb`
+  del 02/12), re-vendorizada el 02/12 desde `Panel.de.Control.zip`. Sin delta propio de
+  `hdr=True` (upstream ya lo trae); el parche ARM de MAKO se ha rebasado al nuevo `mako.py`.
 - **v0.96.0** (release `panel-de-control-v0.96.0`, publicada el 2026-11-25), re-vendorizada el
-  26/11 desde `Panel.de.Control.zip`. Ya trae `hdr=True` en `ayn_odin3` (PR #947 mergeado) y el
-  arreglo del frontend (`DFL.staticClasses.Title` ya no existe), así que los dos parches
-  locales anteriores son **no-op** y se mantienen solo como red por si el plugin se
-  autoactualiza a una versión vieja.
+  26/11. Ya traía `hdr=True` en `ayn_odin3` (PR #947 mergeado) y el arreglo del frontend
+  (`DFL.staticClasses.Title` ya no existe), así que los dos parches locales anteriores son
+  **no-op** y se mantienen solo como red.
 
 ## Parche local: MAKO en aarch64 (`upscalers/mako.py`)
 
 Upstream solo conoce el Renderer **x86_64** y rechaza instalar en ARM (`mako_arch`). El parche
 (`overlay/usr/share/pocknix/patches/panel-de-control-arm64-mako.patch`) añade:
 
-- `ASSET5_ARM` → `MAKO-Renderer-v5.0.0-linux-arm64.tar.gz` de `Ken5998/mako-arm64` (v0.1.0,
-  sha256 `3bace05d…`), la build comunitaria del mismo Renderer.
+- `VERSION5_ARM = "5.0.0"` y `ASSET5_ARM` → `MAKO-Renderer-v5.0.0-linux-arm64.tar.gz` de
+  `Ken5998/mako-arm64` (v0.1.0, sha256 `3bace05d…`), la build comunitaria del Renderer. El
+  upstream x86 ya va por 5.5.0; en ARM se fija 5.0.0 para que `_prepare_fg` (5.5+) no se
+  dispare (el `mako-cli` arm64 5.0.0 no necesita ese warm-up).
 - `PAYLOAD5_ARM` → sin `lib32/` ni `VkLayer_MAKO_render.x86.json` (en ARM hay un único JSON) y
   con `lib/libmako-render-scaling.so`.
 - En ARM: `supported` incluye aarch64, el motor por defecto es el **5** (el 4 no existe para
@@ -73,13 +77,13 @@ nadie lo repare a mano, el paquete **`pocknix-system-overlay`** instala un scrip
 
 ## Cómo actualizar (procedimiento, 25/10/2026)
 
-Datos del 25/10: vendemos **v0.70.1** (14/10) y upstream va por **v0.76.0** (23/10).
+Datos del 02/12: vendemos **v0.101.1** (01/12).
 **Ya no llevamos delta propio**: nuestro parche `hdr=True` en el perfil `ayn_odin3` entró en
 upstream (PR #947, **mergeado el 17/10**; `main` lo tiene). O sea, actualizar = sustituir.
 
 ```bash
 cd <repo>/pocknix-odin3-support
-V=panel-de-control-v0.76.0     # <- el que diga tools/check-hooandee.sh
+V=panel-de-control-v0.101.1    # <- el que diga tools/check-hooandee.sh
 curl -L -o /tmp/pdc.zip "https://github.com/Hooandee/panel-de-control/releases/download/$V/Panel.de.Control.zip"
 rm -rf packages/pocknix-decky/panel-de-control
 mkdir -p /tmp/pdc && unzip -q -o /tmp/pdc.zip -d /tmp/pdc

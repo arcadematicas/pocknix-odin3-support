@@ -1,7 +1,6 @@
-diff --git a/py_modules/upscalers/mako.py b/py_modules/upscalers/mako.py
---- a/py_modules/upscalers/mako.py	2026-11-26 13:39:06.584089353 +0100
-+++ b/py_modules/upscalers/mako.py	2026-11-26 13:39:06.585212066 +0100
-@@ -38,11 +38,35 @@
+--- a/py_modules/upscalers/mako.py
++++ b/py_modules/upscalers/mako.py
+@@ -42,11 +42,36 @@
  PAYLOAD5 = PAYLOAD + ("lib/mako-fg/version.json", "lib/mako-fg/mako-fg-host",
                        "lib/mako-fg/model/weights.bin", "lib/mako-fg/model/ops.spv",
                        "lib/mako-fg/model/transport.spv", "lib/mako-fg/model/mixture.spv")
@@ -9,6 +8,7 @@ diff --git a/py_modules/upscalers/mako.py b/py_modules/upscalers/mako.py
 +# Renderer v5.0.0 (Ken5998/mako-arm64, GPL-3.0). En ARM no hay lib32 ni el JSON .x86 (un unico
 +# layer JSON) y ademas trae la capa de escalado separada. El motor 5 (MAKO FG) es el unico
 +# posible en ARM: su host es x86-64 y corre por FEX (experimental); LSFG va nativo en la capa.
++VERSION5_ARM = "5.0.0"
 +ASSET5_ARM = Asset("mako-render-5.0.0-arm64", "MAKO-Renderer-v5.0.0-linux-arm64.tar.gz",
 +                   "3bace05df3c99508f84f403d7a6585de6e2351411bde6fc844141e1e1c854aad", 11218307,
 +                   ("https://github.com/Ken5998/mako-arm64/releases/download/v0.1.0/"
@@ -37,12 +37,12 @@ diff --git a/py_modules/upscalers/mako.py b/py_modules/upscalers/mako.py
  LOG = logging.getLogger(__name__)
  MAX_JSON = 128 * 1024
  
-@@ -184,9 +208,11 @@
+@@ -192,9 +217,11 @@
              return state, self.prefix, PAYLOAD, VERSION
          if not isinstance(state.get('v5'), dict):
              state['v5'] = {}
 -        return state['v5'], self.prefix5, PAYLOAD5, VERSION5
-+        return state['v5'], self.prefix5, (PAYLOAD5_ARM if _arm() else PAYLOAD5), VERSION5
++        return state['v5'], self.prefix5, (PAYLOAD5_ARM if _arm() else PAYLOAD5), (VERSION5_ARM if _arm() else VERSION5)
  
      def _engine_of(self, appid, profile):
 +        if _arm() and profile.get('engine') == 4:
@@ -50,7 +50,7 @@ diff --git a/py_modules/upscalers/mako.py b/py_modules/upscalers/mako.py
          if profile.get('engine') in (4, 5):
              return profile['engine']
          # Paused profiles written before they recorded their engine: MAKO 5 configs name their model.
-@@ -204,15 +230,15 @@ class Mako:
+@@ -212,15 +239,15 @@
      def status(self):
          with self._lock:
              state = self._state()
@@ -69,7 +69,7 @@ diff --git a/py_modules/upscalers/mako.py b/py_modules/upscalers/mako.py
              profiles = {}
              for key, value in list(state['profiles'].items())[:256]:
                  if not isinstance(value, dict) or not re.fullmatch(r'[0-9]{1,20}', key):
-@@ -227,7 +253,7 @@ class Mako:
+@@ -235,7 +262,7 @@
                    'version': state['v5'].get('version', VERSION5) if installed5 else None}
              return {'installed': installed, 'ready': reason is None, 'reason': reason, 'v5': v5,
                      'notice_dismissed': state.get('notice_dismissed') is True,
@@ -78,10 +78,10 @@ diff --git a/py_modules/upscalers/mako.py b/py_modules/upscalers/mako.py
                      'foreign': (self.home / '.local/bin/mako-run').exists() or (self.home / '.local/bin/mako-launch').exists(),
                      'profiles': profiles}
  
-@@ -239,10 +265,13 @@
+@@ -258,10 +285,13 @@
              return self.status()
  
-     def install(self, cache, progress=None, cancelled=None, *, asset=None, version=None, before_commit=None, line=4):
+     def install(self, cache, progress=None, cancelled=None, *, asset=None, version=None, before_commit=None, line=4, require_installed=False):
 -        asset = asset or (ASSET if line == 4 else ASSET5)
 +        if _arm() and line == 4:
 +            # En ARM no hay renderer v4: todo va por la linea 5 (build aarch64).
@@ -94,7 +94,7 @@ diff --git a/py_modules/upscalers/mako.py b/py_modules/upscalers/mako.py
              raise MakoError('mako_arch')
          with self._lock:
              state = self._state()
-@@ -279,11 +308,21 @@
+@@ -300,11 +330,21 @@
              backup = staging.with_name(staging.name + "-previous")
              try:
                  found = set()
@@ -117,12 +117,12 @@ diff --git a/py_modules/upscalers/mako.py b/py_modules/upscalers/mako.py
                          if name not in payload:
                              continue
                          if name in found or not member.isfile() or not 0 < member.size <= 64 * 1024 * 1024:
-@@ -434,7 +473,7 @@
+@@ -480,7 +520,7 @@
+                     self._event(state, 'remove', appid)
+                     self._persist_files(changes, state)
                      return {'env': {}, 'wrappers': [], 'profile': None}
 -                if platform.machine().lower() not in ('x86_64', 'amd64'):
 +                if platform.machine().lower() not in ('x86_64', 'amd64', 'aarch64', 'arm64'):
                      raise MakoError('mako_arch')
                  if appid not in state['profiles'] and len(state['profiles']) + len(paused) >= 256 and appid not in paused:
                      raise MakoError('mako_profile_limit')
-                 line = options['engine']
-                 self._verify_install(state, line)

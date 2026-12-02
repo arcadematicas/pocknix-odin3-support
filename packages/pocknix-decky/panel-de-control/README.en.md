@@ -63,7 +63,9 @@ metrics show up, where and in what colors.
 🚀 **Launch options.** Each game's launch options turned into toggles with a plain explanation.
 FSR4, HDR, scaling and more, but only what your Proton version supports.
 
-🎮 **Upscalers.** Pick an installed game to configure upscaling and frame generation. The list
+🎮 **Upscalers.** A star marks the tested mode and model for that game and device, even when you select others. On Steam Deck LCD, for example, it marks OptiScaler for Deep Rock Galactic and DLL for Resident Evil Requiem.
+When applicable, the game-menu hint appears above Activate.
+Pick an installed game to configure upscaling and frame generation. The list
 also recognizes games installed in other Steam library folders.
 
 🧹 **Cleanup.** See how much space your games' Shader Cache and prefixes take up and get it back in
@@ -73,7 +75,7 @@ a moment.
 that keeps going while you play. More on it below.
 
 ✨ **Themes.** Change how Steam looks from top to bottom with themes you install and update right
-from Panel. Themes in early access show an Early label and install from their zip.
+from Panel. Themes in early access show an Early label and install from their zip. Compatible themes can show your handheld model on screen.
 
 🎮 **Controllers.** Button remapping that works with Handheld Daemon and InputPlumber. Still
 in beta.
@@ -120,8 +122,9 @@ top one.
 
 Panel is coming to Windows in early access, as an Xbox Game Bar widget and as an app. Themes already
 work in Steam Big Picture just like on Linux, with no CSS Loader: install, enable and tweak them from
-Panel itself. The other sections show what your device reports and will open up over time. If
-something doesn't work as you expected, you can send me a report from Settings.
+Panel itself. The other sections show what your device reports and will open up over time. In
+Themes you pick the look of Panel itself: Glass, Instrument or Editorial. If something doesn't work as
+you expected, you can send me a report from Settings.
 
 ## 🕹️ Devices
 
@@ -132,6 +135,17 @@ AYN Odin 3, AYN Odin 2 Portal, Retroid Pocket 5, Retroid Pocket Nova and Anberni
 Many more have received support too: OneXFly Apex, GPD Win 5, GPD Win Mini, AOKZOE A1X, MSI Claw A8, MSI Claw 8 EX AI+,
 OneXPlayer X2 Mini Pro and quite a few others, even desktop PCs, the Steam Machine and the PS5 running Linux. If
 your device isn't on the list, Panel looks at what it can control on it and shows you that.
+
+On Linux, Panel recognizes the **AYANEO FLIP 1S DS** and displays fan RPM when the
+kernel exposes it through `ayaneo_ec`. TDP control starts enabled on a fresh install.
+Updates preserve the saved TDP setting. Use one TDP manager at a time. Auto-TDP
+and low-battery TDP hold have independent settings. Hold is inactive while Auto-TDP is active.
+Panel uses unmodified RyzenAdj and caps its STAPM, fast PPT and slow PPT targets
+at 25 W on battery and AC. It saves the exact limits it reads before taking
+control and can restore them even above 25 W. If the power source changes or
+cannot be confirmed, Panel does not write the saved limits until the original
+power source is confirmed again. This restores a snapshot, not factory defaults.
+CPU, GPU and fan controls remain with the system or your existing tools.
 
 ## 📦 Installation
 

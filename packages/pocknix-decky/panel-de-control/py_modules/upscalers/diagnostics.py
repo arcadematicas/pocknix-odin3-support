@@ -28,7 +28,7 @@ LOG_LINES = 60
 LINE_CHARS = 220
 
 
-REQUEST_KEYS = ("build", "model", "quality", "fg", "fg_route", "proxy", "sharpness", "hud_fix", "confirm_anti_cheat", "key", "value", "key_action", "value_omitted", "multiplier", "flow", "flow_scale", "performance", "enabled", "mode", "target_fps", "max_multiplier", "int8", "scaling_enabled", "scaling_factor", "scaling_sharpness", "engine", "fg_mode")
+REQUEST_KEYS = ("build", "model", "quality", "fg", "fg_route", "proxy", "sharpness", "hud_fix", "confirm_anti_cheat", "key", "value", "key_action", "value_omitted", "multiplier", "flow", "flow_scale", "performance", "enabled", "mode", "target_fps", "max_multiplier", "int8", "scaling_enabled", "scaling_factor", "scaling_sharpness", "engine", "fg_mode", "blocker")
 
 
 def fields(value, keys, limit=160):
@@ -107,6 +107,14 @@ def frontend_context(value) -> dict:
         "covers": badges.get("covers") if isinstance(badges.get("covers"), bool) else None,
         "in_game": badges.get("in_game") if badges.get("in_game") in ("off", "start", "always") else None,
     }
+    scan = badges.get("cover_scan")
+    if isinstance(scan, dict):
+        counts = {key: scan[key] for key in ("labelled", "images", "placed") if type(scan.get(key)) is int and 0 <= scan[key] < 10**6}
+        skipped = scan.get("skipped") if isinstance(scan.get("skipped"), dict) else {}
+        counts["skipped"] = {key: value for key, value in skipped.items()
+                             if key in ("size", "no_tile", "collapsed", "icon", "collection", "hidden") and type(value) is int and 0 <= value < 10**6}
+        result["badges"]["cover_scan"] = counts
+    result["reported"] = bool(value)
     result["running"] = None
     if isinstance(running, dict):
         result["running"] = {key: running[key][:256] for key in ("stable_appid", "name") if isinstance(running.get(key), str)}
@@ -370,10 +378,31 @@ def _chunk(path: Path, size: int, head: bool = False) -> list[str]:
         return []
 
 
+# Timestamp and pointers only; 0x8xxxxxxx stays because it is an HRESULT.
+_VARIABLE = re.compile(r"^\[\d[\d:.\-T ]*\]|0x(?!8[0-9a-f]{7}\b)[0-9a-f]{5,}", re.I)
+
+
 def _log_excerpt(target: Path) -> list[str]:
-    lines = _chunk(target / logread.LOG_NAME, logread.MAX_BYTES)
-    picked = [line[:LINE_CHARS] for line in lines if _NOTEWORTHY.search(line) and not _SKIP.search(line)]
-    return picked[-LOG_LINES:]
+    path = target / logread.LOG_NAME
+    try:
+        large = path.stat().st_size > logread.MAX_BYTES + logread.HEAD_BYTES
+    except OSError:
+        return []
+    # A huge log keeps its startup lines in the head; the tail alone can be one repeated query.
+    lines = (_chunk(path, logread.HEAD_BYTES, head=True)[:-1] if large else []) + \
+        (_chunk(path, logread.MAX_BYTES)[1:] if large else _chunk(path, logread.MAX_BYTES))
+    # Some games log the same query thousands of times in a row; one copy with a count keeps the startup lines in view.
+    runs: list[list] = []
+    for line in lines:
+        if not _NOTEWORTHY.search(line) or _SKIP.search(line):
+            continue
+        key = _VARIABLE.sub("#", line)
+        if runs and runs[-1][0] == key:
+            runs[-1][2] += 1
+        else:
+            runs.append([key, line[:LINE_CHARS], 1])
+    picked = [line if count == 1 else f"{line} (x{count})" for _, line, count in runs]
+    return picked if len(picked) <= LOG_LINES else picked[:LOG_LINES // 2] + picked[-(LOG_LINES - LOG_LINES // 2):]
 
 
 def _tail(path: Path) -> list[str]:
@@ -537,7 +566,27 @@ def recorded_state(appid: str, entry: dict) -> dict:
     """Panel's own record of a game, read from memory only: no folder, log or Steam file is touched."""
     return {"appid": appid, "scanned": False, "actions": report_actions(entry.get("actions")),
             "previous": copy.deepcopy(entry.get("previous")), "install": _report_install(entry.get("install")),
-            "history": _report_history(entry.get("history"))}
+            "history": _report_history(entry.get("history")), "failed_builds": failed_builds(entry.get("failed_builds"))}
+
+
+def failed_builds(value) -> list[dict]:
+    """Builds that closed the game within the short window; only identifiers, versions and numbers travel."""
+    if not isinstance(value, dict):
+        return []
+    result = []
+    for build_id, item in list(value.items())[:8]:
+        if not (isinstance(build_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", build_id) and isinstance(item, dict)):
+            continue
+        row: dict = {"build": build_id}
+        for key in ("version", "archive"):
+            text = item.get(key)
+            if isinstance(text, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}", text):
+                row[key] = text
+        for key in ("seconds", "at"):
+            if isinstance(item.get(key), (int, float)) and not isinstance(item.get(key), bool):
+                row[key] = item[key]
+        result.append(row)
+    return result
 
 
 def game_report(home: str, appid: str, entry: dict, installed=None) -> dict:
@@ -560,6 +609,7 @@ def game_report(home: str, appid: str, entry: dict, installed=None) -> dict:
         "current": snapshot(install),
         "install": _report_install(install),
         "history": _report_history(entry.get("history")),
+        "failed_builds": failed_builds(entry.get("failed_builds")),
         "steam": _steam_config(home, appid),
     }
     if install and install.get("engine") == "helixsr":
@@ -699,7 +749,7 @@ def game_files(installed, analysis: dict, owned: list[str]) -> dict:
     target = Path(analysis["target"]) if analysis.get("target") else None
     folders = list(dict.fromkeys(f for f in (target, root) if f is not None))
     result: dict = {"exe": analysis.get("exe"), "apis": list(analysis.get("apis") or [])[:6],
-                    "anti_cheat": bool(analysis.get("anti_cheat")),
+                    "anti_cheat": bool(analysis.get("anti_cheat")), "anti_cheat_kind": analysis.get("anti_cheat_kind"),
                     "foreign_identity": fields(analysis.get("foreign_identity"), ("engine", "variant", "manifest_error")),
                     "inputs": {}, "loaders": [], "store_files": []}
     result["reframework_upscaler"] = dict.fromkeys(_REFRAMEWORK_FIELDS)
@@ -772,7 +822,9 @@ def windows_components(record) -> dict | None:
     attempts = [{"via": str(item.get("via"))[:40], "result": str(item.get("result"))[:40],
                  **({"detail": str(item["detail"])[:300]} if item.get("detail") else {})}
                 for item in record.get("attempts", [])[:8] if isinstance(item, dict)]
-    return {"at": record.get("at"), "error": str(record["error"])[:40] if record.get("error") else None, "attempts": attempts}
+    return {"at": record.get("at"), "error": str(record["error"])[:40] if record.get("error") else None, "attempts": attempts,
+            **({"detail": str(record["detail"])[:300]} if record.get("detail") else {}),
+            **({"msvcp140": str(record["msvcp140"])[:40]} if record.get("msvcp140") else {})}
 
 
 _CRASH_MAX_AGE_S = 14 * 24 * 3600
