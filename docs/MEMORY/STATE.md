@@ -81,9 +81,9 @@
   La imagen RP5 saldrá como preview; kernel/BSP/firmware de Pocknix, sin parches sm8750.
   Listas con `pocknix-decky` 77/`pocknix-system-overlay`/`pocknix-branding`; perfil
   `retroid_pocket_5`; `docs/RP5-CALVOS.md`.
-- **Odin**: ✅ online 02/12 20:52; paquetes instalados 20:55 y modo trabajo ON. Zelda 3 HD
-  ARM64 traducido copiado a `/home/deck/zelda3-es` (assets ES, sprites, shaders y MSU);
-  pendiente la prueba real en pantalla.
+- **Odin**: ✅ online; paquetes instalados 02/12 20:55; **modo trabajo OFF** (perfil medio,
+  pantalla encendida) para las pruebas. Zelda 3 HD ARM64 en `/home/deck/zelda3-es` (assets ES,
+  sprites, shaders y MSU). Kernel 7.2.15.
 - **Kernel -15**: el árbol de `pocknix-os` tiene WIP sin commitear (0620-0624/2170/2171 en
   `.disabled`, 2114/2115/2161 nuevos, DTS/HiFi); **NO tocar sin revisar**. Faltan ROCKNIX
   #3680/#3655, Armada 0090/0091 y Turnip MR!46796.
@@ -106,7 +106,8 @@
   `msu/`, `sprites-gfx/`, `saves/` y `zelda3_assets.dat` de 761.116 B (es+it). Borrados los `_1`
   (~800 MB). Windows (Wine) y x86_64 (Xvfb) validados; aarch64 renderiza bajo qemu.
 - 02/12 20:55: Odin online; BSP 69, decky 76, overlay 16 y Turnip 20261202 instalados;
-  `pocknix-hph-level` fuera; Panel 0.101.1 + parche MAKO ARM; modo trabajo ON.
+  `pocknix-hph-level` fuera; Panel 0.101.1 + parche MAKO ARM; luego modo trabajo OFF para
+  pruebas (pantalla on).
 - 02/12 noche: menús/opciones, menú de objetos/equipo y HUD del Zelda 3 HD en español;
   **selector de shaders**, **fix de 60 Hz** + **VSync** y **fix de audio MSU** (la música no
   se queda muda/baja tras cargar o fundido; captura SDL disk: RMS 20 -> 1600-2500). Windows/
