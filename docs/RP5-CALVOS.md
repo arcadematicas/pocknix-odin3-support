@@ -4,6 +4,10 @@ Objetivo: la misma capa CalvOS que en la Odin 3 (Decky/Panel/MAKO/PocknixControl
 `pocknix-system-overlay`, branding) sobre la infraestructura **Pocknix** del RP5
 (kernel/BSP/firmware). No es un port de drivers; es un target nuevo del build.
 
+> **No se compila en cada iteración.** Este target se prepara ahora y se compila junto al
+> Odin solo en la release (`tools/build-both.sh`, `DEVICES="sm8750 sm8250"`). La RP5 sale
+> como preview.
+
 ## Base (Pocknix)
 
 - `devices/sm8250`: `rp5.conf`, `rp5-gamepad.yaml`, `pocknix-bsp-sm8250`,

@@ -35,8 +35,9 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    #143, Peanuts #103 (build de prueba con `DM_STALL_DUMP=12`), Vita3K (firmware/juego).
    AM2R y Condemned quedan bloqueados por el 1.1 y el TU.
 
-7. **RP5 preview** (target `sm8250`): `pocknix-decky` 77 + `pocknix-system-overlay` 16 +
-   `pocknix-branding` en `devices/sm8250/packages.list`; perfil `retroid_pocket_5` en el Panel;
-   `tools/build-both.sh` / `docs/RP5-CALVOS.md`. Build con `DEVICE=sm8250 POCKNIX_EMULATION=1`;
-   el kernel/BSP/firmware son de Pocknix. Smoke test en el RP5 del amigo; la release del Odin no
-   se bloquea si falla. El perfil RP5 y el MAKO/Adreno 650 son lo primero a validar.
+7. **RP5 preview** (target `sm8250`, **solo en release**): target ya preparado
+   (`pocknix-decky` 77 + `pocknix-system-overlay` + `pocknix-branding` en
+   `devices/sm8250/packages.list`, perfil `retroid_pocket_5`, `docs/RP5-CALVOS.md`). No se
+   compila en cada iteración: al publicar la release se lanza
+   `DEVICES="sm8750 sm8250" PUBLICAR=1 tools/build-both.sh`. El kernel/BSP/firmware son de
+   Pocknix. Smoke test en el RP5 del amigo; la release del Odin no se bloquea si falla.
