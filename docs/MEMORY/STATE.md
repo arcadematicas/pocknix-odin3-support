@@ -51,14 +51,16 @@
   `9f41f93e` (overlay 16), `b3dd52b5` (rootfs con el parche), `7bc798a5` (Turnip devel
   MR!46796).
 - **Zelda 3 HD**: fork `arcadematicas/zelda3` (padre `ghost19880/zelda3`), rama por defecto
-  `linux-hd` (`bbc799d`): build Linux x86_64/aarch64 **y Windows (MinGW)**, `build-linux-arm64.sh`
+  `linux-hd` (`a1406d0`): build Linux x86_64/aarch64 **y Windows (MinGW)**, `build-linux-arm64.sh`
   + `Dockerfile.arm64`, `zelda3.ini` ES/HD, **menús/opciones, menú de objetos/equipo y avisos del
-  HUD en español**, **selector de shaders** y **VSync**. Fix: apagar la fluidez >60 Hz ya no
-  acelera el juego (se mantiene el pacing de 60 Hz). Release `linux-hd-es-win-2026.12.02`
-  (x86_64 + aarch64 + Windows .exe). El selector de idiomas se queda (es/it/en).
+  HUD en español**, **selector de shaders** y **VSync**. Fixes: la fluidez >60 Hz apagada ya no
+  acelera; **audio MSU** ya no se queda mudo/bajo tras cargar o un fundido. Release
+  `linux-hd-es-audio-2026.12.03` (x86_64 + aarch64 + Windows .exe). El selector de idiomas se
+  queda (es/it/en).
 - **Zelda 3 HD upstream**: PRs abiertas a `ghost19880/zelda3`: **#2** (menú ES + menú de
-  objetos/HUD + selector de shaders), **#3** (scripts Linux x86_64/aarch64) y **#4** (fix de
-  pacing a 60 Hz + opción VSync); pendientes de revisión del autor. El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
+  objetos/HUD + selector de shaders), **#3** (scripts Linux x86_64/aarch64), **#4** (fix de
+  pacing a 60 Hz + VSync, con parse en `[Graphics]`) y **#5** (audio MSU tras cargar/fundido);
+  pendientes de revisión del autor. El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
@@ -106,6 +108,7 @@
 - 02/12 20:55: Odin online; BSP 69, decky 76, overlay 16 y Turnip 20261202 instalados;
   `pocknix-hph-level` fuera; Panel 0.101.1 + parche MAKO ARM; modo trabajo ON.
 - 02/12 noche: menús/opciones, menú de objetos/equipo y HUD del Zelda 3 HD en español;
-  **selector de shaders**, **fix de 60 Hz** al apagar la fluidez >60 Hz y **VSync** (Gráficos >
-  General). Windows/MinGW `zelda3.exe` compilado y probado en Wine. Commit `bbc799d`, release
-  `linux-hd-es-win-2026.12.02`; ARM64 copiado a `/home/deck/zelda3-es`; PR #4 abierta.
+  **selector de shaders**, **fix de 60 Hz** + **VSync** y **fix de audio MSU** (la música no
+  se queda muda/baja tras cargar o fundido; captura SDL disk: RMS 20 -> 1600-2500). Windows/
+  MinGW `zelda3.exe` compilado y probado en Wine. Commit `a1406d0`, release
+  `linux-hd-es-audio-2026.12.03`; ARM64 copiado a `/home/deck/zelda3-es`; PR #4/#5.
