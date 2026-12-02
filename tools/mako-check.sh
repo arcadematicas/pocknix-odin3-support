@@ -7,7 +7,14 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PATCH="$ROOT/overlay/usr/share/pocknix/patches/panel-de-control-arm64-mako.patch"
 API_RELEASE="https://api.github.com/repos/Ken5998/mako-arm64/releases/latest"
-MAKO_RAW="https://raw.githubusercontent.com/Hooandee/panel-de-control/main/py_modules/upscalers/mako.py"
+PANEL_VENDORED="$ROOT/packages/pocknix-decky/panel-de-control/VENDORED"
+PANEL_TAG="$(cat "$PANEL_VENDORED" 2>/dev/null || true)"
+MAKO_RAW_MAIN="https://raw.githubusercontent.com/Hooandee/panel-de-control/main/py_modules/upscalers/mako.py"
+if [ -n "$PANEL_TAG" ]; then
+    MAKO_RAW="https://raw.githubusercontent.com/Hooandee/panel-de-control/${PANEL_TAG}/py_modules/upscalers/mako.py"
+else
+    MAKO_RAW="$MAKO_RAW_MAIN"
+fi
 UA="mako-check/1.0 (stdlib; comprobación ARM personal)"
 RUTA_ENV="${HOME:-/root}/peanuts-watch/telegram.env"
 
@@ -185,8 +192,9 @@ if [[ $HASH_COMPARABLE -eq 1 ]]; then
     comparar "sha256" "$HASH_ASSET" "$PAR_SHA"
 fi
 
-# 3) El parche contra el mako.py actual del main del Panel.
-echo "Panel de Control (main): comprobando el parche..."
+# 3) El parche contra el mako.py de la release que realmente vendorizamos.
+if [ -n "$PANEL_TAG" ]; then PANEL_ETIQUETA="vendored $PANEL_TAG"; else PANEL_ETIQUETA="main"; fi
+echo "Panel de Control ($PANEL_ETIQUETA): comprobando el parche..."
 if ! curl -fsSL --connect-timeout 10 --max-time 40 --retry 2 --retry-delay 1 \
         -A "$UA" "$MAKO_RAW" -o "$TMP/mako.py"; then
     fallo_red "no se pudo descargar $MAKO_RAW"
@@ -196,18 +204,37 @@ cp "$TMP/mako.py" "$TMP/py_modules/upscalers/mako.py"
 SALIDA=$( (cd "$TMP" && patch -p1 --dry-run < "$PATCH" 2>&1) )
 RC=$?
 if [[ $RC -eq 0 ]]; then
-    echo "  Parche: APLICA LIMPIO sobre el main actual del Panel."
+    echo "  Parche: APLICA LIMPIO sobre el $PANEL_ETIQUETA."
     echo "$SALIDA" | sed 's/^/    /'
 else
-    echo "  Parche: NO APLICA sobre el main actual del Panel — hay que rebasarlo (diff contra el mako.py nuevo)."
+    echo "  Parche: NO APLICA sobre el $PANEL_ETIQUETA — hay que rebasarlo."
     echo "$SALIDA" | sed 's/^/    /'
     CAMBIOS=1
+fi
+
+# 3b) Aviso (no cuenta como cambio): ¿aplica también al main actual?
+if [ -n "$PANEL_TAG" ]; then
+    echo "Panel de Control (main): comprobando solo aviso..."
+    if curl -fsSL --connect-timeout 10 --max-time 40 --retry 2 --retry-delay 1 \
+            -A "$UA" "$MAKO_RAW_MAIN" -o "$TMP/mako-main.py"; then
+        mkdir -p "$TMP/main/py_modules/upscalers"
+        cp "$TMP/mako-main.py" "$TMP/main/py_modules/upscalers/mako.py"
+        SALIDA_MAIN=$( (cd "$TMP/main" && patch -p1 --dry-run < "$PATCH" 2>&1) )
+        RC_MAIN=$?
+        if [[ $RC_MAIN -eq 0 ]]; then
+            echo "  main: el parche también aplica."
+        else
+            echo "  main: no aplica (normal si main va por delante del release; el release vendorizado manda)."
+        fi
+    else
+        echo "  main: no se pudo descargar (aviso)."
+    fi
 fi
 
 if [[ $CAMBIOS -eq 1 ]]; then
     echo "Resultado: HAY ALGO QUE ACTUALIZAR (actualiza ASSET5_ARM/PAYLOAD5_ARM o rebasea el parche)."
     if [[ $NOTIFY -eq 1 && $DRY_RUN -eq 0 ]]; then
-        MENSAJE="mako-check: hay algo que actualizar. Release $TAG, asset $ASSET_NOMBRE (sha256 $HASH_ASSET, $ASSET_TAMANO bytes). Revisar $PATCH y el main del Panel."
+        MENSAJE="mako-check: hay algo que actualizar. Release $TAG, asset $ASSET_NOMBRE (sha256 $HASH_ASSET, $ASSET_TAMANO bytes). Revisar $PATCH y el Panel vendorizado ($PANEL_ETIQUETA)."
         CUERPO="$(python3 - "$TG_CHAT" "$MENSAJE" <<'PY'
 import json, sys
 chat = sys.argv[1]
