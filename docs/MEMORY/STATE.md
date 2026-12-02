@@ -46,6 +46,9 @@
   vendorizado), `7111c7e` (docs), `44063ee` (memoria); pocknix-os `34285976` (decky 76),
   `9f41f93e` (overlay 16), `b3dd52b5` (rootfs con el parche), `7bc798a5` (Turnip devel
   MR!46796).
+- **Zelda 3 HD**: fork `arcadematicas/zelda3` (padre `ghost19880/zelda3`), rama por defecto
+  `linux-hd` (`e936793`): build Linux x86_64 + `zelda3.ini` ES/HD. Sin ROM/assets (gitignore).
+  El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;

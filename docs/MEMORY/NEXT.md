@@ -46,3 +46,4 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    `844f8ca` (el build del Launcher HD 1.8.2), compartiendo `msu/`, `sprites-gfx/`,
    `saves/` y `zelda3_assets.dat` 761.116 B (es+it); `Language=es`. Borrados los `_1`
    (~800 MB). Windows verificado con Wine y Linux con Xvfb (arrancan y cargan MSU).
+   Repo: https://github.com/arcadematicas/zelda3 (rama `linux-hd`, `e936793`); sin ROM/assets.
