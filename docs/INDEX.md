@@ -27,8 +27,9 @@ no busques en el archivo de 835 KB ni en la API salvo que falte.
 - `docs/KERNEL-BUILD-TRAMPAS.md`, `docs/SUSPEND-WIFI-20261130.md`,
   `docs/SUSPEND-REGRESION-2026-11-25.md`.
 - Scripts: `pocknix-os/scripts/build-kernel.sh`, `build-packages.sh`.
-- Pendiente: ROCKNIX #3680 (UCSI/DP), #3655 (ADSP suspend), Armada 0090/0091,
-  Mesa MR!46796 (Turnip).
+- Hecho: Mesa **MR!46796** (Turnip UBWC/3D CS) mergeado; devel pin `be1c9063`; paquete
+  `20261202` (build/watcher).
+- Pendiente: ROCKNIX #3680 (UCSI/DP), #3655 (ADSP suspend), Armada 0090/0091.
 
 ## Dock / DisplayPort
 

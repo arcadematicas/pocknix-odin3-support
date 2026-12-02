@@ -44,7 +44,8 @@
 - Docs MAKO: `20f72fd` (MAKO/panel 0.101.1 y parche ARM rebasado; MAKO-AARCH64 histórico).
 - MAKO/Panel: support `74b6a01` (decky 76 + system-overlay 16), `534e550` (mako-check
   vendorizado), `7111c7e` (docs), `44063ee` (memoria); pocknix-os `34285976` (decky 76),
-  `9f41f93e` (overlay 16), `b3dd52b5` (rootfs con el parche).
+  `9f41f93e` (overlay 16), `b3dd52b5` (rootfs con el parche), `7bc798a5` (Turnip devel
+  MR!46796).
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
@@ -62,6 +63,10 @@
   `pocknix-decky-0.1.0-76` (38 MB, Panel 0.101.1) y
   `pocknix-system-overlay-0.1.0-16` (104 MB, parche MAKO con `VERSION5_ARM`). SHA256SUMS
   relativo. `mako-check` valida contra el Panel vendorizado (main solo aviso).
+- **Turnip**: Mesa **MR!46796** (UBWC/3D CS) **mergeado**; `pocknix-turnip-arm` con
+  `_develcommit=be1c9063` y paquete `20261202` en build (8 Mesas). Watcher
+  `/tmp/opencode/turnip-watch.sh` (PID 286089): al terminar lo deja en stage y manda **un**
+  resumen; si falla, otro con el motivo.
 - **Watcher Odin**: `/tmp/opencode/odin-watch.sh` (PID 235595) comprueba cada 60 s hasta 6 h;
   cuando aparezca la Odin ejecuta `/tmp/opencode/install-odin.sh` (modo trabajo, copia,
   `pacman -U`, retira hph-level, aplica el parche del Panel) y avisa por Telegram.

@@ -25,7 +25,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    - ROCKNIX **#3680** (UCSI altmode/DP, probado en Odin 3).
    - ROCKNIX **#3655** (parar ADSP en suspend).
    - Armada **0090/0091** (SoundWire resume/re-enum).
-   - Mesa **MR!46796** (Turnip UBWC/3D CS) en `pocknix-turnip-arm`.
+   - Mesa **MR!46796** (Turnip UBWC/3D CS): **mergeado**; devel pin `be1c9063`; paquete
+     `20261202` en build (watcher `/tmp/opencode/turnip-watch.sh`).
    - Build/instalar; probar DP, suspend y BL3.
 
 5. **ARMSX2 3.0.1** en DeckStation: catálogo/Updater e instalación en la Odin.
