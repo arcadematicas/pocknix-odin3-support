@@ -37,6 +37,10 @@
 - `pocknix-odin3-support`: **`e776430`** (BSP 68) pusheado; `docs/MEMORY` nuevo.
 - `pocknix-os`: commit **`dd47068c`** (kernel -14 + BSP) en `arcadematicas/pocknix-os` rama
   `lepton`; el paquete `linux-pocknix-sm8750-7.2.15-14` está en `build/localrepo/sm8750`.
+  `AGENTS.md` del árbol: `e8e34aab`.
+- Memoria/AGENTS: `a765762` (support: STATE/NEXT/techContext/INDEX + reglas), `77c7422`
+  (DeckStation AGENTS). El espejo del portátil incluye `docs/MEMORY`, `docs/INDEX.md` y
+  `AGENTS.md`; el project-root `AGENTS.md` es symlink al del soporte.
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
