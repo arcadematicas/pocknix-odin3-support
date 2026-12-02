@@ -62,9 +62,11 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
     el Turnip nuevo. PR #1524 (pytest/token), RP5 solo en release, ARMSX2 y juegos.
 12. **Chivatos 03/12**: revisar los avisos que entren (MAKO/Panel/Hooandee, ARMSX2, Skyward,
     Peanuts, Deckard, etc.) y aplicar lo que proceda; `docs/UPSTREAM-TRACKER.md`.
-13. **Zelda 3 - RetroAchievements (idea)**: bajar los logros de ALTTP con la Web API key de RA
-    (`API_GetGameExtended`, game ID 1) y hacer **local primero** con `rcheevos` (MIT,
-    `rc_runtime`, `g_ram`/SRAM, toasts y guardado); online (`rc_client`, login, hash de la ROM,
-    ToS/autor) después. La web está tras Cloudflare y la API sin clave da 401; pedir la key a
-    Fransis y guardarla en `~/.config/calvos-secrets.env` (600), nunca en git. No bloquear la
-    release del juego.
+13. **Zelda 3 - RetroAchievements (en curso)**: Web API key de RA ya guardada en
+    `~/.config/calvos-secrets.env` (600); ALTTP = **game ID 355**, **109 logros / 800 puntos**.
+    La API publica devuelve `MemAddr` hasheado; para la lógica real hace falta el
+    `dorequest?r=patch` autenticado. Pedir a Fransis que ejecute el comando y deje
+    `~/ra-altp-patch.json` (el token se queda en su shell; no hace falta la contraseña).
+    Después: motor local con `rcheevos` (`rc_runtime`, `g_ram`/SRAM, toasts y guardado) y página
+    "Logros"; online (`rc_client`, login, hash de la ROM, ToS/autor) más adelante. No bloquear
+    la release del juego.
