@@ -47,8 +47,9 @@
   `9f41f93e` (overlay 16), `b3dd52b5` (rootfs con el parche), `7bc798a5` (Turnip devel
   MR!46796).
 - **Zelda 3 HD**: fork `arcadematicas/zelda3` (padre `ghost19880/zelda3`), rama por defecto
-  `linux-hd` (`e936793`): build Linux x86_64 + `zelda3.ini` ES/HD. Sin ROM/assets (gitignore).
-  El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
+  `linux-hd` (`03c5c89`): build Linux x86_64/aarch64, `build-linux-arm64.sh` + `Dockerfile.arm64`,
+  `zelda3.ini` ES/HD. Sin ROM/assets (gitignore). Release `linux-hd-2026.12.02` con ambos
+  binarios. El PAT fino de `git` no crea repos; el fork se hizo con el OAuth de `gh` del PC.
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
@@ -97,7 +98,8 @@
 
 - 02/12: kernel -14/BSP 68 instalados; 0089 y audio; replugs; Vita3K UI; MAKO arm64 v5.0.0
   y Panel 0.101.1 confirmados; chivato con carrera de red.
-- 02/12 (noche): **Zelda 3 HD** — build Linux x86_64 y **Windows 844f8ca** (la que baja el
-  Launcher HD 1.8.2) en la misma carpeta, compartiendo `msu/`, `sprites-gfx/`, `saves/` y
-  `zelda3_assets.dat` de 761.116 B (es+it). Borrados los `_1` (~800 MB). Windows probado con
-  Wine y Linux con Xvfb: ambos arrancan, renderizan y cargan MSU en español.
+- 02/12 (noche): **Zelda 3 HD** — build Linux x86_64, **Windows 844f8ca** (launcher 1.8.2) y
+  **Linux aarch64** (Debian arm64, glibc máx. 2.35, SDL2) en la misma carpeta, compartiendo
+  `msu/`, `sprites-gfx/`, `saves/` y `zelda3_assets.dat` de 761.116 B (es+it). Borrados los `_1`
+  (~800 MB). Windows (Wine) y x86_64 (Xvfb) validados; aarch64 renderiza bajo qemu, pendiente
+  de la Odin.

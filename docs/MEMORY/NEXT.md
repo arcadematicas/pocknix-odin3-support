@@ -42,8 +42,12 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    `DEVICES="sm8750 sm8250" PUBLICAR=1 tools/build-both.sh`. El kernel/BSP/firmware son de
    Pocknix. Smoke test en el RP5 del amigo; la release del Odin no se bloquea si falla.
 
-8. ✅ **Zelda 3 HD (extra, 02/12 noche)**: carpeta híbrida con Linux x86_64 y Windows
-   `844f8ca` (el build del Launcher HD 1.8.2), compartiendo `msu/`, `sprites-gfx/`,
-   `saves/` y `zelda3_assets.dat` 761.116 B (es+it); `Language=es`. Borrados los `_1`
-   (~800 MB). Windows verificado con Wine y Linux con Xvfb (arrancan y cargan MSU).
-   Repo: https://github.com/arcadematicas/zelda3 (rama `linux-hd`, `e936793`); sin ROM/assets.
+8. ✅ **Zelda 3 HD (extra, 02/12 noche)**: repo https://github.com/arcadematicas/zelda3
+   (rama `linux-hd`, `03c5c89`), release `linux-hd-2026.12.02` con x86_64 y aarch64.
+   Carpeta híbrida: Linux x86_64, Windows `844f8ca` (launcher 1.8.2) y `zelda3-aarch64`,
+   compartiendo `msu/`, `sprites-gfx/`, `saves/` y `zelda3_assets.dat` 761.116 B (es+it).
+   Windows (Wine) y x86_64 (Xvfb) validados; **aarch64 pendiente de probar en la Odin**
+   (`zelda3-aarch64` + `run-zelda3-arm64.sh` en la carpeta del juego y tar.gz en la padre).
+9. **Zelda 3 HD upstream**: revisar `ghost19880/zelda3` cada poco; si hay commits nuevos,
+   rebasar `linux-hd`, rebuild x86_64/aarch64 (`build-linux.sh`/`build-linux-arm64.sh`) y
+   actualizar la release. No meter ROM ni assets en git.
