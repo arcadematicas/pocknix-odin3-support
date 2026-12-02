@@ -56,3 +56,15 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
     quedan cheats/textos de ayuda. RetroCrisis es `.slangp` (Vulkan) y no lo carga el motor
     `.glslp`: equivalentes GLSL ya en el menú; si se quiere el pack exacto, convertir presets.
     Revisar upstream antes de rebasar.
+
+11. **CalvOS 03/12 (mañana)**: revisar el WIP de `pocknix-os` (DTS/HiFi/parches) y preparar el
+    kernel 7.2.15-15 con ROCKNIX #3680/#3655 + Armada 0090/0091; probar DP, suspend y BL3 con
+    el Turnip nuevo. PR #1524 (pytest/token), RP5 solo en release, ARMSX2 y juegos.
+12. **Chivatos 03/12**: revisar los avisos que entren (MAKO/Panel/Hooandee, ARMSX2, Skyward,
+    Peanuts, Deckard, etc.) y aplicar lo que proceda; `docs/UPSTREAM-TRACKER.md`.
+13. **Zelda 3 - RetroAchievements (idea)**: bajar los logros de ALTTP con la Web API key de RA
+    (`API_GetGameExtended`, game ID 1) y hacer **local primero** con `rcheevos` (MIT,
+    `rc_runtime`, `g_ram`/SRAM, toasts y guardado); online (`rc_client`, login, hash de la ROM,
+    ToS/autor) después. La web está tras Cloudflare y la API sin clave da 401; pedir la key a
+    Fransis y guardarla en `~/.config/calvos-secrets.env` (600), nunca en git. No bloquear la
+    release del juego.
