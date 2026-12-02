@@ -1,6 +1,6 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
-**Actualizado:** 2026-12-02 (tarde). Es la única página de estado; el diario largo es
+**Actualizado:** 2026-12-02 (noche). Es la única página de estado; el diario largo es
 `~/.opencode_memory.md` y el histórico está en el archivo de 800 KB.
 
 ## Máquinas
@@ -94,3 +94,6 @@
 
 - 02/12: kernel -14/BSP 68 instalados; 0089 y audio; replugs; Vita3K UI; MAKO arm64 v5.0.0
   y Panel 0.101.1 confirmados; chivato con carrera de red.
+- 02/12 (noche): **Zelda 3 HD** — build Linux x86_64 probado (arranca y carga MSU/assets ES);
+  borrados los `_1` duplicados del repack (~800 MB liberados). Windows y Linux comparten
+  carpeta, `msu/`, `sprites-gfx/` y `zelda3_assets.dat` de 705K.

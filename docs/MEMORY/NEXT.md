@@ -41,3 +41,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    compila en cada iteración: al publicar la release se lanza
    `DEVICES="sm8750 sm8250" PUBLICAR=1 tools/build-both.sh`. El kernel/BSP/firmware son de
    Pocknix. Smoke test en el RP5 del amigo; la release del Odin no se bloquea si falla.
+
+8. ✅ **Zelda 3 HD (extra, 02/12 noche)**: binario Linux x86_64 en la carpeta del repack
+   de Windows, compartiendo `msu/`, `sprites-gfx/`, `saves/` y assets ES; `zelda3.ini`
+   con `Language=es`/`NewRenderer=1`/`EnableMSU=true`. Borrados los `_1` duplicados
+   (~800 MB); verificado con Xvfb que arranca y carga el MSU. Windows intacto.
