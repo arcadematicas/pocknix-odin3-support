@@ -43,6 +43,9 @@
   `tools/check-upstream-daily.sh`; estado en `~/.local/share/upstream-tracker/`.
 - Telegram: `~/peanuts-watch/telegram.env` y `~/.config/calvos-telegram.env`
   (600); publicar con `tools/calvos-tg.sh`.
+- **Regla de uso**: solo resúmenes de bloque al tema 84 (arreglado/añadido/pendiente); nada de
+  estados intermedios, "voy a...", disculpas ni conversación. Máximo 1 mensaje al cerrar un
+  bloque; si no hay nada cerrado, no se manda. No duplicar a mano lo que ya manda el chivato.
 
 ## Mirror / git
 

@@ -18,6 +18,9 @@ repo. El detalle por temas está abajo; para el historial completo de sesiones v
 - **Secretos**: `~/.config/calvos-secrets.env` (600) en cada máquina; nunca en el repo,
   AGENTS.md ni docs/MEMORY.
 - **Chivatos**: el informe de `watch-releases`/`upstream-tracker` es la fuente de novedades.
+- **Telegram (CalvOS, tema 84)**: solo resúmenes de bloque (arreglado/añadido/pendiente);
+  nada de estados intermedios, "voy a...", disculpas ni conversación. Máximo 1 mensaje al cerrar
+  un bloque; si no hay nada cerrado, no se manda. No duplicar a mano lo que manda el chivato.
 
 ## Qué es esto
 Pocknix (Arch Linux ARM) corriendo en una **AYN Odin 3** (Snapdragon SM8750 /
