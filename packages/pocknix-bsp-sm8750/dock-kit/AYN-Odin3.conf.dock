@@ -28,6 +28,11 @@ LibraryConfig.remap.Config {
 			"name='HPHL Volume'".vindex.0 0
 			"name='HPHR Volume'".vindex.1 0
 		}
+		# Compander activo: el volumen util es el digital del RX macro (cap 84 = 0 dB en kernel).
+		"name='HP Digital Playback Volume'" {
+			"name='RX_RX0 Digital Volume'".vindex.0 0
+			"name='RX_RX1 Digital Volume'".vindex.1 0
+		}
 	}
 }
 
