@@ -1,7 +1,8 @@
 # Frame generation en ARM (aarch64) — estado 02/12/2026
 
 > **Estado actual (02/12/2026):** el Panel de Control **0.101.1** está vendorizado en
-> `pocknix-decky` (pkgrel 76) con el parche ARM rebasado al nuevo `upscalers/mako.py`. El
+> `pocknix-decky` (pkgrel 76), y `pocknix-system-overlay` (pkgrel 16) lleva el parche ARM
+> rebasado al nuevo `upscalers/mako.py`. El
 > upstream x86 va por **MAKO 5.5.0**; en ARM se sigue usando el Renderer **5.0.0 arm64** de
 > `Ken5998/mako-arm64` (v0.1.0, sha256 `3bace05d…`), con `VERSION5_ARM = "5.0.0"` para que el
 > `_prepare_fg` de 5.5+ no se dispare. Pendiente: instalar en la Odin (estaba offline) y probar
