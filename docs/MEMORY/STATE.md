@@ -1,7 +1,7 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
-**Actualizado:** 2026-12-02 (mediodía). Es la única página de estado; el diario largo es
-`~/.opencode_memory.md` y el histórico está en el archivo de 835 KB.
+**Actualizado:** 2026-12-02 (tarde). Es la única página de estado; el diario largo es
+`~/.opencode_memory.md` y el histórico está en el archivo de 800 KB.
 
 ## Máquinas
 
@@ -41,11 +41,29 @@
 - Memoria/AGENTS: `a765762` (support: STATE/NEXT/techContext/INDEX + reglas), `77c7422`
   (DeckStation AGENTS). El espejo del portátil incluye `docs/MEMORY`, `docs/INDEX.md` y
   `AGENTS.md`; el project-root `AGENTS.md` es symlink al del soporte.
+- Docs MAKO: `20f72fd` (MAKO/panel 0.101.1 y parche ARM rebasado; MAKO-AARCH64 histórico).
 - Chivatos: `vigilar-releases`, `revisar-upstream`, `mako-check` y `vigia-odin-sync` (todos
   en el PC). El 02/12 corrieron **antes de que hubiera red** tras el arranque: `watch-releases`
   falló MAKO/Hooandee (`URLError`) y `upstream-tracker` falló MAKO/pocknix #81/Skyward #18;
   el Telegram salió parcial. **Fix pendiente**: `espere-red.sh` + `After=network-online.target`
   y reenvío con `--force`.
+
+## En curso (02/12 tarde)
+
+- **Chivato**: `~/bin/espere-red.sh` + `Wants/After=network-online.target` + `ExecStartPre` en
+  `vigilar-releases`, `revisar-upstream`, `mako-check`, `vigia-odin-sync`, `bots-vigia` y los
+  system `vigilar-peanuts`/`vigilar-deckard`; `watch-releases --force`, `mako-check` y
+  `upstream-tracker` relanzados; Telegram OK (mensajes 225-227).
+- **MAKO/Panel**: Panel **0.101.1** vendorizado; parche
+  `panel-de-control-arm64-mako.patch` rebasado al `mako.py` nuevo (VERSION5_ARM `5.0.0`;
+  upstream x86 ya 5.5.0); `pocknix-decky` pkgrel **76** en build (makepkg).
+- **BSP 69**: `pocknix-hph-level` fuera del `PKGBUILD`/`.install`; binario y servicio borrados;
+  pendiente build/instalar.
+- **Odin**: offline desde ~13:00 (Tailscale last seen); no se pudo poner en modo trabajo ni
+  instalar nada. Reintentar cuando vuelva.
+- **Kernel -15**: el árbol de `pocknix-os` tiene WIP sin commitear (0620-0624/2170/2171 en
+  `.disabled`, 2114/2115/2161 nuevos, DTS/HiFi); **NO tocar sin revisar**. Faltan ROCKNIX
+  #3680/#3655, Armada 0090/0091 y Turnip MR!46796.
 
 ## Bloqueos
 
