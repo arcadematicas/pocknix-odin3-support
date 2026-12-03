@@ -17,17 +17,18 @@
 
 ## Odin (último validado)
 
-- Kernel **`7.2.15-14`**: parche `2606` que capa `RX_RX0/RX_RX1 Digital Volume` a **84 (0 dB)**
-  en `ayn,odin3`/`ayn,odin3portal`, más `0089` (reset del WCD939x sin trimear).
+- Kernel **`7.2.15-15`** instalado: incluye `2606` (cap `RX_RX0/RX_RX1 Digital Volume` a 84,
+  0 dB en `ayn,odin3`/`ayn,odin3portal), `0089` (reset del WCD939x sin trimear) y el cierre de
+  audio por perfiles; 16 GPU `2170/2171` descartado por suspensión.
 - BSP **`0.2.0-69`** instalado (02/12 20:55): UCM con `HP Digital Playback Volume` →
   `RX_RX0/RX_RX1 Digital Volume`; `pocknix-hph-level` retirado (servicio y binario).
 - Audio: **0089 resolvió los cortes**; replugs OK. El sink expone `HW_VOLUME_CTRL`, pero
   **PipeWire 1.6.11 sigue moviendo el nodo en software**; el `HP Digital` interno de la UCM no
   es el slider. La ganancia de PA no manda con el compander. `pocknix-hph-level` usa numids
   viejos → **retirado en BSP 69**; el audio queda como está.
-- DeckStation/Panel **instalados** (02/12 20:55): Hooandee **Panel 0.101.1**,
-  `pocknix-decky 0.1.0-76`, `pocknix-system-overlay 0.1.0-16`; parche MAKO ARM aplicado
-  (`VERSION5_ARM=5.0.0`; `pocknix-panel-control-patch` OK); MAKO plugin 3.2.0 + payload ARM.
+- DeckStation/Panel **instalados** (04/12): Hooandee **Panel 0.102.0**,
+  `pocknix-decky 0.1.0-78`, `pocknix-system-overlay 0.1.0-17`; parche MAKO ARM rebasado
+  (`VERSION5_ARM=5.0.0`; `pocknix-panel-control-patch` OK); MAKO plugin + payload ARM.
   `pocknix-control` (CalvOS Control) ya detecta MAKO v5; PR **#1524** sigue abierto.
 - **Turnip**: `pocknix-turnip-arm 20261202-1` instalado; 8 Mesas (25.0.7…26.3.1) +
   **27.0.0devel** (`be1c9063`, MR!46796).
@@ -122,22 +123,23 @@
   MinGW `zelda3.exe` compilado y probado en Wine. Commit `a1406d0`, release
   `linux-hd-es-audio-2026.12.03`; ARM64 copiado a `/home/deck/zelda3-es`; PR #4/#5.
 
-## Cierre 04/12/2026 (preparado, pendiente de desplegar)
+## Cierre 04/12/2026 (aplicado en la Odin)
 
 - `pocknix-os` rama **`cierre-20261204`**: `3cc12090` (kernel/audio/DP/GPU, BSP 69,
   mesa/FEX, DeckStation), `3df9f233` (Panel **0.102.0** + parche ARM MAKO) y `4bf3418e`
   (kernel **7.2.15-15**).
 - Rama de prueba **`prueba-gpu-20261204`** (`4be1021b`): kernel **7.2.15-16** con GPU
-  `2170/2171`; se valida suspend antes de plantear imagen.
+  `2170/2171`. **Descartado**: la primera suspensión de 120 s no volvió a responder; se
+  volvió al 15. El 15 pasó suspensión de 120 s y 600 s con el mismo `boot_id`.
 - Paquetes en `build/localrepo`: `linux-pocknix-sm8750 7.2.15-15` (y 16 en curso),
   `pocknix-decky 0.1.0-78`, `pocknix-system-overlay 0.1.0-17`, `pocknix-bsp-sm8750 0.2.0-69`,
   `pocknix-bsp-common 0.1.0-31`, `mesa 26.3.1`, FEX 2611; Turnip 20261202 ya en repo.
-- **Odin online por Tailscale pero sin acceso SSH**: cambió la host key y `deck` rechaza la
-  contraseña; no hay clave autorizada. No se apaga. Reintento automático más tarde con la
-  contraseña de siempre; no insistir para no bloquear.
-- **Plan de prueba** (cuando vuelva el acceso): instalar kernel 15 + Panel/overlay/BSP/mesa/FEX;
-  probar suspend 3 ciclos, DP/dock, BL3, audio/replugs y Panel; después kernel 16 GPU si el 15
-  está estable. Imagen solo si todo pasa.
+- **Odin**: acceso SSH restaurado. Instalado **kernel 15**, `pocknix-decky 78`,
+  `system-overlay 17` y **Panel 0.102.0** en `/home/deck/homebrew` (MAKO ARM/HDR reaplicados);
+  BSP 69, bsp-common 31, mesa 26.3.1 y Turnip 20261202 al día. Modo trabajo armado con servicio
+  temporal `calvos-remote-work-mode` (reaplica al arrancar).
+- **Pruebas**: kernel 15 suspend 120/600 PASS; Panel 0.102.0 activo; pendientes DP/dock,
+  BL3 y audio/replugs en la Odin. El kernel 16 GPU no se usa. Imagen solo tras esas pruebas.
 - **Armada**: `0038/0049` (GPU/A830) activos; `0087/0088/0089` en 2114/2115/2605; `2170/2171`
   solo en el kernel de prueba; `0083/0090/0091` pendientes. El informe de 15 es por nombres.
 - **Holodor**: release 20261201 con OpenABL v1.1/hooks de audio; kernel 7.1.3 más viejo; no se
