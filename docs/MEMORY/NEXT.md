@@ -21,8 +21,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    servicio y binario retirados de la Odin.
 
 4. ✅/🔄 **Kernel 7.2.15-15 + Turnip** (Turnip ✅; **15 instalado** y suspend 120/600 PASS;
-   **16 GPU 2170/2171 descartado** por fallo de suspensión). Pendientes DP/dock, BL3 y
-   audio/replugs; imagen después:
+   **16 GPU 2170/2171 descartado** por fallo de suspensión). Audio: sink Speaker al 25 %
+   corregido a 100 % y estable; pendientes DP/dock y BL3; imagen después:
    - ROCKNIX **#3680** (UCSI altmode/DP, probado en Odin 3).
    - ROCKNIX **#3655** (parar ADSP en suspend).
    - Armada **0090/0091** (SoundWire resume/re-enum).

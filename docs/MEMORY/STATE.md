@@ -140,6 +140,9 @@
   temporal `calvos-remote-work-mode` (reaplica al arrancar).
 - **Pruebas**: kernel 15 suspend 120/600 PASS; Panel 0.102.0 activo; pendientes DP/dock,
   BL3 y audio/replugs en la Odin. El kernel 16 GPU no se usa. Imagen solo tras esas pruebas.
+- **Audio (04/12)**: tras el 2.º replug el sink `alsa_output...Speaker` quedó al **25 %
+  (-36 dB)**; subido a 100 % (también `device.audio_group` y el EQ) y se mantiene. No es el
+  códec; si vuelve a caer tras reiniciar, añadir regla de WirePlumber para fijar el sink.
 - **Armada**: `0038/0049` (GPU/A830) activos; `0087/0088/0089` en 2114/2115/2605; `2170/2171`
   solo en el kernel de prueba; `0083/0090/0091` pendientes. El informe de 15 es por nombres.
 - **Holodor**: release 20261201 con OpenABL v1.1/hooks de audio; kernel 7.1.3 más viejo; no se
