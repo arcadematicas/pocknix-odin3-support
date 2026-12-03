@@ -1,6 +1,6 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
-**Actualizado:** 2026-12-02 (noche). Es la única página de estado; el diario largo es
+**Actualizado:** 2026-12-04 (cierre de actualización). Es la única página de estado; el diario largo es
 `~/.opencode_memory.md` y el histórico está en el archivo de 800 KB.
 
 ## Máquinas
@@ -121,3 +121,25 @@
   se queda muda/baja tras cargar o fundido; captura SDL disk: RMS 20 -> 1600-2500). Windows/
   MinGW `zelda3.exe` compilado y probado en Wine. Commit `a1406d0`, release
   `linux-hd-es-audio-2026.12.03`; ARM64 copiado a `/home/deck/zelda3-es`; PR #4/#5.
+
+## Cierre 04/12/2026 (preparado, pendiente de desplegar)
+
+- `pocknix-os` rama **`cierre-20261204`**: `3cc12090` (kernel/audio/DP/GPU, BSP 69,
+  mesa/FEX, DeckStation), `3df9f233` (Panel **0.102.0** + parche ARM MAKO) y `4bf3418e`
+  (kernel **7.2.15-15**).
+- Rama de prueba **`prueba-gpu-20261204`** (`4be1021b`): kernel **7.2.15-16** con GPU
+  `2170/2171`; se valida suspend antes de plantear imagen.
+- Paquetes en `build/localrepo`: `linux-pocknix-sm8750 7.2.15-15` (y 16 en curso),
+  `pocknix-decky 0.1.0-78`, `pocknix-system-overlay 0.1.0-17`, `pocknix-bsp-sm8750 0.2.0-69`,
+  `pocknix-bsp-common 0.1.0-31`, `mesa 26.3.1`, FEX 2611; Turnip 20261202 ya en repo.
+- **Odin online por Tailscale pero sin acceso SSH**: cambió la host key y `deck` rechaza la
+  contraseña; no hay clave autorizada. No se apaga. Reintento automático más tarde con la
+  contraseña de siempre; no insistir para no bloquear.
+- **Plan de prueba** (cuando vuelva el acceso): instalar kernel 15 + Panel/overlay/BSP/mesa/FEX;
+  probar suspend 3 ciclos, DP/dock, BL3, audio/replugs y Panel; después kernel 16 GPU si el 15
+  está estable. Imagen solo si todo pasa.
+- **Armada**: `0038/0049` (GPU/A830) activos; `0087/0088/0089` en 2114/2115/2605; `2170/2171`
+  solo en el kernel de prueba; `0083/0090/0091` pendientes. El informe de 15 es por nombres.
+- **Holodor**: release 20261201 con OpenABL v1.1/hooks de audio; kernel 7.1.3 más viejo; no se
+  adopta nada.
+
