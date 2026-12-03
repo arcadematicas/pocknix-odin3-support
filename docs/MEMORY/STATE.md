@@ -57,6 +57,11 @@
   acelera; **audio MSU** ya no se queda mudo/bajo tras cargar o un fundido. Release
   `linux-hd-es-audio-2026.12.03` (x86_64 + aarch64 + Windows .exe). El selector de idiomas se
   queda (es/it/en).
+- **Zelda 3 HD · logros locales (03/12)**: rama `linux-hd-ra-local` (`8abd3ea`) en el fork;
+  `rcheevos` local, **109 definiciones** de ALTTP (game 355), página "Logros", aviso al
+  desbloquear y progreso en `saves/achievements.dat`; x86_64 compilado/probado (109 activadas,
+  página y carga de progreso). ARM64/Windows sin compilar (build ARM64 cancelado a petición);
+  online RA, launcher y vídeo de intro MSU pendientes.
 - **Zelda 3 HD upstream**: PRs abiertas a `ghost19880/zelda3`: **#2** (menú ES + menú de
   objetos/HUD + selector de shaders), **#3** (scripts Linux x86_64/aarch64), **#4** (fix de
   pacing a 60 Hz + VSync, con parse en `[Graphics]`) y **#5** (audio MSU tras cargar/fundido);
@@ -108,6 +113,9 @@
 - 02/12 20:55: Odin online; BSP 69, decky 76, overlay 16 y Turnip 20261202 instalados;
   `pocknix-hph-level` fuera; Panel 0.101.1 + parche MAKO ARM; luego modo trabajo OFF para
   pruebas (pantalla on).
+- 03/12: logros locales RA en `linux-hd-ra-local` (`8abd3ea`): 109 definiciones, menú
+  "Logros", aviso y guardado; x86_64 verificado con Xvfb. Build ARM64 cancelado a petición;
+  sin conexión online ni subida de puntos.
 - 02/12 noche: menús/opciones, menú de objetos/equipo y HUD del Zelda 3 HD en español;
   **selector de shaders**, **fix de 60 Hz** + **VSync** y **fix de audio MSU** (la música no
   se queda muda/baja tras cargar o fundido; captura SDL disk: RMS 20 -> 1600-2500). Windows/

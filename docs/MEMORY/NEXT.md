@@ -62,11 +62,13 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
     el Turnip nuevo. PR #1524 (pytest/token), RP5 solo en release, ARMSX2 y juegos.
 12. **Chivatos 03/12**: revisar los avisos que entren (MAKO/Panel/Hooandee, ARMSX2, Skyward,
     Peanuts, Deckard, etc.) y aplicar lo que proceda; `docs/UPSTREAM-TRACKER.md`.
-13. **Zelda 3 - RetroAchievements (en curso)**: Web API key de RA ya guardada en
-    `~/.config/calvos-secrets.env` (600); ALTTP = **game ID 355**, **109 logros / 800 puntos**.
-    La API publica devuelve `MemAddr` hasheado; para la lógica real hace falta el
-    `dorequest?r=patch` autenticado. Pedir a Fransis que ejecute el comando y deje
-    `~/ra-altp-patch.json` (el token se queda en su shell; no hace falta la contraseña).
-    Después: motor local con `rcheevos` (`rc_runtime`, `g_ram`/SRAM, toasts y guardado) y página
-    "Logros"; online (`rc_client`, login, hash de la ROM, ToS/autor) más adelante. No bloquear
-    la release del juego.
+13. **Zelda 3 - RetroAchievements (local ✅, online pendiente)**: rama
+    `linux-hd-ra-local` (`8abd3ea`) con `rcheevos` local, **109 logros** de ALTTP (game 355),
+    página "Logros", aviso al desbloquear y `saves/achievements.dat`; x86_64 probado. Mañana:
+    sonido/icono del aviso, build ARM64/Windows, online (`rc_client`, login, hash, puntos,
+    ToS/autor), launcher y vídeo de intro.
+14. **Zelda 3 - launcher y vídeo de intro (mañana)**: auditar
+    `ghost19880/Zelda-3-Launcher-HD` y decidir qué llevar al menú del juego o a un launcher
+    propio (setup/ROM/assets/updates vs opciones runtime). Mirar el `.msu` grande del pack de
+    vídeo (MSU-1 video) y el emulador que lo reproduce; implementar solo si el formato es
+    viable (MSU-1 video fiel o extraer/convertir a un reproductor de intro).
