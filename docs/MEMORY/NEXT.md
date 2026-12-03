@@ -22,13 +22,13 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 
 4. ✅/🔄 **Kernel 7.2.15-15 + Turnip** (Turnip ✅; **15 instalado** y suspend 120/600 PASS;
    **16 GPU 2170/2171 descartado** por fallo de suspensión). Audio: sink Speaker al 25 %
-   corregido a 100 % y estable; pendientes DP/dock y BL3; imagen después:
+   corregido a 100 % y estable; DP/dock no disponible; BL3 descartado (apunte erróneo); imagen después:
    - ROCKNIX **#3680** (UCSI altmode/DP, probado en Odin 3).
    - ROCKNIX **#3655** (parar ADSP en suspend).
    - Armada **0090/0091** (SoundWire resume/re-enum).
    - Mesa **MR!46796** (Turnip UBWC/3D CS): **mergeado**; devel pin `be1c9063`; paquete
      `20261202` **instalado** (8 Mesas + 27.0.0devel).
-   - Pendiente: probar DP, suspend y BL3 en la Odin.
+   - Pendiente: DP/dock (no disponible); suspend PASS; BL3 descartado.
 
 5. **ARMSX2 3.0.1** en DeckStation: catálogo/Updater e instalación en la Odin.
 

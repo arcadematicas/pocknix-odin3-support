@@ -139,7 +139,7 @@
   BSP 69, bsp-common 31, mesa 26.3.1 y Turnip 20261202 al día. Modo trabajo armado con servicio
   temporal `calvos-remote-work-mode` (reaplica al arrancar).
 - **Pruebas**: kernel 15 suspend 120/600 PASS; Panel 0.102.0 activo; pendientes DP/dock,
-  BL3 y audio/replugs en la Odin. El kernel 16 GPU no se usa. Imagen solo tras esas pruebas.
+  audio/replugs OK; BL3 descartado (apunte erróneo). El kernel 16 GPU no se usa. Imagen solo tras esas pruebas.
 - **Audio (04/12)**: tras el 2.º replug el sink `alsa_output...Speaker` quedó al **25 %
   (-36 dB)**; subido a 100 % (también `device.audio_group` y el EQ) y se mantiene. No es el
   códec; si vuelve a caer tras reiniciar, añadir regla de WirePlumber para fijar el sink.
