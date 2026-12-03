@@ -22,8 +22,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 
 4. ✅/🔄 **Kernel 7.2.15-15 + Turnip** (Turnip ✅; **15 instalado** y suspend 120/600 PASS;
    **16 GPU 2170/2171 descartado** por fallo de suspensión). Audio: sink Speaker al 25 %
-   corregido a 100 % y estable. The Quarry OK con Mesa 26.3.0 + MAKO. DP/dock no disponible;
-   imagen después:
+   corregido a 100 % y estable. The Quarry OK con Valve 26.3.0 + MAKO; el fix del wrapper
+   (`346af369`) debe entrar en la imagen. DP/dock no disponible; imagen después:
    - ROCKNIX **#3680** (UCSI altmode/DP, probado en Odin 3).
    - ROCKNIX **#3655** (parar ADSP en suspend).
    - Armada **0090/0091** (SoundWire resume/re-enum).

@@ -143,9 +143,14 @@
 - **Audio (04/12)**: tras el 2.º replug el sink `alsa_output...Speaker` quedó al **25 %
   (-36 dB)**; subido a 100 % (también `device.audio_group` y el EQ) y se mantiene. No es el
   códec; si vuelve a caer tras reiniciar, añadir regla de WirePlumber para fijar el sink.
-- **The Quarry (04/12)**: usando **Mesa 26.3.0-pocknix2.2** (`vulkan-freedreno`), no el 27
-  de `pocknix-turnip-arm`; **MAKO** activo (plugin + `ENABLE_MAKO` + VRR lease). Juego estable;
-  DP/dock no disponible. Todo OK para plantear imagen.
+- **The Quarry / Mesa por juego (04/12)**: la selección `26.3.0-valve` ya se aplica. Bug:
+  `pocknix-proton-wrapper` solo ponía `VK_DRIVER_FILES`/`VK_ICD_FILENAMES` si estaban vacíos y
+  pressure-vessel los pre-sembraba; corregido para que la elección explícita gane. Verificado: el
+  override de pressure-vessel carga `/run/host/usr/share/pocknix/vk-arm/26.3.0-valve/libvulkan_freedreno.so`
+  (el env literal sigue mostrando el ICD de pv; es normal). Fuente commit `346af369`
+  (`cierre-20261204`, pusheado); instalado a mano en la Odin con backup
+  `/usr/lib/pocknix/pocknix-proton-wrapper.bak-20261204-fix-mesa`; **falta reconstruir
+  `pocknix-steam`/imagen** para que el fix no se pierda. MAKO activo; DP/dock no disponible.
 - **Armada**: `0038/0049` (GPU/A830) activos; `0087/0088/0089` en 2114/2115/2605; `2170/2171`
   solo en el kernel de prueba; `0083/0090/0091` pendientes. El informe de 15 es por nombres.
 - **Holodor**: release 20261201 con OpenABL v1.1/hooks de audio; kernel 7.1.3 más viejo; no se
