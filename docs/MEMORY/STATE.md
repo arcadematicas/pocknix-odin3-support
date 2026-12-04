@@ -156,3 +156,24 @@
 - **Holodor**: release 20261201 con OpenABL v1.1/hooks de audio; kernel 7.1.3 más viejo; no se
   adopta nada.
 
+## Cierre 04/12/2026 — CalvOS 1.4 e imágenes
+
+- Imágenes construidas y subidas a Telegram:
+  - `calvos-sm8750-20261204-sd.img.zst` (11 GB, kernel 7.2.15-15), 3 partes.
+  - `calvos-sm8250-20261204-sd.img.zst` (12 GB, kernel 7.2.0), 3 partes.
+- Branding de artefactos a `calvos-*` (`CALVOS_IMAGE_BASENAME`); paquetes,
+  repos y labels internos siguen `pocknix-*` a propósito.
+- sm8250: reparados bootloader (`ROCKNIX ABL v1.2`), donor DXVK 2.7 y
+  `proton-ge-dxvk2`; `kernel-cmdline` añadido al rootfs (el BSP aún no lo trae);
+  corregidos los `.so` de libretro con uid 1000.
+- Watchdogs: token Telegram válido, token GitHub en MAKO/releases, Peanuts como
+  `fransis`, Batocera añadido y tracker central en el portátil.
+- Zelda3 aarch64 actualizado en `/home/deck/zelda3-es` con RA local, menú y
+  sprites; release x86_64 `linux-hd-es-ra-2026.12.04`.
+- La subida automática a R2 falló por `/root/.config/rclone/rclone.conf`; las
+  imágenes se subieron a mano a Telegram y los checksums quedan en la release
+  `calvos-1.4`.
+- Kernel sin tocar: 7.2.15/7.2.0; 7.3.7 pendiente de rebase (181 parches).
+- Limpieza: borradas imágenes/partes locales, rootfs y chroots; conservados
+  `build/localrepo`, `cache` y `kernel`.
+

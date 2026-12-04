@@ -43,14 +43,16 @@ An **[arcadematicas](https://github.com/arcadematicas)** project, built on
 | 🎥 **Video** | **Hardware decoding (VA-API)** on the **iris** decoder (`/dev/video0-1`): H.264/HEVC/VP9/AV1, H.264/HEVC encode. For **Moonlight**, mpv and browsers. |
 | 🔊 **Audio & input** | LPASS stack + UCM (`SM8750AYN`) with speaker/headphone verbs and automatic jack switching; **headphone buzz fixed** (class-H port SSP). **InputPlumber** (UART gamepad + paddles). |
 | 📦 **Updates** | **Own signed pacman repo on Cloudflare R2**, **no `[aur]`** → `pacman -Syu` brings everything (kernel, Mesa, Steam, Decky…). |
-| 🧱 **Kernel** | **`linux-pocknix-sm8750 7.2.15-8`** (acceleration patches, Adreno 830 GPU, `ath12k` WCN7860 Wi-Fi, battery) + an **anti-bootloop** ath12k patch. |
+| 🧱 **Kernel** | **`linux-pocknix-sm8750 7.2.15-15`** (acceleration patches, Adreno 830 GPU, `ath12k` WCN7860 Wi-Fi, battery) + an **anti-bootloop** ath12k patch. |
 
 ## 📥 Install
 
-1. **Download** the latest image from **[Releases](https://github.com/arcadematicas/pocknix-odin3-support/releases/latest)** (`pocknix-sm8750-sd.img`, ~25.6 GB).
-2. **Flash** it to a **64 GB or larger** microSD:
+1. **Download** the parts of `calvos-sm8750-20261204-sd.img.zst` from the **releases** topic in the Telegram group. The GitHub release carries the notes and SHA256 sums; the image is not attached because of its size.
+2. **Reassemble and flash** it to a **64 GB or larger** microSD:
    ```sh
-   sudo dd if=pocknix-sm8750-sd.img of=/dev/sdX bs=4M conv=fsync status=progress
+   cat calvos-sm8750-20261204-sd.img.zst.part* > img.zst
+   sha256sum img.zst
+   zstd -d -c img.zst | sudo dd of=/dev/sdX bs=4M status=progress oflag=sync
    ```
    *(double-check the device with `lsblk` first — `dd` does not forgive)*
 3. **Boot** the Odin with the card inserted. User **`deck`** / root password **`pocknix`**.

@@ -45,14 +45,16 @@ Proyecto de **[arcadematicas](https://github.com/arcadematicas)**, construido so
 | 🔋 **Energía** | Suspensión **`deep` real** (**0,14 %/h** en reposo; un tercio de lo que gastaba `s2idle`), carga con autenticación de batería y % estimado. |
 | 🔊 **Audio y mandos** | Stack LPASS + UCM (`SM8750AYN`) con verbos **altavoz/auriculares** y switch automático del jack; **zumbido de auriculares corregido** (SSP del puerto class-H en el SoundWire). **InputPlumber** (gamepad UART + paddles). |
 | 📦 **Actualizaciones** | **Repo pacman propio en Cloudflare R2**, firmado y **sin `[aur]`** → `pacman -Syu` trae todo (kernel, Mesa, Steam, Decky…). |
-| 🧱 **Kernel** | **`linux-pocknix-sm8750 7.2.15-8`** (parches de aceleración, GPU Adreno 830, WiFi `ath12k` WCN7860, batería, audio WCD939x) + parche **anti‑bucle** en ath12k. |
+| 🧱 **Kernel** | **`linux-pocknix-sm8750 7.2.15-15`** (parches de aceleración, GPU Adreno 830, WiFi `ath12k` WCN7860, batería, audio WCD939x) + parche **anti‑bucle** en ath12k. |
 
 ## 📥 Instalar
 
-1. **Descarga** la última imagen desde **[Releases](https://github.com/arcadematicas/pocknix-odin3-support/releases/latest)** (`pocknix-sm8750-sd.img`, ~25,6 GB).
-2. **Graba** en una microSD **64 GB o mayor**:
+1. **Descarga** las partes de `calvos-sm8750-20261204-sd.img.zst` desde el tema **releases** del grupo de Telegram. La release de GitHub guarda las notas y los SHA256; la imagen no se adjunta por tamaño.
+2. **Recompón y graba** en una microSD **64 GB o mayor**:
    ```sh
-   sudo dd if=pocknix-sm8750-sd.img of=/dev/sdX bs=4M conv=fsync status=progress
+   cat calvos-sm8750-20261204-sd.img.zst.part* > img.zst
+   sha256sum img.zst
+   zstd -d -c img.zst | sudo dd of=/dev/sdX bs=4M status=progress oflag=sync
    ```
    *(comprueba el disco con `lsblk` antes — es un `dd`, no perdona)*
 3. **Arranca** la Odin con la SD puesta. Usuario **`deck`** / root: contraseña **`pocknix`**.

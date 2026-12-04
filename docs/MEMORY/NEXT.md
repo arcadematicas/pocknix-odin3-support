@@ -1,6 +1,11 @@
-# NEXT — cola de trabajo (2026-12-02)
+# NEXT — cola de trabajo (2026-12-04)
 
 Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloque.
+
+> **Pausa CalvOS (04/12/2026)**: imágenes Odin/RP5 cerradas y subidas a Telegram.
+> Release `calvos-1.4`. No tocar kernel 7.3.7 ni paquetes nuevos durante la pausa;
+> al retomar: validar imágenes en hardware, corregir `kernel-cmdline` del BSP
+> sm8250 y `rclone.conf` de root. Zelda3 aarch64 ya actualizado en la Odin.
 
 1. ✅ **Chivato** (hecho 02/12): `ExecStartPre=/home/fransis/bin/espere-red.sh` +
    `After/Wants=network-online.target` en `vigilar-releases`, `revisar-upstream`,

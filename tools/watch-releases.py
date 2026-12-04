@@ -41,6 +41,16 @@ import urllib.request
 
 API = "https://api.github.com"
 UA = "watch-releases/1.0 (stdlib; vigilancia personal)"
+
+def _github_token():
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if not token:
+        ruta = pathlib.Path.home() / ".config/git/github-token"
+        if ruta.is_file():
+            token = ruta.read_text(encoding="utf-8").strip()
+    return token
+
+GH_TOKEN = _github_token()
 REPOS = [
     ("MAKO arm64 (Ken5998)", "Ken5998/mako-arm64"),
     ("Panel de Control (Hooandee)", "Hooandee/panel-de-control"),
@@ -107,13 +117,13 @@ def fetch_json(url, etiqueta):
     """Devuelve (datos, error, codigo_http). Nunca lanza."""
     for intento in range(3):  # petición inicial + 2 reintentos como máximo
         espaciado()
-        peticion = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": UA,
-                "Accept": "application/vnd.github+json",
-            },
-        )
+        cabeceras = {
+            "User-Agent": UA,
+            "Accept": "application/vnd.github+json",
+        }
+        if GH_TOKEN:
+            cabeceras["Authorization"] = "token " + GH_TOKEN
+        peticion = urllib.request.Request(url, headers=cabeceras)
         try:
             with urllib.request.urlopen(peticion, timeout=20) as respuesta:
                 return json.load(respuesta), None, None

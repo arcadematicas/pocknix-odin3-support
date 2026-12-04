@@ -34,6 +34,22 @@ lo que es acción nuestra; así no se confunde "abierto" con "pendiente de nosot
 | 2026-11-28 | Peanuts (igawa6) | https://github.com/igawa6/peanuts-native/issues/7 | Issue (referencia) | **closed** (v0.1.1) | hecho | EoW crasheaba sin las fuentes de consola. Resuelto en CalvOS con `calvos-peanuts-firmware` (paquete `calvos-peanuts 0.1.0-3`) + guía `docs/guias/PEANUTS.md`. |
 | 2026-11-28 | Peanuts (igawa6) | https://github.com/igawa6/peanuts-native/issues/103 | Issue | open · 9 comentarios · 29/11 | **nosotros** | `igawa6` descarta save y GPU: es espera interna. **0.1.10** trae `DM_STALL_DUMP=12` (página del juego › Advanced › Extra environment). Cuando salga: reproducir, esperar 1 min, `Storage › Share log…` y adjuntar. |
 
+| 2026-12-04 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/pull/2 | PR | open · 3 comentarios · 03/12 · pendiente review | ellos | Revisar el shader CRT MIT y el selector; no tocar hasta que conteste. Release del fork publicada y comentada en #6. |
+| 2026-12-04 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/issues/6 | Issue | open · 1 comentario · 04/12 | ellos | Propuesta de RA local; se le dejó el enlace de la release. Esperar interés o respuesta; no insistir. |
+| 2026-12-03 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/pull/3 | PR | **closed** (no merge) · 1 comentario · 03/12 | hecho | Referencia de los scripts de build Linux; cerrado. |
+| 2026-12-03 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/pull/4 | PR | **closed** (no merge) · 1 comentario · 03/12 | hecho | Fix de 60 Hz/VSync integrado por otra vía; cerrado. |
+| 2026-12-03 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/pull/5 | PR | **closed** (no merge) · 2 comentarios · 03/12 | hecho | MSU: comentario con el pack/config; cerrado. |
+
+| 2026-11-11 | TOTK PC Recomp | https://github.com/valentderah/totk-pc-recomp/issues/492 | Issue | open · 6 comentarios · 11/11 | ellos | Build Linux aarch64; esperar respuesta del autor. |
+| 2026-12-02 | Hooandee (panel) | https://github.com/Hooandee/panel-de-control/issues/1259 | Issue | open · 0 comentarios · 12/11 | nosotros | Feature de conector externo; falta seguimiento. |
+| 2026-09-14 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/issues/54 | Issue | open · 10 comentarios · 14/09 | ellos | Odin 3 + kernel Adreno; esperar. |
+| 2026-10-22 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/pull/135 | PR | open · 8 comentarios · 22/10 | ellos | Parte 2/2 del soporte sm8750; esperar review. |
+| 2026-10-03 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/issues/92 | Issue | open · 1 comentario · 03/10 | ellos | BTF/DWARF del kernel; esperar. |
+| 2026-09-09 | ROCKNIX | https://github.com/ROCKNIX/distribution/pull/2840 | PR | open · 2 comentarios · 09/09 | ellos | Bypass charging SM8750; esperar. |
+| 2026-10-21 | ArmadaOS | https://github.com/armada-os/armada/issues/766 | Issue | open · 0 comentarios · 21/10 | nosotros | Micrófono SM8750 sin grafo de captura; falta seguimiento. |
+| 2026-10-29 | Moonlight | https://github.com/moonlight-stream/moonlight-qt/issues/2081 | Issue | open · 1 comentario · 29/10 | ellos | HDR ARM; esperar. |
+| 2026-09-22 | Proton Salkim | https://github.com/nanomatters/proton-salkim/issues/61 | Issue | open · 0 comentarios · 22/09 | ellos | Builds ARM64; esperar. |
+
 ## Tiendas de AppImages (revisar 28/11/2026)
 
 - **metalmike17/appimage-vault** — https://github.com/metalmike17/appimage-vault: catálogo de

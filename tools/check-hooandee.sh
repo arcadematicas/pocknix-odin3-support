@@ -16,11 +16,14 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 VENDORED_FILE="${HERE}/../packages/pocknix-decky/panel-de-control/VENDORED"
 API="https://api.github.com/repos"
+GH_TOKEN="$(cat "${HOME}/.config/git/github-token" 2>/dev/null || true)"
+GH_AUTH=()
+[ -n "${GH_TOKEN}" ] && GH_AUTH=(-H "Authorization: token ${GH_TOKEN}")
 
 # último release de un repo -> "tag<TAB>fecha" (o vacío si falla)
 latest() {
   local repo="$1" json
-  json="$(timeout 40 curl -fsSL -H 'User-Agent: pocknix-upstream-check' \
+  json="$(timeout 40 curl -fsSL "${GH_AUTH[@]}" -H 'User-Agent: pocknix-upstream-check' \
           "${API}/${repo}/releases?per_page=1" 2>/dev/null || true)"
   HOO_JSON="${json}" python3 - <<'PY'
 import json, os

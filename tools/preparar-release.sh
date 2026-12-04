@@ -31,10 +31,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-ZST="$( { ls -1t "${IMAGE_DIR}"/pocknix-"${SOC}"-*-sd.img.zst 2>/dev/null || true; } | head -1 )"
+ZST="$( { ls -1t "${IMAGE_DIR}/${CALVOS_IMAGE_BASENAME:-calvos}-${SOC}"-*-sd.img.zst 2>/dev/null || true; } | head -1 )"
 [ -n "${ZST}" ] || die "no hay imagen comprimida en ${IMAGE_DIR} — lanza antes 'make publish-image'"
 BASE="$(basename "${ZST}")"
-STAMP="$(printf '%s' "${BASE}" | sed -E 's/^pocknix-[^-]+-([0-9]{8})-.*/\1/')"
+STAMP="$(printf '%s' "${BASE}" | sed -E 's/^[^-]+-[^-]+-([0-9]{8})-.*/\1/')"
 HUMAN_DATE="$(date -d "${STAMP}" '+%d/%m/%Y' 2>/dev/null || echo "${STAMP}")"
 
 need_tool split
@@ -58,7 +58,7 @@ FULL_SUM="$(sha256sum "${ZST}" | cut -d' ' -f1)"
 
 {
   printf '<b>CalvOS · %s</b>\n' "${HUMAN_DATE}"
-  printf 'pocknix-%s · %s comprimida\n\n' "${SOC}" "$(du -h "${ZST}" | cut -f1)"
+  printf '%s-%s · %s comprimida\n\n' "${CALVOS_IMAGE_BASENAME:-calvos}" "${SOC}" "$(du -h "${ZST}" | cut -f1)"
 
   printf '<b>Partes</b> — %d, máximo %d MiB cada una\n' "${#PARTS[@]}" "$((PART_SIZE/1024/1024))"
   for p in "${PARTS[@]}"; do

@@ -14,6 +14,47 @@ solo entre comillas invertidas cuando hacen falta para buscar el detalle.
 
 ---
 
+## 📅 4 de diciembre 2026 — CalvOS 1.4: imágenes Odin/RP5, branding y cierre
+
+### 🚀 Imágenes publicadas
+- **sm8750 (AYN Odin 3)**: `calvos-sm8750-20261204-sd.img.zst` (11 GB, kernel
+  7.2.15-15) y **3 partes** <4 GB.
+- **sm8250 (Retroid Pocket 5 / Flip 2)**: `calvos-sm8250-20261204-sd.img.zst`
+  (12 GB, kernel 7.2.0) y **3 partes** <4 GB.
+- Las imágenes se subieron al tema **releases** de Telegram; GitHub guarda las
+  notas y los SHA256, no los binarios.
+- Se corrigió el branding de artefactos a **`calvos-*`**
+  (`CALVOS_IMAGE_BASENAME`). Los paquetes internos siguen siendo `pocknix-*`.
+
+### 🛠️ Cierre de la build sm8250
+- Reconstruidos `pocknix-bootloader-sm8250`, `pocknix-dxvk2-donor` y
+  `proton-ge-dxvk2`.
+- Bootloader con **ROCKNIX ABL v1.2** (el asset v1.1.7 ya no existe); donor DXVK
+  2.7 desde el paquete cachyos existente.
+- Añadido `kernel-cmdline` al rootfs para que `pocknix-bls-deploy` escriba el
+  arranque; **pendiente** corregir el BSP para que lo incluya el paquete.
+- Corregidos los `.so` de libretro con uid 1000 antes de `sd-image`.
+
+### 🔔 Watchers y documentación
+- Token de Telegram corregido (`c4lv0sbot`): Peanuts, upstream, MAKO y releases.
+- `mako-check` y `watch-releases` usan token de GitHub; se acabó el 403.
+- Añadido **Batocera** al informe diario; Holodor, Deckard, Armada y ROCKNIX ya
+  estaban cubiertos.
+- Tracker de hilos propios en un solo host (portátil); PC desactivado para no
+  duplicar avisos.
+- Registro `docs/UPSTREAM-TRACKER.md` actualizado con Zelda3, TOTK, Hooandee,
+  Pocknix y el resto de hilos activos.
+
+### ⚠️ Pendiente
+- Validar las imágenes en hardware (Odin y RP5).
+- Corregir el BSP de sm8250 y el `rclone.conf` de root.
+- Kernel **7.3.7**: no actualizado; seguimos en 7.2.15/7.2.0 con 181 parches que
+  rebasar.
+- Zelda3 aarch64 actualizado en la Odin; RA online y vídeo de intro MSU siguen
+  pendientes.
+
+---
+
 ## 📅 28 de noviembre 2026 — Echoes of Wisdom: Peanuts arreglado y ReTri ARM probado
 
 ### ✅ Peanuts: Echoes of Wisdom ya abre

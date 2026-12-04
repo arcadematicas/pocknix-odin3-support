@@ -68,6 +68,13 @@ if [[ $NOTIFY -eq 1 && $DRY_RUN -eq 0 ]]; then
     fi
 fi
 
+# Token de GitHub (evita el 403 de la API pública/rate limit).
+GH_TOKEN="$(cat "$HOME/.config/git/github-token" 2>/dev/null || true)"
+CURL_GH=()
+if [[ -n "$GH_TOKEN" ]]; then
+    CURL_GH=(-H "Authorization: token $GH_TOKEN")
+fi
+
 if [[ ! -f "$PATCH" ]]; then
     echo "Error: no se encontró el parche $PATCH" >&2
     exit 2
@@ -79,7 +86,7 @@ trap 'rm -rf "$TMP"' EXIT
 echo "=== MAKO / Panel de Control — comprobación de versiones ==="
 
 # 1) Última release del Renderer ARM.
-if ! curl -fsSL --connect-timeout 10 --max-time 40 --retry 2 --retry-delay 1 \
+if ! curl -fsSL "${CURL_GH[@]}" --connect-timeout 10 --max-time 40 --retry 2 --retry-delay 1 \
         -A "$UA" "$API_RELEASE" -o "$TMP/release.json"; then
     fallo_red "no se pudo consultar $API_RELEASE"
 fi
@@ -173,7 +180,7 @@ if [[ $DRY_RUN -eq 1 ]]; then
     fi
 else
     if [[ $DOWNLOAD -eq 1 || -z "$DIGEST" ]]; then
-        if ! curl -fsSL --connect-timeout 10 --max-time 180 --retry 2 --retry-delay 1 \
+        if ! curl -fsSL "${CURL_GH[@]}" --connect-timeout 10 --max-time 180 --retry 2 --retry-delay 1 \
                 -A "$UA" "$ASSET_URL" -o "$TMP/asset.bin"; then
             fallo_red "no se pudo descargar el asset $ASSET_URL"
         fi
@@ -195,7 +202,7 @@ fi
 # 3) El parche contra el mako.py de la release que realmente vendorizamos.
 if [ -n "$PANEL_TAG" ]; then PANEL_ETIQUETA="vendored $PANEL_TAG"; else PANEL_ETIQUETA="main"; fi
 echo "Panel de Control ($PANEL_ETIQUETA): comprobando el parche..."
-if ! curl -fsSL --connect-timeout 10 --max-time 40 --retry 2 --retry-delay 1 \
+if ! curl -fsSL "${CURL_GH[@]}" --connect-timeout 10 --max-time 40 --retry 2 --retry-delay 1 \
         -A "$UA" "$MAKO_RAW" -o "$TMP/mako.py"; then
     fallo_red "no se pudo descargar $MAKO_RAW"
 fi
@@ -215,7 +222,7 @@ fi
 # 3b) Aviso (no cuenta como cambio): ¿aplica también al main actual?
 if [ -n "$PANEL_TAG" ]; then
     echo "Panel de Control (main): comprobando solo aviso..."
-    if curl -fsSL --connect-timeout 10 --max-time 40 --retry 2 --retry-delay 1 \
+    if curl -fsSL "${CURL_GH[@]}" --connect-timeout 10 --max-time 40 --retry 2 --retry-delay 1 \
             -A "$UA" "$MAKO_RAW_MAIN" -o "$TMP/mako-main.py"; then
         mkdir -p "$TMP/main/py_modules/upscalers"
         cp "$TMP/mako-main.py" "$TMP/main/py_modules/upscalers/mako.py"

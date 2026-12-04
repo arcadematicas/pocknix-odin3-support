@@ -16,6 +16,8 @@
 # se anota en docs/UPSTREAM-BACKLOG.md (que es la memoria de decisiones).
 set -u
 export LC_ALL=C
+# Token GitHub para las consultas Python (no se imprime).
+export GITHUB_TOKEN="${GITHUB_TOKEN:-$(cat "$HOME/.config/git/github-token" 2>/dev/null || true)}"
 
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
 REPO="${HOME}/pocknix-odin3-project/pocknix-os"
@@ -35,8 +37,10 @@ mkdir -p "${OUTDIR}"
 # Lo que seguimos es el fork que compila el Renderer v5 para aarch64. Ver docs/FRAME-GEN-ARM.md.
 mako_line() {
   timeout 40 python3 - <<'PY' 2>/dev/null || echo "MAKO arm64: sin datos (red)"
-import json, urllib.request
+import json, os, urllib.request
 UA = {"User-Agent": "pocknix-upstream-check", "Accept": "application/vnd.github+json"}
+if os.environ.get("GITHUB_TOKEN"):
+    UA["Authorization"] = "token " + os.environ["GITHUB_TOKEN"]
 def get(u):
     req = urllib.request.Request(u, headers=UA)
     return json.load(urllib.request.urlopen(req, timeout=20))
@@ -65,8 +69,10 @@ HOOANDEE_LINES="$("${HERE}/check-hooandee.sh" 2>/dev/null || echo 'Hooandee: sin
 # GPU, issue #3) y la fecha del ultimo commit. Ver docs/HOLODOR-HALLAZGOS.md.
 holodor_line() {
   timeout 50 python3 - <<'PY' 2>/dev/null || echo "HOLODOR: sin datos (red)"
-import json, urllib.request
+import json, os, urllib.request
 UA = {"User-Agent": "pocknix-upstream-check", "Accept": "application/vnd.github+json"}
+if os.environ.get("GITHUB_TOKEN"):
+    UA["Authorization"] = "token " + os.environ["GITHUB_TOKEN"]
 def get(u):
     req = urllib.request.Request(u, headers=UA)
     return json.load(urllib.request.urlopen(req, timeout=20))
@@ -96,8 +102,10 @@ HOLODOR_LINE="$(holodor_line)"
 # Ver docs/NOVA-DECK-HALLAZGOS.md.
 novadeck_line() {
   timeout 50 python3 - <<'PY' 2>/dev/null || echo "NOVADECK: sin datos (red)"
-import json, urllib.request
+import json, os, urllib.request
 UA = {"User-Agent": "pocknix-upstream-check", "Accept": "application/vnd.github+json"}
+if os.environ.get("GITHUB_TOKEN"):
+    UA["Authorization"] = "token " + os.environ["GITHUB_TOKEN"]
 def get(u):
     req = urllib.request.Request(u, headers=UA)
     return json.load(urllib.request.urlopen(req, timeout=20))
@@ -141,8 +149,10 @@ LEPTON_LINE="$(lepton_line)"
 # ultima release de FEX con el pkgver de nuestro PKGBUILD (que se compila desde git).
 fex_line() {
   timeout 50 python3 - "${HERE}/../packages/soc-overrides/fex-emu/PKGBUILD" <<'PY' 2>/dev/null || echo "FEX: sin datos (red)"
-import json, re, sys, urllib.request
+import json, os, re, sys, urllib.request
 UA = {"User-Agent": "pocknix-upstream-check", "Accept": "application/vnd.github+json"}
+if os.environ.get("GITHUB_TOKEN"):
+    UA["Authorization"] = "token " + os.environ["GITHUB_TOKEN"]
 def get(u):
     req = urllib.request.Request(u, headers=UA)
     return json.load(urllib.request.urlopen(req, timeout=20))
@@ -171,6 +181,45 @@ PY
 
 FEX_LINE="$(fex_line)"
 
+# --- Batocera: paquetes y correcciones (repo principal) -------------------------
+# Seguimos su release, issues abiertos y el ultimo commit; ademas el ultimo cambio
+# bajo package/batocera, que es donde caen las recetas/correcciones que nos interesan.
+batocera_line() {
+  timeout 60 python3 - <<'PY' 2>/dev/null || echo "BATOCERA: sin datos (red)"
+import json, os, urllib.request
+from pathlib import Path
+UA = {"User-Agent": "pocknix-upstream-check", "Accept": "application/vnd.github+json"}
+if os.environ.get("GITHUB_TOKEN"):
+    UA["Authorization"] = "token " + os.environ["GITHUB_TOKEN"]
+try:
+    tok = (Path.home() / ".config/git/github-token").read_text().strip()
+    if tok:
+        UA["Authorization"] = "token " + tok
+except Exception:
+    pass
+def get(u):
+    req = urllib.request.Request(u, headers=UA)
+    return json.load(urllib.request.urlopen(req, timeout=25))
+base = "https://api.github.com/repos/batocera-linux/batocera.linux"
+try:
+    rel = get(base + "/releases?per_page=1")
+    iss = get(base + "/issues?state=open&per_page=1")
+    com = get(base + "/commits?per_page=1")
+    pkg = get(base + "/commits?path=package/batocera&per_page=1")
+except Exception:
+    print("BATOCERA: sin datos (API)"); raise SystemExit
+r = rel[0] if rel else {}
+issues = [i for i in iss if "pull_request" not in i]
+last = com[0]["commit"]["author"]["date"][:10] if com else "?"
+pkg_date = pkg[0]["commit"]["author"]["date"][:10] if pkg else "?"
+pkg_msg = (pkg[0]["commit"]["message"].splitlines()[0][:60] if pkg else "?")
+print("BATOCERA: release %s (%s) | issues abiertos=%d | ultimo commit %s | package/batocera %s (%s)" % (
+    r.get("tag_name", "?"), (r.get("published_at") or "")[:10], len(issues), last, pkg_date, pkg_msg))
+PY
+}
+
+BATOCERA_LINE="$(batocera_line)"
+
 MAKO_LINE="$(mako_line)"
 
 RAW="$(mktemp)"
@@ -178,7 +227,7 @@ RAW="$(mktemp)"
 
 # Huella: solo las lineas que implican una decision (versiones marcadas, parches que
 # faltan, resumen). Asi "novedad" = algo que merece mirarse, no ruido de commits.
-fp_now="$( { grep -aE '(<<<|ACTUALIZAR|FALTAN|^ +- |Resumen:)' "${RAW}"; printf '%s\n' "${HOOANDEE_LINES}"; printf '%s\n' "${MAKO_LINE}"; printf '%s\n' "${HOLODOR_LINE}"; printf '%s\n' "${NOVADECK_LINE}"; printf '%s\n' "${LEPTON_LINE}"; printf '%s\n' "${FEX_LINE}"; } | sed -E 's/[[:space:]]+/ /g' | sort -u )"
+fp_now="$( { grep -aE '(<<<|ACTUALIZAR|FALTAN|^ +- |Resumen:)' "${RAW}"; printf '%s\n' "${HOOANDEE_LINES}"; printf '%s\n' "${MAKO_LINE}"; printf '%s\n' "${HOLODOR_LINE}"; printf '%s\n' "${NOVADECK_LINE}"; printf '%s\n' "${LEPTON_LINE}"; printf '%s\n' "${FEX_LINE}"; printf '%s\n' "${BATOCERA_LINE}"; } | sed -E 's/[[:space:]]+/ /g' | sort -u )"
 
 day="$(date +%F)"
 if [ -f "${OUTDIR}/last-fingerprint.txt" ]; then
@@ -215,6 +264,10 @@ fi
   echo "## FEX (emulador x86/x86-64; paquete soc-overrides/fex-emu)"
   printf '%s\n' "${FEX_LINE}"
   echo "  (si marca ACTUALIZAR: cambiar _commit/pkgver en packages/soc-overrides/fex-emu y compilar)"
+  echo
+  echo "## Batocera (paquetes y correcciones)"
+  printf '%s\n' "${BATOCERA_LINE}"
+  echo "  (seguimos release, issues y el commits de package/batocera)"
   echo
   echo "## Informe completo"
   cat "${RAW}"
