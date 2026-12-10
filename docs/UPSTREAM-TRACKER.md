@@ -58,3 +58,10 @@ lo que es acción nuestra; así no se confunde "abierto" con "pendiente de nosot
   AppImages (aarch64/x86). Tarea: ver qué sirve para la Odin (emuladores, herramientas), comparar
   con nuestra tienda (`calvos-appman` / `pocknix-decky` store) y valorar integrar el catálogo o
   sacar paquetes sueltos (`calvos-*`).
+
+## Vigilancia: proyectos sin release Linux ARM64
+
+| Fecha | Proyecto | Enlace | Qué buscamos | Estado hoy | Depende de | Siguiente acción |
+|---|---|---|---|---|---|---|
+| 2026-12-07 | ctrnative (zeranemesis) | https://github.com/zeranemesis/ctrnative | Host Linux/aarch64 o build ARM64 para CalvOS | Solo Windows x64 + APK Android ARM64 experimental; sin Linux. Usa picanative (WebGPU/D3D12 y Vulkan Android), MIT, requiere volcados propios | ellos | Revisar releases/commits; avisar si aparece host Linux ARM64, rama aarch64 o port comunitario. No empaquetar aún. |
+| 2026-12-07 | picanative (zeranemesis) | https://github.com/zeranemesis/picanative | Backend WebGPU/Dawn con Vulkan en Linux ARM64 | D3D12 en Windows, Vulkan en Android; sin host Linux documentado | ellos | Seguir como dependencia de ctrnative; no empaquetar hasta que haya host Linux. |

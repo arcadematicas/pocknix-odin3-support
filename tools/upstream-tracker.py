@@ -286,7 +286,7 @@ def filas_markdown(entradas, registros):
 
 
 def cargar_credenciales(ruta):
-    token, chat = "", ""
+    token, chat, thread = "", "", ""
     try:
         lineas = ruta.read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -301,7 +301,9 @@ def cargar_credenciales(ruta):
             token = valor
         elif clave == "TG_CHAT":
             chat = valor
-    return token, chat
+        elif clave in ("TG_THREAD_UPSTREAM", "TG_THREAD"):
+            thread = valor
+    return token, chat, thread
 
 
 def construir_mensaje(cambios):
@@ -325,11 +327,12 @@ def construir_mensaje(cambios):
     return mensaje[:LIMITE_MENSAJE]
 
 
-def enviar_telegram(token, chat, texto):
+def enviar_telegram(token, chat, texto, thread=""):
     chat_id = int(chat) if chat.lstrip("-").isdigit() else chat
-    cuerpo = json.dumps(
-        {"chat_id": chat_id, "text": texto, "disable_web_page_preview": True}
-    ).encode("utf-8")
+    datos = {"chat_id": chat_id, "text": texto, "disable_web_page_preview": True}
+    if thread:
+        datos["message_thread_id"] = int(thread)
+    cuerpo = json.dumps(datos).encode("utf-8")
     peticion = urllib.request.Request(
         "https://api.telegram.org/bot" + token + "/sendMessage",
         data=cuerpo,
@@ -378,9 +381,9 @@ def main():
     ruta_estado = pathlib.Path(args.state).expanduser() / "state.json"
     ruta_env = pathlib.Path(args.env).expanduser()
 
-    token, chat = "", ""
+    token, chat, thread = "", "", ""
     if args.notify and not args.dry_run:
-        token, chat = cargar_credenciales(ruta_env)
+        token, chat, thread = cargar_credenciales(ruta_env)
         if not token or not chat:
             print(
                 "Error de credenciales: faltan TG_TOKEN o TG_CHAT en {} "
@@ -453,7 +456,7 @@ def main():
         return 0
     print("Aviso ({} caracteres):".format(len(mensaje)))
     print(mensaje)
-    return 0 if enviar_telegram(token, chat, mensaje) else 1
+    return 0 if enviar_telegram(token, chat, mensaje, thread) else 1
 
 
 if __name__ == "__main__":
