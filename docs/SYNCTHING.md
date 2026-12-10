@@ -35,10 +35,10 @@ La configuración inicial de CalvOS sincroniza:
 - `rebirth-user`: `user/` de Super Metroid Rebirth.
 - `deckstation-saves`: `/opt/deckstation/saves` en la Odín y la carpeta equivalente de DeckStation
   en el PC.
-- `wwhd-states` y `wwhd-user`: partida y savestates de Wind Waker HD. Se configuran en un solo
-  sentido, Odín -> PC: la Odín es `sendonly` y el PC `receiveonly`. Así una partida más reciente de
-  la Odín no puede ser sobrescrita por una copia vieja del PC. El PC guarda una copia de seguridad
-  de sus datos anteriores antes de recibir los de la Odín.
+- `wwhd-states` y `wwhd-user`: partida y savestates de Wind Waker HD, en **sendreceive** en ambos
+  lados. Antes de activarlo se copió la partida más reciente de la Odín al PC y se guardó una copia
+  de los datos viejos del PC. Para cambiar de equipo: cierra el juego, espera a que Syncthing esté
+  `idle` sin pendientes y abre el juego en el otro. No juegues en las dos máquinas a la vez.
 
 Las carpetas se comparten desde el panel de Syncthing. No compartas la biblioteca completa de
 juegos. Para partidas de emuladores o juegos que no estén en DeckStation, añade solo la carpeta de
