@@ -24,11 +24,13 @@ los primeros paquetes instalados. Se muestra **una sola vez** por instalacion.
 2. **Red** — `nmcli`: listar Wi-Fi, conectar con contrasena (teclado en pantalla si no hay fisico),
    o "ya tengo red" para saltar. Estado visible (conectado / sin red).
 3. **Energia** — perfil `medio` (por defecto) o `alto` (mas rendimiento); usa `pocknix-power-profile`.
-4. **Mando** — pantalla de prueba que ilumina cada boton al pulsarlo. Reutiliza el singleton
+4. **Servicios** (opcional) — SSH, Samba y Syncthing. Instalacion bajo demanda y boton para abrir
+   el panel de Syncthing. El emparejamiento y las carpetas se hacen desde el panel, no aqui.
+5. **Mando** — pantalla de prueba que ilumina cada boton al pulsarlo. Reutiliza el singleton
    `Pad` de `pocknix-ui` (evdev -> teclas) y muestra D-pad, A/B/X/Y, LB/RB, sticks.
-5. **Recomendados** (opcional, sin bloquear) — 3-4 entradas de la tienda para instalar de golpe
+6. **Recomendados** (opcional, sin bloquear) — 3-4 entradas de la tienda para instalar de golpe
    (p.ej. Flatpak, SSH, DeckStation). Reutiliza el motor: `pocknix-store install <ids>`.
-6. **Listo** — marcar `done` y boton "Abrir Steam".
+7. **Listo** — marcar `done` y boton "Abrir Steam".
 
 ## Fase 2 (despues)
 - Idioma/region y zona horaria.
@@ -37,7 +39,8 @@ los primeros paquetes instalados. Se muestra **una sola vez** por instalacion.
 - Tema/acento y brillo inicial.
 
 ## Decisiones tecnicas
-- Nada de dependencias nuevas: `pocknix-ui` + Qt + `nmcli` + systemd.
+- Nada de dependencias nuevas: `pocknix-ui` + Qt + `nmcli` + systemd. Syncthing se
+  instala solo si se activa en Servicios.
 - Todos los pasos deben poder **saltarse**; el asistente nunca debe dejar el dispositivo sin salida.
 - Si no hay red, se permite terminar y se recuerda en Ajustes (no bloquear el primer arranque).
 
