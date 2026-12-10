@@ -1,0 +1,69 @@
+#!/bin/bash
+# pocknix-syncthing - Syncthing on/off/status. Installs only when explicitly asked.
+# status stays unprivileged; install/on/off go through the package's polkit rule.
+set -u
+
+unit_user() {
+  local u=""
+  if [ -n "${PKEXEC_UID:-}" ]; then
+    u="$(getent passwd "${PKEXEC_UID}" 2>/dev/null | cut -d: -f1)"
+  fi
+  [ -n "${u}" ] || u="${SUDO_USER:-$(id -un)}"
+  [ "${u}" = root ] && u="deck"
+  printf '%s' "${u}"
+}
+
+UNIT_USER="$(unit_user)"
+UNIT="syncthing@${UNIT_USER}"
+CONFIG="/home/${UNIT_USER}/.local/state/syncthing/config.xml"
+GUI_URL="http://127.0.0.1:8384/"
+
+is_installed() { command -v syncthing >/dev/null 2>&1; }
+is_on() {
+  [ "$(systemctl is-enabled "${UNIT}" 2>/dev/null || true)" = enabled ] && return 0
+  systemctl is-active --quiet "${UNIT}" 2>/dev/null
+}
+need_root() { [ "$(id -u)" -eq 0 ] || { echo "pocknix-syncthing: must run as root" >&2; exit 1; }; }
+device_id() { [ -r "${CONFIG}" ] && sed -n 's/.*<device id="\([^"]*\)".*/\1/p' "${CONFIG}" | head -1 || true; }
+
+case "${1:-status}" in
+  status)
+    is_installed && echo "installed=yes" || echo "installed=no"
+    is_on && echo "state=on" || echo "state=off"
+    echo "active=$(systemctl is-active "${UNIT}" 2>/dev/null || true)"
+    echo "user=${UNIT_USER}"
+    echo "id=$(device_id)"
+    echo "url=${GUI_URL}"
+    ;;
+  install)
+    need_root
+    is_installed && { echo "installed=yes"; exit 0; }
+    # Same rule as pocknix-share: refresh indices but never a full system upgrade.
+    pacman -Sy --needed --noconfirm syncthing
+    echo "installed=yes"
+    ;;
+  on)
+    need_root
+    is_installed || { echo "pocknix-syncthing: syncthing is not installed" >&2; exit 3; }
+    systemctl enable --now "${UNIT}" >/dev/null
+    echo "state=on"
+    ;;
+  off)
+    need_root
+    systemctl disable --now "${UNIT}" >/dev/null 2>&1 || true
+    systemctl reset-failed "${UNIT}" >/dev/null 2>&1 || true
+    echo "state=off"
+    ;;
+  open)
+    # Deliberately unprivileged: called by the logged-in desktop user.
+    xdg-open "${GUI_URL}" >/dev/null 2>&1 &
+    echo "opened=${GUI_URL}"
+    ;;
+  id)
+    device_id
+    ;;
+  *)
+    echo "usage: pocknix-syncthing {status|install|on|off|open|id}" >&2
+    exit 2
+    ;;
+esac

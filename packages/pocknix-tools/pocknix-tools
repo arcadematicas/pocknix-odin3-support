@@ -157,6 +157,36 @@ do_share() {
   kdialog --title "$TITLE" --msgbox "File sharing is on.\n\nOn another computer, open:\n  smb://pocknix.local${addrs:+  (or smb://${addrs%% *})}\n\nConnect as Guest - there is no password.\nIt stays on until you turn it off here." || true
 }
 
+syncthing_state()     { pocknix-syncthing status 2>/dev/null | sed -n 's/^state=//p'; }
+syncthing_installed() { [ "$(pocknix-syncthing status 2>/dev/null | sed -n 's/^installed=//p')" = yes ]; }
+
+do_syncthing() {
+  local out rc=0
+  if [ "$(syncthing_state)" = on ]; then
+    out="$(pkexec /usr/bin/pocknix-syncthing off 2>&1)" || rc=$?
+    [ "${rc}" -eq 0 ] || { gui_err "Could not turn Syncthing off:\n\n$(printf '%s' "${out}" | tail -3)"; return 0; }
+    kdialog --title "$TITLE" --msgbox "Syncthing is off. It will not start again at boot." || true
+    return 0
+  fi
+  if ! syncthing_installed; then
+    kdialog --title "$TITLE" --warningcontinuecancel \
+      "Syncthing is not installed (about 34 MB).\n\nInstall it now? It will be enabled only if you continue." \
+      || return 0
+    konsole_run "/usr/bin/pocknix-syncthing install"
+    syncthing_installed || { gui_err "Syncthing is still not installed."; return 0; }
+  fi
+  kdialog --title "$TITLE" --warningcontinuecancel \
+    "Turn Syncthing on?\n\nIt synchronises the folders you share between this device and your other computers. It listens on the local network and uses the Syncthing relay only when a direct connection is not possible.\n\nThe web panel is at http://127.0.0.1:8384/ and is only reachable from this device; open it to pair the other device and choose folders.\n\nIt stays on across reboots until you turn it off here." \
+    || return 0
+  out="$(pkexec /usr/bin/pocknix-syncthing on 2>&1)" || rc=$?
+  if [ "${rc}" -ne 0 ]; then
+    gui_err "Could not turn Syncthing on:\n\n$(printf '%s' "${out}" | tail -3)"
+    return 0
+  fi
+  xdg-open http://127.0.0.1:8384/ >/dev/null 2>&1 &
+  kdialog --title "$TITLE" --msgbox "Syncthing is on.\n\nThe panel opens at http://127.0.0.1:8384/\nPair the other device there and share only the folders you need (saves and settings, not whole game libraries)." || true
+}
+
 layer_installed() { [ "$(pocknix-layer status 2>/dev/null | sed -n 's/^installed=//p')" = yes ]; }
 
 do_layer() {
@@ -307,6 +337,8 @@ while :; do
   else items+=(ssh "Remote access (SSH) is off - turn it on..."); fi
   if [ "$(share_state)" = on ]; then items+=(share "File sharing (SMB) is ON - turn it off")
   else items+=(share "File sharing (SMB) is off - turn it on..."); fi
+  if [ "$(syncthing_state)" = on ]; then items+=(syncthing "Syncthing is ON - turn it off")
+  else items+=(syncthing "Syncthing is off - turn it on..."); fi
   if layer_installed; then items+=(emulation "Emulation layer is installed - remove it...")
   else items+=(emulation "Install the emulation layer (ES-DE + emulators)..."); fi
   [ -n "$(emulators_present)" ] && items+=(defaults "Restore emulator default settings...")
@@ -322,6 +354,7 @@ while :; do
     abl)               do_abl ;;
     ssh)               do_ssh ;;
     share)             do_share ;;
+    syncthing)         do_syncthing ;;
     emulation)         do_layer ;;
     defaults)          do_defaults ;;
     status)            do_status ;;

@@ -13,6 +13,7 @@ AppWindow {
     readonly property string profileCli: "/usr/bin/pocknix-power-profile"
     readonly property string sshCli: "/usr/bin/pocknix-ssh"
     readonly property string shareCli: "/usr/bin/pocknix-share"
+    readonly property string syncthingCli: "/usr/bin/pocknix-syncthing"
     readonly property int servicesIndex: 3
     readonly property int padIndex: 4
 
@@ -28,6 +29,11 @@ AppWindow {
     property bool shareOn: false
     property bool shareBusy: false
     property string servicesMessage: ""
+    property bool syncthingInstalled: false
+    property bool syncthingOn: false
+    property bool syncthingBusy: false
+    property string syncthingId: ""
+    property string syncthingMessage: ""
 
     function finish() {
         if (finishJob.running)
@@ -134,6 +140,33 @@ AppWindow {
     function refreshServices() {
         refreshSshStatus()
         refreshShareStatus()
+        refreshSyncthingStatus()
+    }
+
+    function refreshSyncthingStatus() {
+        if (!syncthingStatusJob.running)
+            syncthingStatusJob.start([app.syncthingCli, "status"])
+    }
+
+    function toggleSyncthing() {
+        if (syncthingInstallJob.running || syncthingJob.running)
+            return
+        const next = !app.syncthingOn
+        syncthingInstallJob.previous = app.syncthingOn
+        syncthingJob.previous = app.syncthingOn
+        syncthingJob.desired = next
+        app.syncthingOn = next
+        app.syncthingBusy = true
+        app.syncthingMessage = ""
+        if (next && !app.syncthingInstalled)
+            syncthingInstallJob.start([app.syncthingCli, "install"], { root: true })
+        else
+            syncthingJob.start([app.syncthingCli, next ? "on" : "off"], { root: true })
+    }
+
+    function openSyncthing() {
+        if (!syncthingOpenJob.running)
+            syncthingOpenJob.start([app.syncthingCli, "open"])
     }
 
     function toggleSsh() {
@@ -388,6 +421,68 @@ AppWindow {
     }
 
     Job {
+        id: syncthingStatusJob
+        onFinished: code => {
+            if (syncthingJob.running || syncthingInstallJob.running)
+                return
+            if (code !== 0) {
+                app.syncthingMessage = qsTr("No se pudo consultar el estado de Syncthing: %1").arg(error)
+                return
+            }
+            app.syncthingInstalled = app.statusValue(output, "installed") === "yes"
+            app.syncthingOn = app.statusValue(output, "state") === "on"
+            app.syncthingId = app.statusValue(output, "id")
+            app.syncthingMessage = ""
+        }
+    }
+
+    Job {
+        id: syncthingInstallJob
+        property bool previous: false
+        onFinished: code => {
+            if (code !== 0) {
+                app.syncthingBusy = false
+                app.syncthingOn = previous
+                app.syncthingMessage = qsTr("No se pudo instalar Syncthing: %1").arg(error)
+                app.notice(qsTr("No se pudo instalar Syncthing"), error)
+                app.refreshSyncthingStatus()
+                return
+            }
+            app.syncthingInstalled = true
+            syncthingJob.previous = previous
+            syncthingJob.desired = true
+            syncthingJob.start([app.syncthingCli, "on"], { root: true })
+        }
+    }
+
+    Job {
+        id: syncthingJob
+        property bool previous: false
+        property bool desired: false
+        onFinished: code => {
+            app.syncthingBusy = false
+            if (code === 0) {
+                app.syncthingOn = desired
+                app.syncthingMessage = ""
+                app.toast(qsTr("Syncthing"), desired ? qsTr("Servicio activado") : qsTr("Servicio desactivado"))
+            } else {
+                app.syncthingOn = previous
+                app.syncthingMessage = qsTr("No se pudo cambiar Syncthing: %1").arg(error)
+                app.notice(qsTr("No se pudo cambiar Syncthing"), error)
+            }
+            app.refreshSyncthingStatus()
+        }
+    }
+
+    Job {
+        id: syncthingOpenJob
+        onFinished: code => {
+            if (code !== 0)
+                app.syncthingMessage = qsTr("No se pudo abrir el panel de Syncthing: %1").arg(error)
+        }
+    }
+
+    Job {
         id: finishJob
         onFinished: Qt.callLater(() => {
             app.close()
@@ -585,7 +680,7 @@ AppWindow {
         icon: "network-server-symbolic"
 
         function initialFocus() { sshRow.forceActiveFocus() }
-        function navTargets() { return [sshRow, shareRow, nextServicesBtn] }
+        function navTargets() { return [sshRow, shareRow, syncthingRow, syncthingOpenBtn, nextServicesBtn] }
         onVisibleChanged: {
             if (visible)
                 app.refreshServices()
@@ -632,6 +727,48 @@ AppWindow {
             Keys.onReturnPressed: clicked()
             Keys.onSpacePressed: clicked()
             onToggled: clicked()
+        }
+        SwitchRow {
+            id: syncthingRow
+            title: qsTr("Syncthing")
+            description: qsTr("Sincroniza partidas entre dispositivos")
+            checked: app.syncthingOn
+            busy: app.syncthingBusy
+            activeFocusOnTab: true
+            border.width: activeFocus ? 2 : 1
+            border.color: activeFocus ? Theme.accent : Theme.border
+            signal clicked()
+            onClicked: app.toggleSyncthing()
+            Keys.onReturnPressed: clicked()
+            Keys.onSpacePressed: clicked()
+            onToggled: clicked()
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacing
+            Button {
+                id: syncthingOpenBtn
+                text: qsTr("Abrir panel")
+                enabled: app.syncthingOn
+                activeFocusOnTab: true
+                onClicked: app.openSyncthing()
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: app.syncthingId !== ""
+                    ? qsTr("ID: %1").arg(app.syncthingId)
+                    : qsTr("Actívalo para ver el ID del dispositivo.")
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideMiddle
+            }
+        }
+        QQC2.Label {
+            Layout.fillWidth: true
+            visible: app.syncthingMessage !== ""
+            text: app.syncthingMessage
+            color: Theme.negative
+            wrapMode: Text.WordWrap
         }
         QQC2.Label {
             Layout.fillWidth: true

@@ -2,8 +2,8 @@
 # Todo plain QML sobre pocknix-ui; la CLI solo gestiona el marcador y lanza la UI.
 pkgname=calvos-welcome
 pkgver=0.1.0
-pkgrel=2
-pkgdesc="CalvOS Welcome: asistente de primer arranque (red, energia y mando)"
+pkgrel=3
+pkgdesc="CalvOS Welcome: asistente de primer arranque (red, energia, servicios y mando)"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
