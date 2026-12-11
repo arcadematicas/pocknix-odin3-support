@@ -107,3 +107,18 @@ base `20260826.2`, `linux-pocknix-sm8750 7.2.12-16`, BSP `0.2.0-32`. Solo tiene
 `odin3portal.conf`. **No sirve para la Portal**: si arranca, lo hará con el DTB/perfil de Odin 3
 y el panel `vtdr6130,o3p` no estará inicializado. Hay que grabar una imagen nueva desde el árbol
 actual (que sí tiene DTS/board/firmware de Portal) y elegir **AYN Odin 3 Portal** en OpenABL.
+
+## 11/12/2026 — OpenABL instalado
+
+La Portal se conectó en fastboot y se instaló **OpenABL 1.2** con
+`tools/openabl-flash/flash-openabl.sh`:
+
+- ELF validado: 532.480 B, sha256 `0dba7b90…e33c3a`.
+- Slot activo de partida: `a`.
+- Escrito: `abl_b`; activado: `b`.
+- Slot `a` conserva el ABL de serie.
+- `fastboot getvar current-slot` confirma `b`.
+- La consola no se reinició desde el script.
+
+Siguiente: apagar, mantener Volumen −, elegir **AYN Odin 3 Portal** en OpenABL, Linux y la SD
+con una imagen nueva. La SD antigua (2026-09-26) no sirve: no tiene `odin3portal.dtb`.
