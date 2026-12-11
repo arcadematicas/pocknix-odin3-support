@@ -1,7 +1,19 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
-**Actualizado:** 2026-12-04 (cierre de actualización). Es la única página de estado; el diario largo es
+**Actualizado:** 2026-12-11 (Portal en camino). Es la única página de estado; el diario largo es
 `~/.opencode_memory.md` y el histórico está en el archivo de 800 KB.
+
+## 11/12/2026 — estado rápido
+
+- **Odin**: kernel **7.2.15-18**; Syncthing activo (`rebirth-user`, `deckstation-saves`,
+  `wwhd-states`, `wwhd-user`); Rebirth y Wind Waker sincronizados con el PC. `calvos-welcome
+  0.1.0-3` y `pocknix-tools 0.1.0-31` instalados; snapshots 0079/0080. RustDesk arranca con
+  `GDK_BACKEND=x11` (el backend Wayland no crea la ventana GLArea).
+- **PC**: Syncthing activo (`syncthing@fransis`), mismas carpetas; Rebirth y DeckStation en
+  `idle`; Wind Waker en `sendreceive` (copia inicial Odin→PC y backup del PC conservados).
+- **Portal**: llega en uno o dos días. Ver `docs/ODIN3-PORTAL.md`; Armada 20261109 ya la soporta,
+  pero su DTB `odin3portal` no expone `cdsp`/NPU (Armada #989). Batocera 44 tiene el fix de 30 Hz
+  con OpenABL 1.2. Pocknix beta `v0.5.0-odin3-beta.1` es solo Odin 3.
 
 ## Máquinas
 
@@ -17,7 +29,7 @@
 
 ## Odin (último validado)
 
-- Kernel **`7.2.15-15`** instalado: incluye `2606` (cap `RX_RX0/RX_RX1 Digital Volume` a 84,
+- Kernel **`7.2.15-18`** instalado: incluye `2606` (cap `RX_RX0/RX_RX1 Digital Volume` a 84,
   0 dB en `ayn,odin3`/`ayn,odin3portal), `0089` (reset del WCD939x sin trimear) y el cierre de
   audio por perfiles; 16 GPU `2170/2171` descartado por suspensión.
 - BSP **`0.2.0-69`** instalado (02/12 20:55): UCM con `HP Digital Playback Volume` →

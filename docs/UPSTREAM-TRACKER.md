@@ -26,7 +26,7 @@ lo que es acción nuestra; así no se confunde "abierto" con "pendiente de nosot
 | 2026-11-22 | SkywardRecomp | https://github.com/Ramasanjaya22/SkywardRecomp/issues/18 | Issue | **closed** (v0.8.3) | hecho | Nada; guardado como referencia (lo arreglaron tras nuestro reporte). |
 | 2026-11-23 | SkywardRecomp | https://github.com/Ramasanjaya22/SkywardRecomp/issues/19 | Issue | open · 4 comentarios · 29/11 · **pidiendo cierre** | ellos | Comentado el 29/11 ([#issuecomment-7263954721](https://github.com/Ramasanjaya22/SkywardRecomp/issues/19#issuecomment-7263954721)): no reproduce con v0.8.2, warm y cold cache, 11.000 frames, 60 fps. Esperar a que lo cierren; si vuelve, reabrir con log y contador de frames. |
 | 2026-11-27 | Panel de Control (Hooandee) | https://github.com/Hooandee/panel-de-control/pull/1524 | PR | open · 1 comentario (nuestro, `dc51f97`) · **CI verde** · 28/11 · **sin review** | ellos | Esperar review. El **puente ppd→TDP** irá en PR aparte. |
-| 2026-11-27 | Peanuts (igawa6) | https://github.com/igawa6/peanuts-native/pull/130 | PR | open · 16 comentarios · 09/12 · **las 3 peticiones hechas** (`9b481f38`) | ellos | `titooo7` añadió pantalla **Firmware…**, `DM_FONT_DIR` y `docs/LINUX.md` (`libxcb-cursor0`, `DM_LANG`). `igawa6`: review tras **0.1.10**; `davdxpx` revisa la ventana. Probar la build cuando salga; sin release Linux ARM64 todavía. |
+| 2026-11-27 | Peanuts (igawa6) | https://github.com/igawa6/peanuts-native/pull/130 | PR | open · 16 comentarios · 09/12 · **0.2.0 ya salió, solo APK** | ellos | Revisión de `davdxpx` terminada; falta decisión de `igawa6` sobre el host Linux. `Peanuts Native 0.2.0` no trae Linux ARM64; no cambiar Odin a APK. Esperar PR. |
 | 2026-11-28 | RustDesk | https://github.com/rustdesk/rustdesk/issues/17301 | Issue | open · 0 comentarios · 28/11 | ellos | Abierto con stack y evidencia; el `.deb` es el workaround (paquete `calvos-rustdesk` 1.5.3-3). |
 | 2026-09 | ArmadaOS | https://github.com/armada-os/armada/issues/402 | Issue | **closed** (resuelto) | hecho | Nada; referencia de la carga de batería. |
 | 2026-11-28 | SymphonyRecomp | https://github.com/BlackLabelHQ/SymphonyRecomp/issues/178 | Issue | **closed** · 1 comentario · 28/11 | hecho | `flafmg`: fuera de alcance (no está pensado para ARM/móvil), `shadermod` ya va integrado y hay que quitarlo, y el log no les sirve (quieren imagen). Opcional: reprobar sin `shadermod` con GL core 3.3/2.1. |
@@ -45,13 +45,26 @@ lo que es acción nuestra; así no se confunde "abierto" con "pendiente de nosot
 | 2026-11-11 | TOTK PC Recomp | https://github.com/valentderah/totk-pc-recomp/issues/492 | Issue | open · 6 comentarios · 11/11 | ellos | Build Linux aarch64; esperar respuesta del autor. |
 | 2026-12-02 | Hooandee (panel) | https://github.com/Hooandee/panel-de-control/issues/1259 | Issue | open · 0 comentarios · 12/11 | nosotros | Feature de conector externo; falta seguimiento. |
 | 2026-09-14 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/issues/54 | Issue | **closed** · 11 comentarios · 04/12 | hecho | Odin 3 + kernel Adreno; integrado en el soporte oficial de Pocknix. |
-| 2026-10-22 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/pull/135 | PR | **merged** · 10 comentarios · 09/12 | hecho | Soporte Odin 3 oficial, parte 2/2. Nuestro árbol lleva su propia base y no se ha mergeado; no es urgente para la Odin actual. |
+| 2026-10-22 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/pull/135 | PR | **merged** · 10 comentarios · 09/12 · beta `v0.5.0-odin3-beta.1` | hecho | Beta para Odin 3 publicada; probar en SD nueva y reportar en #217. Nuestro árbol lleva su propia base y no se ha mergeado. |
 | 2026-12-09 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/pull/211 | PR | **merged** · 4 comentarios · 09/12 | hecho | Flip 2: apaga gamepad MCU/LEDs en s2idle y sube kernel sm8250 a 21. Especifico de Flip 2; no afecta a Odin ni al kernel RP5 que llevamos. |
 | 2026-10-03 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/issues/92 | Issue | open · 1 comentario · 03/10 | ellos | BTF/DWARF del kernel; esperar. |
 | 2026-09-09 | ROCKNIX | https://github.com/ROCKNIX/distribution/pull/2840 | PR | open · 2 comentarios · 09/09 | ellos | Bypass charging SM8750; esperar. |
-| 2026-10-21 | ArmadaOS | https://github.com/armada-os/armada/issues/766 | Issue | open · 0 comentarios · 21/10 | nosotros | Micrófono SM8750 sin grafo de captura; falta seguimiento. |
+| 2026-10-21 | ArmadaOS | https://github.com/armada-os/armada/issues/766 | Issue | open · 0 comentarios · 21/10 · release 20261109 ya activa micrófono Odin 3 | nosotros | Verificar si sigue el fallo; si no, cerrar o comentar que la release lo resuelve. |
+| 2026-12-11 | ArmadaOS | https://github.com/armada-os/armada/issues/989 | Issue | open · 0 comentarios · 11/12 | ellos | Odin 3 Portal: DTB `odin3portal` sin `cdsp`/`cdsp.mbn`; NPU/Vela no arranca. Comprobar al recibir la Portal y comparar con DTB `odin3`. |
 | 2026-10-29 | Moonlight | https://github.com/moonlight-stream/moonlight-qt/issues/2081 | Issue | open · 1 comentario · 29/10 | ellos | HDR ARM; esperar. |
 | 2026-09-22 | Proton Salkim | https://github.com/nanomatters/proton-salkim/issues/61 | Issue | open · 0 comentarios · 22/09 | ellos | Builds ARM64; esperar. |
+
+## Novedades de distribuciones (11/12/2026)
+
+- **ArmadaOS 20261109** — soporte de AYN Odin 3 Portal: pantalla OLED 60/120 Hz, táctil, audio,
+  micrófono, mando, gyro, rumble, RGB, Wi-Fi/BT, USB-C/DP, límite de carga y suspensión. Es la
+  referencia más completa para la Portal. Issue abierto: **#989** (cDSP/NPU).
+- **Batocera 44** (`batocera-44`, 18/11) — fixes de Odin: 30 Hz con OpenABL 1.2, `rmtfs`/módem,
+  apagado, barra de menú y Wi-Fi. Ver `docs/BATOCERA-44-ODIN3.md` y `docs/ODIN3-PORTAL.md`.
+- **ROCKNIX 20261202** — imagen SM8750 para Ayn Odin3 y Konkr PF Elite; no lista la Portal.
+- **Peanuts Native 0.2.0** (10/12) — release grande solo APK Android; el host Linux ARM64 sigue
+  en el PR #130, sin merge.
+- **Pocknix `v0.5.0-odin3-beta.1`** — beta de Odin 3; #217 sin reportes de usuarios.
 
 ## Tiendas de AppImages (revisar 28/11/2026)
 

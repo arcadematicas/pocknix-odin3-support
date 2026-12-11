@@ -1,7 +1,13 @@
 # INDEX — dónde está cada cosa (Pocknix / Odin 3 / DeckStation)
 
-Actualizado: 2026-12-02. Si el tema está aquí, abre el documento/commit indicado;
+Actualizado: 2026-12-11. Si el tema está aquí, abre el documento/commit indicado;
 no busques en el archivo de 835 KB ni en la API salvo que falte.
+
+## Odin 3 / Portal
+
+- `docs/ODIN3-PORTAL.md`: estado, checklist de recepción y comparación con Armada/Batocera/ROCKNIX.
+- `docs/BATOCERA-44-ODIN3.md`: fixes de Odin en Batocera 44 (30 Hz/OpenABL, rmtfs, apagado).
+- `docs/SYNCTHING.md`: sincronización PC↔Odin, carpetas y avisos.
 
 ## Memoria y arranque
 

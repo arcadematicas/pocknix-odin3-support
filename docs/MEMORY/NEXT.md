@@ -7,6 +7,10 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 > al retomar: validar imágenes en hardware, corregir `kernel-cmdline` del BSP
 > sm8250 y `rclone.conf` de root. Zelda3 aarch64 ya actualizado en la Odin.
 
+0. **Odin 3 Portal (en camino)**: al recibirla, seguir `docs/ODIN3-PORTAL.md`: identidad/DTB,
+   `cdsp`/`fastrpc`/NPU, 30 Hz/OpenABL 1.2, audio/mic, gyro/rumble, suspensión y DP. No tocar la
+   interna; probar en SD. Comparar con Armada 20261109 y el fix `c8d36d97` de Batocera 44.
+
 1. ✅ **Chivato** (hecho 02/12): `ExecStartPre=/home/fransis/bin/espere-red.sh` +
    `After/Wants=network-online.target` en `vigilar-releases`, `revisar-upstream`,
    `mako-check` y `vigia-odin-sync` (y `vigilar-peanuts`/`vigilar-deckard` de sistema).

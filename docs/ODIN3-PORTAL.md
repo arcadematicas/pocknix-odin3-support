@@ -60,6 +60,41 @@ Sin hardware no se puede comprobar nada de esto; el bring-up es a ciegas:
 ## Notas
 
 - El DTS de Armada trae `armada,dpu-8bpc-dither` (tenemos el parche 2100) y desactiva
-  `remoteproc_cdsp`/`remoteproc_mpss` (la Portal no lleva cámara/NPU).
+  `remoteproc_cdsp`/`remoteproc_mpss`. Ojo: **ArmadaOS #989** reporta que en la Portal eso deja
+  sin `cdsp`/NPU (Vela/FSR por NPU); hay que confirmar si es intencional o falta el firmware.
 - Licencias: DTS BSD-3-Clause, parches GPL-2.0 (kernel). Los blobs de firmware son vendor
   (misma política que los del ADSP de la Odin 3: se guardan en `devices/sm8750/firmware/`).
+
+## Actualización 11/12/2026 — lo que hay fuera y checklist
+
+La base del documento sigue siendo válida. Esto es lo nuevo desde el 11/11:
+
+- **ArmadaOS 20261109** ya soporta la Portal (pantalla OLED 60/120 Hz, táctil, audio, micrófono,
+  mando, gyro, rumble, RGB, Wi-Fi/BT, USB-C/DP, límite de carga y suspensión). Es la referencia
+  más completa.
+- **ArmadaOS #989** (11/12): el DTB `odin3portal` no expone `cdsp` ni `cdsp.mbn`, y sin
+  `/dev/fastrpc-cdsp` no arranca Vela/NPU. Con el DTB `odin3` normal sí aparece, pero no sirve
+  para la pantalla de la Portal. Es el hueco principal del NPU, no del arranque.
+- **Batocera 44** (`batocera-44`, 18/11) tiene fixes de Odin que sirven de referencia:
+  `c8d36d97` (30 Hz con OpenABL 1.2), `a3638a92` (rmtfs/módem y reinicio), `d2dd0cff` (apagado),
+  `1d988bbd` (barra de menú) y `4690dc0e` (ahorro Wi-Fi). Ver `docs/BATOCERA-44-ODIN3.md`.
+- **ROCKNIX 20261202** publica imagen SM8750 para Ayn Odin3 / Konkr PF Elite; no lista la Portal.
+- **Pocknix `v0.5.0-odin3-beta.1`** es beta para Odin 3, no para Portal; #217 sigue sin reportes.
+
+Checklist al recibirla (sin tocar la interna; SD nueva y backups de ABL):
+
+1. `cat /proc/device-tree/model` y `compatible`; `uname -a`; `/flash/KERNEL`; versión de OpenABL.
+2. Tres arranques en frío; Steam, orientación, 60/120 Hz, táctil, HDR/brillo y el posible 30 Hz
+   con OpenABL 1.2.
+3. `ls /sys/class/remoteproc`, `/dev/fastrpc-*` y
+   `/usr/lib/firmware/qcom/sm8750/ayn/odin3portal/`; comparar con `odin3`; probar NPU/Vela.
+4. Altavoces, auriculares, micrófono, altavoces tras desenchufar auriculares, `wpctl status`,
+   límite de carga y batería.
+5. Sticks, gatillos, paddles, gyro, rumble y RGB.
+6. Suspensión 5+ min, resume, sesión y Wi-Fi/BT; DP/dock si hay.
+7. Reportar en Pocknix **#217** con salida cruda y fotos; para Portal, issue propio si no la
+   detecta.
+
+Acciones: comparar/portar el DTB y `cdsp.mbn` de Armada sin romper el panel; mirar el fix de
+30 Hz de Batocera antes de tocar el kernel; si Pocknix #135 no trae DTB de Portal, valorar un PR
+pequeño solo de DTB/firmware. Peanuts 0.2.0 sigue siendo APK Android; no cambia el host Linux.

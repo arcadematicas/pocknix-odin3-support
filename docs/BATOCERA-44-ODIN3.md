@@ -45,3 +45,14 @@ OpenMSX, PCSX-Redux, RMG, Ruffle, ScummVM, SkyEmu, Supermodel, Xemu, Ymir, ZSNES
   moviendo rápido; conviene revisar Batocera/ROCKNIX de vez en cuando.
 - La exigencia de OpenABL en Batocera 44 es una señal de que nuestro camino (OpenABL en los dos
   slots) es el estándar de facto.
+
+## Commits de `batocera-44` que conviene mirar (18/11/2026)
+
+- `c8d36d97` — Odin: pantalla a **30 Hz con OpenABL 1.2**.
+- `a3638a92` — `rmtfs` que tumbaba el módem y reiniciaba el SoC; segundo fix de reinicio del Odin.
+- `d2dd0cff` — apagado correcto del Odin.
+- `1d988bbd` — ocultar la barra de menú.
+- `4690dc0e` — quitar el ahorro de energía del Wi-Fi.
+
+Para la Portal, el primero es el más relevante: si aparece el mismo bloqueo a 30 Hz, comparar el
+modo/`openabl 1.2` antes de tocar el kernel. Ver también `docs/ODIN3-PORTAL.md`.
