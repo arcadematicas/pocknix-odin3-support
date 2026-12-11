@@ -188,3 +188,34 @@ Sigue pendiente:
   el DTB de Armada; no es solo el módulo `pinctrl_sm8650_lpass_lpi`.
 - **CDSP/NPU**: sigue faltando `cdsp` en el DTB `odin3portal` (Armada #989); no afecta a
   audio/batería, solo a Vela/NPU.
+
+## 11/12/2026 — causa real: ADSP deshabilitado
+
+El DTB de la Portal tenía **`remoteproc@6800000` (ADSP) en `status = "disabled"`**. Eso explicaba a la vez:
+
+- `pinctrl@7760000` en deferred (sus relojes vienen de `q6prmcc`/ADSP).
+- SoundWire/VA macro sin reloj y `--- no soundcards ---`.
+- Batería con `service_up=false` y todos los atributos en EAGAIN.
+
+Se puso `status = "okay"` en el DTB en caliente y, tras reiniciar:
+
+- ADSP arranca (`remoteproc1: adsp is running`).
+- Aparece tarjeta `SM8750-AYN-Portal`.
+- `pinctrl@7760000` enlaza con `qcom-sm8650-lpass-lpi-pinctrl`.
+- Batería pasa a reportar `51%`, `Discharging`, voltaje y corriente reales.
+- **No** hay que tocar UCM ni topología para que exista la tarjeta; la topología ya estaba puesta.
+
+El cambio queda en el DTS (`&remoteproc_adsp { status = "okay"; }`) y en el paquete
+`linux-pocknix-sm8750-7.2.15-20`, junto con un arreglo de `qcom_battmgr`:
+
+- Las respuestas a `BATTMGR_USB_PROPERTY_SET (0x33)` no se reconocían; el driver
+  esperaba un segundo y dejaba `charge_behaviour`/`usb_charge_now` sin aplicar.
+- El parche `0905` trata `0x33` igual que `BATTMGR_BAT_PROPERTY_SET`.
+
+Pendiente de probar en la Portal (se desconectó antes de instalar el paquete 20):
+
+- Cargador conectado: `qcom-battmgr-usb` online, UCSI dice Charging, pero la batería
+  sigue `Discharging` y el USB solo reporta 9 mA. Con `0905` el SET ya debería completar;
+  hay que ver si el firmware acepta la propiedad 14 y empieza a cargar.
+- Si sigue igual, probar otro cargador/cable USB-C PD y revisar el contrato PD/redriver.
+- Paquete: `/run/media/fransis/ROMS16TB/calvos-portal-kernel-7.2.15-20/`.
