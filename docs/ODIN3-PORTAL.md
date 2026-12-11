@@ -135,3 +135,26 @@ de 119 GB (`/dev/sde`, label `ROCKNIX` + `POCKNIX_ROOT`).
 - **Falta `cdsp.mbn` en `ayn/odin3portal`**, igual que reporta Armada #989; el NPU/Vela no
   arrancará hasta añadirlo/portarlo.
 - SD desmontada. Siguiente: Vol − → OpenABL → **AYN Odin 3 Portal** → Linux → SD → Start.
+
+## 11/12/2026 — primera sesión en CalvOS 1.4
+
+La Portal arrancó desde la SD. El modelo es correcto (`AYN Odin 3 Portal`), Wi-Fi funciona
+(`wlan0`, 192.168.4.26) y la rotación quedó en `left`. SSH por clave funciona con la clave del PC
+en `@home/deck/.ssh/authorized_keys`.
+
+Pendiente, ya con evidencia:
+
+- **Audio**: `--- no soundcards ---`; `pinctrl@7760000` queda en deferred probe y los dos
+  soundwire esperan `rx-swr-active-state`/`tx-swr-active-state`. `7660000.codec` dice
+  `va_macro: unable to get macro clock`. No es UCM: falta el soporte de pinctrl/clocks LPASS.
+  ArmadaOS tiene la serie `0557`-`0565` (macros LPASS a pm-clock) y `0565` de pinctrl.
+- **Batería**: `battery` existe pero `capacity/status/voltage_now/current_now` dan
+  `Resource temporarily unavailable` y `upower` marca 0 Wh. `battmgr.jsn` ya está copiado en
+  `ayn/odin3portal` y `qcom_battmgr` carga, pero no sirve datos. ArmadaOS lleva los parches
+  `0901`-`0904` de `qcom-battmgr`.
+- **Pantalla**: `POCKNIX_PANEL_ORIENT=left`; confirmar si ya está bien.
+- **Wi-Fi/SSH**: correctos.
+
+Conclusión: no es un ajuste de configuración; hay que **rebasar/portar los parches de Armada al
+kernel 7.2.15** (audio/pinctrl y battmgr) y reconstruir la imagen, o probar la Portal con
+ArmadaOS 20261109 como referencia.
