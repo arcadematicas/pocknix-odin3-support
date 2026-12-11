@@ -98,3 +98,12 @@ Checklist al recibirla (sin tocar la interna; SD nueva y backups de ABL):
 Acciones: comparar/portar el DTB y `cdsp.mbn` de Armada sin romper el panel; mirar el fix de
 30 Hz de Batocera antes de tocar el kernel; si Pocknix #135 no trae DTB de Portal, valorar un PR
 pequeño solo de DTB/firmware. Peanuts 0.2.0 sigue siendo APK Android; no cambia el host Linux.
+
+## SD antigua comprobada (11/12/2026)
+
+La SD que estaba montada en la Odin 3 lleva `POCKNIX_IMAGE_BUILD=2026-09-26`,
+base `20260826.2`, `linux-pocknix-sm8750 7.2.12-16`, BSP `0.2.0-32`. Solo tiene
+`cq8725s-ayn-odin3.dtb`; no tiene `odin3portal.dtb`, ni firmware `ayn/odin3portal`, ni board
+`odin3portal.conf`. **No sirve para la Portal**: si arranca, lo hará con el DTB/perfil de Odin 3
+y el panel `vtdr6130,o3p` no estará inicializado. Hay que grabar una imagen nueva desde el árbol
+actual (que sí tiene DTS/board/firmware de Portal) y elegir **AYN Odin 3 Portal** en OpenABL.
