@@ -158,3 +158,33 @@ Pendiente, ya con evidencia:
 Conclusión: no es un ajuste de configuración; hay que **rebasar/portar los parches de Armada al
 kernel 7.2.15** (audio/pinctrl y battmgr) y reconstruir la imagen, o probar la Portal con
 ArmadaOS 20261109 como referencia.
+
+## 11/12/2026 — auditoría Armada y build 7.2.15-19
+
+Comparado Armada `20261109` con nuestro árbol. Lo que faltaba y se ha metido:
+
+- `0557`/`0558`/`0559`: macros LPASS WSA/VA a pm-clock y mclk WSA.
+- `0565`: pinctrl SM8650 LPASS a runtime-suspend seguro.
+- Topología **`SM8750-AYN-Portal-tplg.bin`** (Armada la tiene enlazada a
+  `SM8750-AYN-tplg.bin`); añadida a `devices/sm8750/firmware` y a `paths` del paquete
+  `pocknix-firmware-sm8750` (pkgrel 6).
+
+Build:
+
+- `linux-pocknix-sm8750 7.2.15-19` compilado y empaquetado en
+  `/run/media/fransis/ROMS16TB/calvos-portal-kernel-7.2.15-19/`.
+- `pocknix-firmware-sm8750 0.1.0-6` empaquetado en la misma carpeta.
+- **No instalado aún**; la Portal se apagó/desconectó antes de copiarlo.
+
+Sigue pendiente:
+
+- **Batería**: `qcom_battmgr` tiene `service_up=false`; por eso todos los atributos dan
+  EAGAIN. Los parches `0901`/`0902`/`0904` de Armada **no aplican limpiamente** a esta base:
+  nuestro `qcom_battmgr.c` ya lleva parte de ellos (`CHARGE_NOW`, `unit`) y `0902`/`0904`
+  rompen la compilación. Hay que comparar el flujo PMIC-GLINK/ADSP, no solo el driver.
+- **Audio**: faltaba topología; ya está. Hay que arrancar con el kernel 19 y comprobar si
+  `7760000.pinctrl` sale de deferred y aparece la tarjeta.
+- **Pinctrl**: si sigue deferred con 19, hay que mirar el `clocks`/`cambistmclkcc` y comparar
+  el DTB de Armada; no es solo el módulo `pinctrl_sm8650_lpass_lpi`.
+- **CDSP/NPU**: sigue faltando `cdsp` en el DTB `odin3portal` (Armada #989); no afecta a
+  audio/batería, solo a Vela/NPU.
