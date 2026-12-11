@@ -243,3 +243,25 @@ echo inhibit-charge > /sys/class/power_supply/battery/charge_behaviour
 
 Con eso la Portal carga a ~3 A. La Portal se desconectó de la red antes de instalar el
 paquete 21; queda pendiente instalarlo y comprobar que `auto` ya carga tras reiniciar.
+
+## 11/12/2026 — cierre: audio, batería y carga
+
+Instalado y arrancado **`linux-pocknix-sm8750-7.2.15-21`** en la Portal.
+
+- ADSP: `okay` y `adsp: running`.
+- Tarjeta de sonido: `SM8750-AYN-Portal`; PipeWire ve `Built-in Audio Speaker playback`
+  y `Internal microphone`.
+- `pinctrl@7760000`: enlazado con `qcom-sm8650-lpass-lpi-pinctrl`.
+- Batería: `Charging`, ~66 %, ~2,98 A; USB ~2,98 A.
+- `charge_behaviour=[auto]`; el parche `0906` ya deja `auto` cargando (propiedad 14
+  activa en bajo).
+
+Notas de mantenimiento:
+
+- `/flash` es FAT de 253 MiB y se llena con `Image`, `Image.bak`, `KERNEL`, `KERNEL.bak`
+  y el tar de módulos. Si un hook falla por espacio, borrar backups y el tar de módulos,
+  y ejecutar `/usr/lib/pocknix/pocknix-bls-deploy` a mano. Ahora mismo queda ~146 MiB libres.
+- El tar de módulos de reparación no está en `/flash` tras la limpieza; se puede regenerar
+  con `/usr/local/bin/pocknix-kernel-pair`.
+- Pendiente: CDSP/NPU (`cdsp` sigue disabled y sin firmware), suspensión/DP y prueba de
+  altavoces con sonido real.

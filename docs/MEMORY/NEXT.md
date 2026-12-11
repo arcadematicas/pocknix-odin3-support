@@ -11,6 +11,10 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    `cdsp`/`fastrpc`/NPU, 30 Hz/OpenABL 1.2, audio/mic, gyro/rumble, suspensión y DP. No tocar la
    interna; probar en SD. Comparar con Armada 20261109 y el fix `c8d36d97` de Batocera 44.
 
+> **11/12/2026 — Portal operativa**: audio, pinctrl y batería funcionan con el kernel
+> `7.2.15-21`; carga confirmada a ~3 A. Queda CDSP/NPU, suspensión/DP y prueba de altavoz.
+> Paquete: `/run/media/fransis/ROMS16TB/calvos-portal-kernel-7.2.15-21/`.
+
 1. ✅ **Chivato** (hecho 02/12): `ExecStartPre=/home/fransis/bin/espere-red.sh` +
    `After/Wants=network-online.target` en `vigilar-releases`, `revisar-upstream`,
    `mako-check` y `vigia-odin-sync` (y `vigilar-peanuts`/`vigilar-deckard` de sistema).

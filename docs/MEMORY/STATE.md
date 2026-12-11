@@ -189,3 +189,13 @@
 - Limpieza: borradas imágenes/partes locales, rootfs y chroots; conservados
   `build/localrepo`, `cache` y `kernel`.
 
+
+## 11/12/2026 — Odin 3 Portal operativa
+
+- Portal `192.168.4.26`, kernel **7.2.15-21**, paquete instalado; DTB con **ADSP enabled**.
+- Audio: tarjeta `SM8750-AYN-Portal`, sink y micro en PipeWire; pinctrl enlazado.
+- Batería: `Charging` ~66 %, ~3 A. La propiedad USB 14 es **activa en bajo**; `auto` ya carga
+  con el parche `0906`. Workaround en kernels viejos: `echo inhibit-charge > .../charge_behaviour`.
+- `/flash` FAT 253 MiB: hook de boot necesita espacio; limpiar `Image.bak`/`KERNEL.bak`/
+  `modules-*.tar.zst` si falla. Hay ~146 MiB libres.
+- Pendiente: CDSP/NPU (sin `cdsp`), suspensión/DP y confirmar audio por altavoz.
