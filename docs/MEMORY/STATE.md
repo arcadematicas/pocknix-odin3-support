@@ -199,3 +199,9 @@
 - `/flash` FAT 253 MiB: hook de boot necesita espacio; limpiar `Image.bak`/`KERNEL.bak`/
   `modules-*.tar.zst` si falla. Hay ~146 MiB libres.
 - Pendiente: CDSP/NPU (sin `cdsp`), suspensión/DP y confirmar audio por altavoz.
+
+## 11/12/2026 — instalación interna completada
+- `pocknix-install-internal --yes --userdata-gib 16` completado en `/dev/sda`.
+- Android userdata reducido a 16 GiB (reset de fábrica); `sda18` ROCKNIX FAT y
+  `sda19` POCKNIX_ROOT btrfs (~468 GB), clone de 22 GiB.
+- Para arrancar: apagar, quitar la SD y encender; OpenABL arranca la interna antes que SD.
