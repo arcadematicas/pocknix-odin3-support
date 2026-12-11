@@ -122,3 +122,16 @@ La Portal se conectó en fastboot y se instaló **OpenABL 1.2** con
 
 Siguiente: apagar, mantener Volumen −, elegir **AYN Odin 3 Portal** en OpenABL, Linux y la SD
 con una imagen nueva. La SD antigua (2026-09-26) no sirve: no tiene `odin3portal.dtb`.
+
+## 11/12/2026 — SD preparada
+
+Grabada `calvos-sm8750-20261204-sd.img` (CalvOS 1.4, kernel **7.2.15-15**, BSP 69) en la SD
+de 119 GB (`/dev/sde`, label `ROCKNIX` + `POCKNIX_ROOT`).
+
+- Partes unidas y SHA256 del `.zst` verificado: `342e1a9d…f836`.
+- Imagen descomprimida: 26.728.202.240 B; primeros y últimos 16 MiB comparados contra la SD.
+- La SD contiene `cq8725s-ayn-odin3portal.dtb`, `odin3portal.conf`, el YAML de InputPlumber y
+  firmware `ayn/odin3portal` (ADSP/ADSP_DTB/AW883XX/SOCCP).
+- **Falta `cdsp.mbn` en `ayn/odin3portal`**, igual que reporta Armada #989; el NPU/Vela no
+  arrancará hasta añadirlo/portarlo.
+- SD desmontada. Siguiente: Vol − → OpenABL → **AYN Odin 3 Portal** → Linux → SD → Start.
