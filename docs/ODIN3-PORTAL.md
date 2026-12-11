@@ -219,3 +219,27 @@ Pendiente de probar en la Portal (se desconectó antes de instalar el paquete 20
   hay que ver si el firmware acepta la propiedad 14 y empieza a cargar.
 - Si sigue igual, probar otro cargador/cable USB-C PD y revisar el contrato PD/redriver.
 - Paquete: `/run/media/fransis/ROMS16TB/calvos-portal-kernel-7.2.15-20/`.
+
+## 11/12/2026 — batería: propiedad USB activa en bajo
+
+Probando `charge_behaviour` en la Portal:
+
+- `inhibit-charge` → **Charging**, corriente positiva (~3,1 A), USB ~1,8–2,5 A.
+- `auto` → **Discharging**, USB 9 mA.
+
+Es decir, en este firmware la propiedad OEM 14 (`usb_charge_now`) es **activa en bajo**:
+`0` activa la carga y `1` la inhibe. El driver la estaba enviando al revés, así que
+`enable_worker` y `auto` apagaban la carga.
+
+El parche `0906` invierte el mapeo (`auto → 0`, `inhibit-charge → 1`) y deja el
+`enable_worker` en `0`. El paquete **`linux-pocknix-sm8750-7.2.15-21`** está compilado
+y en `/run/media/fransis/ROMS16TB/calvos-portal-kernel-7.2.15-21/`.
+
+Mientras se instala, el workaround en el kernel 20 es:
+
+```sh
+echo inhibit-charge > /sys/class/power_supply/battery/charge_behaviour
+```
+
+Con eso la Portal carga a ~3 A. La Portal se desconectó de la red antes de instalar el
+paquete 21; queda pendiente instalarlo y comprobar que `auto` ya carga tras reiniciar.
