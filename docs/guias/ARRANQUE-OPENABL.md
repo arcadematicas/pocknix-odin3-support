@@ -1,11 +1,16 @@
 # Arranque y menú de OpenABL
 
 **Qué es**: el gestor de arranque de la consola. Desde la versión de noviembre de
-2026 es **OpenABL 1.2**, que además de arrancar Linux añade un **menú** al
+2026 es **OpenABL 1.3**, que además de arrancar Linux añade un **menú** al
 encender: elegir kernel, arrancar desde la tarjeta SD o un USB, entrar en
 Android/recovery y llegar al modo de recuperación (EDL).
 
 Detalle técnico: [`../OPENABL-MIGRACION.md`](../OPENABL-MIGRACION.md).
+
+> **Por qué 1.3 y no 1.2:** OpenABL 1.2 no pasaba `androidboot.verifiedbootstate` al kernel en
+> dispositivos desbloqueados, y Android podía quedarse sin montar `/data` (pantalla negra) tras
+> cambiar el bootloader. 1.3 lo corrige; por eso el kit y el paquete suben a 1.3.
+
 
 ## Lo primero: no tienes que hacer nada
 
@@ -31,7 +36,7 @@ Requisitos:
 Pasos:
 
 1. Abre **CalvOS Tools** y elige la entrada **«Bootloader: install or update to
-   OpenABL 1.2…»** (es una lista plana: no hay submenú *Advanced*).
+   OpenABL 1.3…»** (es una lista plana: no hay submenú *Advanced*).
    También vale, desde una terminal: `sudo pocknix-update-abl`.
    Si solo quieres mirar cómo está: `sudo pocknix-update-abl --status`.
 2. El programa:
@@ -62,9 +67,9 @@ abrir el menú a propósito.
 ```bash
 # 1. El ABL que está en marcha (vacío si todavía es el de fábrica/ROCKNIX)
 sudo pocknix-update-abl --status
-#    esperado tras instalar:  state=uptodate  kit=openabl  running_openabl=1.2  needs_openabl=0
+#    esperado tras instalar:  state=uptodate  kit=openabl  running_openabl=1.3  needs_openabl=0
 
-# 2. La versión que declara el firmware: 65538 = 1.2
+# 2. La versión que declara el firmware: 65539 = 1.3
 cat /sys/firmware/efi/esrt/entries/entry0/fw_version
 
 # 3. Que Linux lo cargó la entrada BLS y no /KERNEL

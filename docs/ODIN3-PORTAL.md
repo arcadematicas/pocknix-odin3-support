@@ -265,3 +265,38 @@ Notas de mantenimiento:
   con `/usr/local/bin/pocknix-kernel-pair`.
 - Pendiente: CDSP/NPU (`cdsp` sigue disabled y sin firmware), suspensión/DP y prueba de
   altavoces con sonido real.
+
+## 12/12/2026 — Android no arrancaba tras la instalación interna
+
+Tras instalar CalvOS en la interna, Android dejó de arrancar: el ABL cargaba el slot `a`,
+mostraba `Unable to get Frame Config` / `Failed to add memory space` y el kernel arrancaba
+sin consola (`console=ttynull`), pero Android se quedaba en negro.
+
+Lo que se comprobó (todo intacto):
+
+- `super` (sda15) con las particiones lógicas A/B: `system`, `vendor`, `product`, `odm`,
+  `system_ext`, `vendor_dlkm`, `system_dlkm` y sus `-cow`.
+- `boot_a` = `boot_b`, `vendor_boot_a`, `dtbo_a`, `vbmeta_a`, `vbmeta_system_a` válidos.
+- AVB desactivado (`vbmeta` con algoritmo NONE; `Boot State: orange`); `misc` vacío.
+- `metadata` 64 MiB f2fs y `userdata` 17.2 GiB f2fs.
+
+Dos fallos reales, en este orden:
+
+1. **`userdata`/`metadata` sin las features de Android.** El instalador dejaba `userdata`
+   sin formatear (solo `dd` de 8 MiB) y `metadata` con las claves FBE del Android anterior.
+   La `fstab` de `vendor_boot` pide `f2fs` con `encrypt`, `extra_attr` y `project_quota`
+   (y `encrypt`, `extra_attr` para `metadata`). Se corrigió el instalador; ver
+   `pocknix-tools 0.1.0-33`.
+2. **OpenABL 1.2 no pasaba `androidboot.verifiedbootstate`** al kernel en dispositivos
+   desbloqueados. Con los datos ya correctos, Android seguía sin arrancar; v1.3 lo añade.
+   Flasheado **OpenABL 1.3** en `abl_a` (SM8750, ELF `e09011ca…`) y Android arrancó.
+
+Estado y pendientes:
+
+- `abl_a` = OpenABL 1.3. `abl_b` = ABL original de Qualcomm (fallback).
+- Pendiente instalar en la consola `pocknix-tools-0.1.0-33` y
+  `pocknix-bootloader-sm8750-1.2-3`, y ejecutar
+  `POCKNIX_ABL_KIT=/usr/share/pocknix/bootloader/openabl pocknix-update-abl -y`
+  para dejar `abl_b` también en 1.3. Después, `--status` debe dar `state=uptodate`.
+- Backups: `~/openabl-backup/` en el portátil (`abl_a-v1.2.img`, `abl_b-stock.img`,
+  `misc-before.img`). En la consola, `pocknix-update-abl` deja los `.img` en `/flash`.

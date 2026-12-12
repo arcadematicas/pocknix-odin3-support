@@ -214,3 +214,24 @@
   (sink que controlan los botones de volumen), no al ALSA directo.
 - WProton: ARM 2.15 es la última compatible; repo ARM 1.60 y x86 2.35 no aplican.
 - Shuuri Pocknix: build de prueba en `pocknix-upstream-test` iniciado; SD USB `/dev/sde` reservada.
+
+## 12/12/2026 — Android recuperado en la Portal (OpenABL 1.3 + f2fs)
+
+- Síntoma: Android no arrancaba tras la instalación interna. El ABL cargaba el slot `a` y el
+  kernel arrancaba sin consola visible (`console=ttynull`), pero Android se quedaba en negro.
+- Diagnóstico: `super` (sda15) intacto con `system/vendor/product/odm` A/B; `boot_a`,
+  `vendor_boot_a`, `dtbo_a`, `vbmeta_a` válidos; AVB desactivado (`orange`); `misc` vacío.
+  Causa real: **OpenABL 1.2 no pasaba `androidboot.verifiedbootstate`** en dispositivos
+  desbloqueados, y Android no llegaba a montar `/data`.
+- Arreglo: **OpenABL v1.3** flasheado en `abl_a` y verificado (`e09011ca…`). `abl_b` se dejó
+  con el ABL original de Qualcomm como red de seguridad. Android arranca.
+- Instalador interno corregido en `pocknix-tools 0.1.0-33`:
+  - `userdata`: `mkfs.f2fs -O encrypt,extra_attr,project_quota` (antes solo se borraban 8 MiB).
+  - `metadata`: `mkfs.f2fs -O encrypt,extra_attr` (claves FBE viejas impedían montar `/data`).
+  - dependencia `f2fs-tools`; `pocknix-uninstall-internal` aplica lo mismo al restaurar.
+- `pocknix-bootloader-sm8750 1.2-3`: kit `openabl/` **1.3** con el ELF SM8750 verificado.
+- Estado en la consola: `abl_a` = OpenABL 1.3; `abl_b` = stock. Kits instalados aún 1.2:
+  pendiente `pacman -U` de `pocknix-tools-0.1.0-33` + `pocknix-bootloader-sm8750-1.2-3` y
+  `POCKNIX_ABL_KIT=…/openabl pocknix-update-abl -y` para dejar también `abl_b` en 1.3.
+- Backups del bootloader en el portátil: `~/openabl-backup/` (`abl_a-v1.2.img`,
+  `abl_b-stock.img`, `misc-before.img`).
