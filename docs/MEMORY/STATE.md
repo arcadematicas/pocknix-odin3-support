@@ -230,9 +230,14 @@
   - `metadata`: `mkfs.f2fs -O encrypt,extra_attr` (claves FBE viejas impedían montar `/data`).
   - dependencia `f2fs-tools`; `pocknix-uninstall-internal` aplica lo mismo al restaurar.
 - `pocknix-bootloader-sm8750 1.2-3`: kit `openabl/` **1.3** con el ELF SM8750 verificado.
-- Estado en la consola: `abl_a` = OpenABL 1.3; `abl_b` = stock. Kits instalados aún 1.2:
-  pendiente `pacman -U` de `pocknix-tools-0.1.0-33` + `pocknix-bootloader-sm8750-1.2-3` y
-  `POCKNIX_ABL_KIT=…/openabl pocknix-update-abl -y` para dejar también `abl_b` en 1.3.
+  El centro de soporte ya está sincronizado con el árbol (`_openablver=1.3`, tarball
+  `be63fc27…`); los instaladores de PC `tools/openabl-flash` también descargan 1.3.
+- Estado en la consola: `abl_a` = OpenABL 1.3; `abl_b` = stock. Ese `mixed` es **intencional**:
+  conserva el ABL de serie como vuelta atrás. Kits instalados aún 1.2; pendiente `pacman -U` de
+  `pocknix-tools-0.1.0-33` + `pocknix-bootloader-sm8750-1.2-3`. **No ejecutar**
+  `pocknix-update-abl` mientras se conserve `abl_b`: escribe los dos slots. `openabl-update`
+  (nuevo en 1.3, no empaquetado) también escribe ambos. Procedimiento actualizado en
+  `docs/OPENABL-FASTBOOT-SIN-ROOT.md`.
 - Backups del bootloader en el portátil: `~/openabl-backup/` (`abl_a-v1.2.img`,
   `abl_b-stock.img`, `misc-before.img`).
 

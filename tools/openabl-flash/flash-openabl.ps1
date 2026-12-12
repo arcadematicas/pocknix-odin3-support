@@ -1,16 +1,16 @@
-# flash-openabl.ps1 - OpenABL 1.2 para AYN Odin 3 / Odin 3 Portal (SM8750)
+# flash-openabl.ps1 - OpenABL 1.3 para AYN Odin 3 / Odin 3 Portal (SM8750)
 #compatible con Windows PowerShell 5.1. Solo ASCII: no escribir acentos aqui.
-#Escribe solo el slot inactivo y lo activa. Nunca toca el ABL de serie.
+#Escribe solo el slot inactivo y lo activa. Nunca toca el slot activo.
 
 $ErrorActionPreference = 'Stop'
 
-$VERSION = '1.2'
+$VERSION = '1.3'
 $ELF_NAME = 'abl_signed-SM8750.elf'
 $ELF_SIZE = 532480
-$ELF_SHA256 = '0dba7b90d1a36e13977c00fec87f4f5ccc8f49b98864ad495a1ed04d35e33c3a'
-$TARBALL_URL = 'https://github.com/OpenHandheldCollective/OpenABL/releases/download/v1.2/openabl-v1.2.tar.gz'
-$TARBALL_NAME = 'openabl-v1.2.tar.gz'
-$ELF_IN_TAR = 'openabl-v1.2/SM8750/abl_signed-SM8750.elf'
+$ELF_SHA256 = 'e09011ca498bbfb36fa88dca8421d18eb1b6a9f50c2af535c9c08749b373b4c4'
+$TARBALL_URL = 'https://github.com/OpenHandheldCollective/OpenABL/releases/download/v1.3/openabl-v1.3.tar.gz'
+$TARBALL_NAME = 'openabl-v1.3.tar.gz'
+$ELF_IN_TAR = 'openabl-v1.3/SM8750/abl_signed-SM8750.elf'
 $UdevRule = 'SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", MODE="0666"'
 
 $script:LogPath = $null
@@ -90,9 +90,11 @@ function Finish-Script {
 function Show-HelpText {
   Write-Log 'Uso: flash-openabl.ps1 [opciones]'
   Write-Log ''
-  Write-Log 'Instala OpenABL 1.2 en una AYN Odin 3 / Odin 3 Portal (SM8750) desde un PC,'
-  Write-Log 'sin root y sin saber fastboot. Escribe SOLO el slot inactivo y lo activa:'
-  Write-Log 'el ABL de serie del otro slot queda intacto.'
+  Write-Log 'Instala OpenABL 1.3 en una AYN Odin 3 / Odin 3 Portal (SM8750) desde un PC,'
+  Write-Log 'sin root y sin saber fastboot. Escribe SOLO el slot inactivo y lo activa.'
+  Write-Log 'El slot activo no se toca; en una consola de fabrica eso conserva el ABL de'
+  Write-Log 'serie, pero si el activo ya es OpenABL el inactivo puede ser el de serie y se'
+  Write-Log 'reemplazara. No lo uses para actualizar si quieres conservar ese fallback.'
   Write-Log ''
   Write-Log 'Opciones:'
   Write-Log '  --help / -Help        Muestra esta ayuda.'
@@ -434,7 +436,9 @@ Write-Log ''
 Write-Log 'PLAN (nada se ha escrito todavia):'
 Write-Log ('  Slot activo ahora:            ' + $currentSlot)
 Write-Log ('  Slot donde se escribira:      ' + $targetSlot + ' (el inactivo)')
-Write-Log ('  ABL de serie:                 queda intacto en el slot ' + $currentSlot)
+Write-Log ('  Slot activo (no se toca):     ' + $currentSlot)
+Write-Log '  Aviso: si el slot activo ya es OpenABL, el inactivo puede ser el ABL de serie.'
+Write-Log '         Este script lo reemplazara. Para conservar el fallback, no lo uses para actualizar.'
 Write-Log ('  Version a instalar:           OpenABL ' + $VERSION + ' (SM8750)')
 Write-Log ('  Fichero:                      ' + $ELF_NAME + ', ' + $ELF_SIZE + ' bytes')
 Write-Log ('  sha256:                       ' + $ELF_SHA256)
@@ -500,7 +504,7 @@ Write-Log ('  Version instalada:  OpenABL ' + $VERSION)
 Write-Log ('  sha256 (corto):     ' + $ELF_SHA256.Substring(0, 12))
 Write-Log ('  Slot escrito:       ' + $targetSlot)
 Write-Log ('  Slot activo:        ' + $targetSlot)
-Write-Log ('  Slot de serie:      ' + $currentSlot + ' (intacto)')
+Write-Log ('  Slot no tocado:     ' + $currentSlot)
 Write-Log ''
 Write-Log 'Pasos siguientes en la consola:'
 Write-Log '  1. Desconecta el cable USB.'

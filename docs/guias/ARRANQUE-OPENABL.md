@@ -11,6 +11,11 @@ Detalle técnico: [`../OPENABL-MIGRACION.md`](../OPENABL-MIGRACION.md).
 > dispositivos desbloqueados, y Android podía quedarse sin montar `/data` (pantalla negra) tras
 > cambiar el bootloader. 1.3 lo corrige; por eso el kit y el paquete suben a 1.3.
 
+> **Ojo con nuestra Portal:** está con `abl_a` = OpenABL 1.3 y `abl_b` = ABL de serie; ese
+> `mixed` es intencional. `pocknix-update-abl` escribe **los dos** slots, así que no lo ejecutes
+> mientras quieras conservar el fallback. Procedimiento y política actual en
+> [`../OPENABL-FASTBOOT-SIN-ROOT.md`](../OPENABL-FASTBOOT-SIN-ROOT.md).
+
 
 ## Lo primero: no tienes que hacer nada
 
@@ -67,7 +72,8 @@ abrir el menú a propósito.
 ```bash
 # 1. El ABL que está en marcha (vacío si todavía es el de fábrica/ROCKNIX)
 sudo pocknix-update-abl --status
-#    esperado tras instalar:  state=uptodate  kit=openabl  running_openabl=1.3  needs_openabl=0
+#    tras escribir los dos slots: state=uptodate  kit=openabl  running_openabl=1.3  needs_openabl=0
+#    en nuestra Portal (abl_b stock): state=mixed  running_openabl=1.3  (intencional)
 
 # 2. La versión que declara el firmware: 65539 = 1.3
 cat /sys/firmware/efi/esrt/entries/entry0/fw_version
@@ -142,11 +148,11 @@ sin tocar contenido).
 
 1. `sudo pocknix-update-abl --status` en una terminal — el "antes".
 2. CalvOS Tools → la entrada del bootloader → el diálogo de aviso.
-3. La terminal pidiendo `FLASH` y el `writing abl_a (…) … verified 0dba7b9`.
+3. La terminal pidiendo `FLASH` y el `writing abl_a (…) … verified e09011ca`.
 4. Apagar y encender con **Volume −**: el menú, *Device model*, *Boot mode:
    Linux*, *Boot source: Internal*, *Start*.
-5. Ya en Linux: `--status` (`state=uptodate`) y
-   `cat /sys/firmware/efi/esrt/entries/entry0/fw_version` → `65538`.
+5. Ya en Linux: `--status` (`state=uptodate` si se escribieron los dos slots; `mixed` si se conservó el stock) y
+   `cat /sys/firmware/efi/esrt/entries/entry0/fw_version` → `65539`.
 
 Para el plano: batería por encima del 50 % y el cable enchufado a la vista. No
 hay que cortar ni montar nada entre el paso 3 y el 4: son seguidos y el corte de

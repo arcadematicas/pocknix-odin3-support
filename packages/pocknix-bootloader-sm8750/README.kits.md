@@ -7,7 +7,9 @@ scripts from Android) writes `abl_a`/`abl_b`.
 | Kit | Version | Boots | Role |
 |---|---|---|---|
 | `rocknix_abl/` | ROCKNIX ABL 1.1.8 | `/KERNEL` (Android boot image) | what the Odin 3 runs today; the fallback / way back |
-| `openabl/` | OpenABL 1.2 | BLS: `/loader/entries/*.conf` + `/Image` + `/dtbs/*.dtb` | migration target |
+| `openabl/` | OpenABL 1.3 | BLS: `/loader/entries/*.conf` + `/Image` + `/dtbs/*.dtb` | migration target |
+
+> v1.3 pasa `androidboot.verifiedbootstate` en dispositivos desbloqueados; sin eso Android puede no montar `/data`.
 
 * Both kits ship the same `abl_signed-SM8750.elf` layout, `version`, `README`,
   `flash_abl.sh`, `backup_abl.sh` and `restore_backup_abl.sh` and live side by side.

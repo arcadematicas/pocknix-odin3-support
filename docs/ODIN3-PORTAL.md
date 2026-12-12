@@ -293,10 +293,11 @@ Dos fallos reales, en este orden:
 
 Estado y pendientes:
 
-- `abl_a` = OpenABL 1.3. `abl_b` = ABL original de Qualcomm (fallback).
-- Pendiente instalar en la consola `pocknix-tools-0.1.0-33` y
-  `pocknix-bootloader-sm8750-1.2-3`, y ejecutar
-  `POCKNIX_ABL_KIT=/usr/share/pocknix/bootloader/openabl pocknix-update-abl -y`
-  para dejar `abl_b` también en 1.3. Después, `--status` debe dar `state=uptodate`.
+- `abl_a` = OpenABL 1.3. `abl_b` = ABL original de Qualcomm (fallback). Ese `mixed` es
+  **intencional**: conserva una vuelta atrás real.
+- Pendiente instalar en la consola el kit `pocknix-bootloader-sm8750 1.2-3` (openabl 1.3) y
+  `pocknix-tools 0.1.0-33`. **No ejecutar** `pocknix-update-abl` mientras se quiera conservar
+  `abl_b`: escribe los dos slots. Procedimiento y política actual en
+  [`OPENABL-FASTBOOT-SIN-ROOT.md`](OPENABL-FASTBOOT-SIN-ROOT.md).
 - Backups: `~/openabl-backup/` en el portátil (`abl_a-v1.2.img`, `abl_b-stock.img`,
   `misc-before.img`). En la consola, `pocknix-update-abl` deja los `.img` en `/flash`.

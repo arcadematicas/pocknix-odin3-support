@@ -19,8 +19,10 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 > (`adsp`, `adsp_dtb`, `acf`) y splash nuevo ya en `pocknix-os`. Falta `persist`, CDSP/NPU y
 > probar el splash en la consola.
 > **12/12/2026 — Android recuperado**: OpenABL **1.3** ya en `abl_a` (Android arranca). Falta
-> instalar `pocknix-tools 0.1.0-33` + `pocknix-bootloader-sm8750 1.2-3`, y flashear `abl_b` con
-> el kit `openabl` (`POCKNIX_ABL_KIT=…/openabl pocknix-update-abl -y`). Backups ABL en el portátil.
+> instalar `pocknix-tools 0.1.0-33` + `pocknix-bootloader-sm8750 1.2-3`; **no** flashear `abl_b`
+> ni ejecutar `pocknix-update-abl`: `mixed` intencional para conservar el fallback stock.
+> Procedimiento ABL actualizado a 1.3 + `openabl-update` en `docs/OPENABL-FASTBOOT-SIN-ROOT.md`.
+> Backups ABL en el portátil.
 > **11/12/2026 — Portal operativa**: audio, pinctrl y batería funcionan con el kernel
 > `7.2.15-21`; carga confirmada a ~3 A. Queda CDSP/NPU, suspensión/DP y prueba de altavoz.
 > Paquete: `/run/media/fransis/ROMS16TB/calvos-portal-kernel-7.2.15-21/`.

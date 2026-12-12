@@ -1,5 +1,9 @@
-- This is the OpenABL 1.2 kit. It boots Boot Loader Spec entries (/loader/entries/*.conf,
+- This is the OpenABL 1.3 kit. It boots Boot Loader Spec entries (/loader/entries/*.conf,
   /Image, /dtbs/*.dtb) that pocknix already writes to the boot FAT, NOT the Android /KERNEL.
+- v1.3 fixes Android boot on unlocked devices: it now passes
+  androidboot.verifiedbootstate on the kernel command line. Without it Android
+  can hang/fail to mount /data after the bootloader is replaced.
+
 - Only flash it once those files are present and Pocknix boots with the ROCKNIX ABL.
 - Copy the openabl folder from the SD card to the root of Android Internal Storage
 - Execute as root the backup_abl.sh script from the Internal Storage to backup your current ABL

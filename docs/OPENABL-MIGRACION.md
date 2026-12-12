@@ -238,9 +238,10 @@ Procedimiento completo, con las trampas (USB `-110`, `getvar all` colgado, desbl
 primer arranque sin modelo), en [`OPENABL-FASTBOOT-SIN-ROOT.md`](OPENABL-FASTBOOT-SIN-ROOT.md).
 
 Fue la vía usada el **22/11/2026** en la Odin reparada: viene de ahí que arranque del slot `b`
-con el ABL de serie todavía en `a`. La Portal (que llega con Android de serie) irá igual.
+con el ABL de serie todavía en `a`. La Portal se estrenó igual y quedó con OpenABL en `a` y el
+ABL de serie en `b`.
 
-## 10. OpenABL 1.3 (12/12/2026) — arreglo del arranque de Android
+## 11. OpenABL 1.3 (12/12/2026) — arreglo del arranque de Android
 
 La migración a OpenABL 1.2 dejó Android sin arrancar en la Portal: el kernel arrancaba pero no
 montaba `/data` (pantalla negra; `console=ttynull` oculta el fallo). La causa no eran las
@@ -252,9 +253,16 @@ OpenABL **v1.3** (2026-12-08) lo corrige:
 - `pocknix-bootloader-sm8750` sube a **1.2-3** (pkgver = ROCKNIX ABL; el kit `openabl/` es 1.3).
 - `openabl-v1.3.tar.gz` sha512 `be63fc27502434c9f90d914c65a24b1c413b4d1f873c7cd6a3fd948f80763b80b4b7260df649ff363efde97077d99da5e69aece33b80912e74f647989463ccd4`
 - `abl_signed-SM8750.elf` sha256 `e09011ca498bbfb36fa88dca8421d18eb1b6a9f50c2af535c9c08749b373b4c4`
-- Flasheo en caliente: `POCKNIX_ABL_KIT=/usr/share/pocknix/bootloader/openabl sudo pocknix-update-abl -y`
+- Novedad de 1.3: **`openabl-update`** instala una imagen nueva sin fastboot (la copia a
+  `\openabl\update\` en la ESP y, al arrancar, valida y escribe ambos slots). No viene en el
+  paquete `pocknix-bootloader-sm8750`; es una herramienta del árbol fuente de OpenABL.
+- Flasheo en caliente integrado: `POCKNIX_ABL_KIT=/usr/share/pocknix/bootloader/openabl sudo pocknix-update-abl -y`
   (escribe los dos slots y verifica; deja backup en `/flash`). `--status` debe quedar `uptodate`.
 - ESRT tras reiniciar: `65539` = 1.3 (`1 << 16 | 3`).
 
 En la Portal, `abl_a` se flasheó primero con 1.3 para probar dejando `abl_b` de fábrica; Android
-arrancó. Pendiente dejar `abl_b` también en 1.3. Backups en `~/openabl-backup/` del portátil.
+arrancó. **Ese `mixed` es intencional**: se decidió no ejecutar `pocknix-update-abl` para
+conservar el ABL de serie como vuelta atrás. Tanto `pocknix-update-abl` como `openabl-update`
+escriben los dos slots; úsalos solo si se acepta retirar ese fallback. Procedimiento y política
+actual en [`OPENABL-FASTBOOT-SIN-ROOT.md`](OPENABL-FASTBOOT-SIN-ROOT.md). Backups en
+`~/openabl-backup/` del portátil.

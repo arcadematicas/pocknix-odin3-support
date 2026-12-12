@@ -12,7 +12,7 @@
 #   rocknix_abl/  ROCKNIX ABL 1.1.8 — the bootloader the Odin 3 runs TODAY. Boots /KERNEL.
 #                 Kept as the fallback and the way back: a device whose slots carry this elf
 #                 keeps booting exactly as before, whatever BLS files are also on the FAT.
-#   openabl/      OpenABL 1.2 (OpenHandheldCollective/OpenABL) — the migration target. Boots
+#   openabl/      OpenABL 1.3 (OpenHandheldCollective/OpenABL) — the migration target. Boots
 #                 Boot Loader Spec entries: /loader/entries/*.conf, /Image and /dtbs/*.dtb,
 #                 written by pocknix-bls-deploy (pocknix-bsp-common). Ignores /KERNEL.
 #
@@ -24,9 +24,9 @@
 # packages/tools/rocknix-abl/package.mk when reviewing `make sync`, and OpenABL's release page.
 pkgname=pocknix-bootloader-sm8750
 _ablver=1.2
-_openablver=1.2
+_openablver=1.3
 pkgver=${_ablver}
-pkgrel=2
+pkgrel=3
 pkgdesc="SM8750 boot payload: ROCKNIX ABL install kit (rocknix_abl) + OpenABL ${_openablver} install kit (openabl)"
 arch=('aarch64')
 # !strip: a stripped bootloader is an unbootable one.
@@ -42,7 +42,7 @@ source=("https://github.com/ROCKNIX/abl/releases/download/v${_ablver}/rocknix-ab
         'restore_backup_abl.sh'
         '95-pocknix-abl-kit.hook')
 sha512sums=('b2d897b4f681f22d416201e332a5c27efc00b0139c3b0806126f8913182285e803b8a3726a7c9a1609956049d4b6d054b3529bd0f508d1a86ab9ab3bf79dca01'
-            '41f8b0460bc5c2cbbec312911377e52c41eda7c4dcd365bc76486d81cf4da0e9072df00edaf3afacb87565d856487d0aac3c8b5506d46b9ea6c901c319635492'
+            'be63fc27502434c9f90d914c65a24b1c413b4d1f873c7cd6a3fd948f80763b80b4b7260df649ff363efde97077d99da5e69aece33b80912e74f647989463ccd4'
             'SKIP'
             'SKIP'
             'SKIP'
@@ -81,7 +81,7 @@ package() {
   install -Dm755 restore_backup_abl.sh  "${kit}/restore_backup_abl.sh"
   install -Dm644 version                "${kit}/version"
 
-  # --- OpenABL 1.2 kit (migration target, boots loader/entries) --------------
+  # --- OpenABL 1.3 kit (migration target, boots loader/entries) --------------
   local okit="${bl}/openabl"
   install -Dm644 "openabl-v${_openablver}/SM8750/abl_signed-SM8750.elf" "${okit}/abl_signed-SM8750.elf"
   install -Dm644 README.openabl            "${okit}/README"

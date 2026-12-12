@@ -14,6 +14,27 @@ solo entre comillas invertidas cuando hacen falta para buscar el detalle.
 
 ---
 
+## 📅 12 de diciembre 2026 — Procedimiento OpenABL 1.3 y política de slots
+
+### 🚀 Instaladores y documentación
+- `tools/openabl-flash` (Linux/macOS y Windows) descarga y verifica **OpenABL 1.3**
+  (`abl_signed-SM8750.elf`, sha256 `e09011ca…b4c4`), manteniendo la lógica de escribir solo
+  el slot inactivo y no tocar el activo.
+- `docs/OPENABL-FASTBOOT-SIN-ROOT.md` actualizado a 1.3: hash nuevo, `--status` con
+  `running_openabl=1.3`, y sección de `openabl-update` (novedad de 1.3: prepara la imagen en
+  la ESP y escribe ambos slots al arrancar).
+- El paquete `pocknix-bootloader-sm8750` del centro se sincroniza con el árbol:
+  `_openablver=1.3`, `pkgrel=3` y el tarball `openabl-v1.3.tar.gz`.
+
+### ⚠️ Decisión de slots
+- La Portal queda con `abl_a` = OpenABL 1.3 y `abl_b` = ABL de serie. Ese `mixed` es
+  **intencional**: conserva una vuelta atrás real.
+- Mientras se mantenga ese fallback, **no** ejecutar `pocknix-update-abl` ni
+  `openabl-update`: ambos escriben los dos slots. Si el slot activo cambia solo y arranca
+  Android, se vuelve a activar el slot con OpenABL; no hace falta reflashear.
+
+---
+
 ## 📅 4 de diciembre 2026 — CalvOS 1.4: imágenes Odin/RP5, branding y cierre
 
 ### 🚀 Imágenes publicadas

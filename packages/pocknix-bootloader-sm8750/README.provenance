@@ -53,15 +53,15 @@ Android way survives and restore_backup_abl.sh keeps working.
 # openabl kit (SM8750)
 
 abl_signed-SM8750.elf is NOT committed here — the PKGBUILD fetches it from the
-OpenABL v1.2 release, pinned by tag + sha512:
+OpenABL v1.3 release, pinned by tag + sha512:
 
-  release:  https://github.com/OpenHandheldCollective/OpenABL/releases/tag/v1.2
-  asset:    openabl-v1.2.tar.gz (one folder per chipset)
-  tarball sha512: 41f8b0460bc5c2cbbec312911377e52c41eda7c4dcd365bc76486d81cf4da0e9
-                  072df00edaf3afacb87565d856487d0aac3c8b5506d46b9ea6c901c319635492
-  tarball layout used: openabl-v1.2/SM8750/abl_signed-SM8750.elf (+ .sha256 sidecar)
+  release:  https://github.com/OpenHandheldCollective/OpenABL/releases/tag/v1.3
+  asset:    openabl-v1.3.tar.gz (one folder per chipset)
+  tarball sha512: be63fc27502434c9f90d914c65a24b1c413b4d1f873c7cd6a3fd948f80763b80
+                  b4b7260df649ff363efde97077d99da5e69aece33b80912e74f647989463ccd4
+  tarball layout used: openabl-v1.3/SM8750/abl_signed-SM8750.elf (+ .sha256 sidecar)
   SM8750/abl_signed-SM8750.elf sha256 (release's own sidecar, re-checked in prepare()):
-                  0dba7b90d1a36e13977c00fec87f4f5ccc8f49b98864ad495a1ed04d35e33c3a
+                  e09011ca498bbfb36fa88dca8421d18eb1b6a9f50c2af535c9c08749b373b4c4
 
 OpenABL boots Boot Loader Spec entries (loader/entries/*.conf, /Image, /dtbs)
 written by pocknix-bls-deploy, NOT the Android /KERNEL the ROCKNIX ABL reads.
@@ -95,3 +95,15 @@ images: `abl_a.img` / `abl_b.img` (sha256 `8d7fd55d349620824a260b5b611a95aab81c1
 device in `/home/deck/abl-rollback-20261110/`, on `/flash/openabl/` after the
 first `pocknix-update-abl` run, and off-device in the laptop's
 `~/odin-backups/`. A revert is a `dd` of those images, not a package install.
+
+## 2026-12-12 — OpenABL 1.2 -> 1.3 (Android boot fix)
+
+Bumped to OpenABL **v1.3** (2026-12-08). The reason is not cosmetic: v1.3 adds
+`androidboot.verifiedbootstate` to the Android kernel command line on unlocked
+devices. Without it, stock Android can hang/fail while mounting `/data` after the
+bootloader is replaced. This was the actual cause of the Portal's Android not
+booting with 1.2 (the data partitions were already correct).
+
+- tarball sha512 `be63fc27502434c9f90d914c65a24b1c413b4d1f873c7cd6a3fd948f80763b80b4b7260df649ff363efde97077d99da5e69aece33b80912e74f647989463ccd4`
+- `abl_signed-SM8750.elf` sha256 `e09011ca498bbfb36fa88dca8421d18eb1b6a9f50c2af535c9c08749b373b4c4`
+- `pocknix-bootloader-sm8750` bumped to `1.2-3` (pkgver is the ROCKNIX ABL; the OpenABL kit version lives in `openabl/version`).

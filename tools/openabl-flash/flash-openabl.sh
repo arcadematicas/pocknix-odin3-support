@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Instala OpenABL 1.2 en una AYN Odin 3 / Odin 3 Portal (SM8750) desde fastboot,
-# sin root y sin tocar el slot que tiene el ABL de serie.
+# Instala OpenABL 1.3 en una AYN Odin 3 / Odin 3 Portal (SM8750) desde fastboot,
+# sin root y sin tocar el slot activo.
 set -u
 
-VERSION="1.2"
+VERSION="1.3"
 ELF_NAME="abl_signed-SM8750.elf"
 ELF_SIZE="532480"
-ELF_SHA256="0dba7b90d1a36e13977c00fec87f4f5ccc8f49b98864ad495a1ed04d35e33c3a"
-TARBALL_URL="https://github.com/OpenHandheldCollective/OpenABL/releases/download/v1.2/openabl-v1.2.tar.gz"
-TARBALL_NAME="openabl-v1.2.tar.gz"
-ELF_IN_TAR="openabl-v1.2/SM8750/abl_signed-SM8750.elf"
+ELF_SHA256="e09011ca498bbfb36fa88dca8421d18eb1b6a9f50c2af535c9c08749b373b4c4"
+TARBALL_URL="https://github.com/OpenHandheldCollective/OpenABL/releases/download/v1.3/openabl-v1.3.tar.gz"
+TARBALL_NAME="openabl-v1.3.tar.gz"
+ELF_IN_TAR="openabl-v1.3/SM8750/abl_signed-SM8750.elf"
 
 DRY_RUN=0
 YES=0
@@ -66,9 +66,11 @@ usage() {
   while IFS= read -r line; do log "$line"; done <<'EOF'
 Uso: flash-openabl.sh [opciones]
 
-Instala OpenABL 1.2 en una AYN Odin 3 / Odin 3 Portal (SM8750) desde un PC,
-sin root y sin saber fastboot. Escribe SOLO el slot inactivo y lo activa:
-el ABL de serie del otro slot queda intacto.
+Instala OpenABL 1.3 en una AYN Odin 3 / Odin 3 Portal (SM8750) desde un PC,
+sin root y sin saber fastboot. Escribe SOLO el slot inactivo y lo activa.
+El slot activo no se toca; en una consola de fábrica eso conserva el ABL de
+serie, pero si el activo ya es OpenABL el inactivo puede ser el de serie y se
+reemplazará. No lo uses para actualizar si quieres conservar ese fallback.
 
 Opciones:
   --help              Muestra esta ayuda.
@@ -403,7 +405,9 @@ log ""
 log "PLAN (nada se ha escrito todavía):"
 log "  Slot activo ahora:            $CURRENT_SLOT"
 log "  Slot donde se escribirá:      $TARGET_SLOT (el inactivo)"
-log "  ABL de serie:                 queda intacto en el slot $CURRENT_SLOT"
+log "  Slot activo (no se toca):     $CURRENT_SLOT"
+log "  Aviso: si el slot activo ya es OpenABL, el inactivo puede ser el ABL de serie."
+log "         Este script lo reemplazará. Para conservar el fallback, no lo uses para actualizar."
 log "  Versión a instalar:           OpenABL $VERSION (SM8750)"
 log "  Fichero:                      $ELF_NAME, $ELF_SIZE bytes"
 log "  sha256:                       $ELF_SHA256"
@@ -476,7 +480,7 @@ log "  Versión instalada:  OpenABL $VERSION"
 log "  sha256 (corto):     ${ELF_SHA256:0:12}"
 log "  Slot escrito:       $TARGET_SLOT"
 log "  Slot activo:        $TARGET_SLOT"
-log "  Slot de serie:      $CURRENT_SLOT (intacto)"
+log "  Slot no tocado:     $CURRENT_SLOT"
 log ""
 log "Pasos siguientes en la consola:"
 log "  1. Desconecta el cable USB."
