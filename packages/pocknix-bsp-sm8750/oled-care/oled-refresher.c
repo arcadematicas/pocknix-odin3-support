@@ -28,6 +28,8 @@
  */
 
 #include <SDL.h>
+#include <SDL_syswm.h>
+#include <X11/Xlib.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,6 +52,42 @@ static inline Uint32 rng_next(void)
     return rng_state = x;
 }
 
+/* Gamescope pinta una ventana X11 como overlay externo (por encima del juego,
+ * debajo del overlay de Steam) si lleva esta propiedad. Sin ella, en modo juego
+ * la ventana existe a 1920x1080 pero no se compone. */
+static void mark_gamescope_overlay(SDL_Window *win)
+{
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (!SDL_GetWindowWMInfo(win, &info)) {
+        fprintf(stderr, "oled-refresher: GetWindowWMInfo failed: %s\n", SDL_GetError());
+        return;
+    }
+    if (info.subsystem != SDL_SYSWM_X11)
+        return;
+    fprintf(stderr, "oled-refresher: wm subsystem=%d window=0x%lx\n",
+            (int)info.subsystem, (unsigned long)info.info.x11.window);
+
+    Display *dpy = info.info.x11.display;
+    Window xwin = info.info.x11.window;
+    long one = 1;
+    const char *props[] = { "GAMESCOPE_EXTERNAL_OVERLAY", "GAMESCOPE_NO_FOCUS" };
+    for (size_t i = 0; i < sizeof(props) / sizeof(props[0]); i++) {
+        Atom atom = XInternAtom(dpy, props[i], False);
+        if (atom != None)
+            XChangeProperty(dpy, xwin, atom, XA_CARDINAL, 32, PropModeReplace,
+                            (unsigned char *)&one, 1);
+    }
+    /* Un cambio de opacidad hace que steamcompmgr recalcule la capa external
+     * overlay (solo la busca en el manejador de _NET_WM_WINDOW_OPACITY). */
+    Atom opacity = XInternAtom(dpy, "_NET_WM_WINDOW_OPACITY", False);
+    unsigned long opaque = 0xffffffffUL;
+    if (opacity != None)
+        XChangeProperty(dpy, xwin, opacity, XA_CARDINAL, 32, PropModeReplace,
+                        (unsigned char *)&opaque, 1);
+    XFlush(dpy);
+}
+
 int main(int argc, char *argv[])
 {
     int duration = (argc > 1) ? atoi(argv[1]) : DEFAULT_DURATION;
@@ -63,16 +101,22 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    /* FULLSCREEN_DESKTOP respeta la resolución del escritorio (en la Odin llega rotada por
-     * gamescope), así que no hay que adivinar si son 1080x1920 o 1920x1080. */
+    /* Ventana borderless 1920x1080, creada OCULTA y marcada como overlay de
+     * gamescope antes de mapearla. En Plasma cubre la pantalla; en modo juego
+     * gamescope la pinta en su capa de overlay externo (GAMESCOPE_EXTERNAL_OVERLAY).
+     * FULLSCREEN_DESKTOP no sirve en gamescope: no hay window manager y el
+     * renderer se queda en 1x1. */
     SDL_Window *win = SDL_CreateWindow("oled-refresher",
                                        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                       0, 0, SDL_WINDOW_FULLSCREEN_DESKTOP);
+                                       1920, 1080,
+                                       SDL_WINDOW_BORDERLESS | SDL_WINDOW_ALWAYS_ON_TOP |
+                                       SDL_WINDOW_HIDDEN);
     if (!win) {
         fprintf(stderr, "oled-refresher: CreateWindow: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
+    mark_gamescope_overlay(win);
 
     SDL_Renderer *ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED);
     if (!ren) ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
@@ -82,11 +126,16 @@ int main(int argc, char *argv[])
         SDL_Quit();
         return 1;
     }
+    SDL_ShowWindow(win);
+    mark_gamescope_overlay(win);
 
-    /* El "lienzo" es la pantalla dividida por CELL_PX: se rellena de ruido y se escala. */
     int out_w = 0, out_h = 0;
     SDL_GetRendererOutputSize(ren, &out_w, &out_h);
+
+    /* El "lienzo" es la pantalla dividida por CELL_PX: se rellena de ruido y se escala. */
     if (out_w <= 0 || out_h <= 0) { out_w = 1080; out_h = 1920; }
+    fprintf(stderr, "oled-refresher: driver=%s output=%dx%d\n",
+            SDL_GetCurrentVideoDriver(), out_w, out_h);
 
     int noise_w = out_w / cell_px; if (noise_w < 1) noise_w = 1;
     int noise_h = out_h / cell_px; if (noise_h < 1) noise_h = 1;

@@ -1,5 +1,5 @@
 [Unit]
-Description=OLED pixel refresher (AYN Odin 3, game mode only)
+Description=OLED pixel refresher (AYN Odin 3, desktop and game mode; idle only)
 After=graphical-session.target
 
 [Service]

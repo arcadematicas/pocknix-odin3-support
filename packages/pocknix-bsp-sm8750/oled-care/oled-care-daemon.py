@@ -8,32 +8,20 @@ import sys
 import json
 
 # Configuration
-IDLE_SECONDS = 600
-REFRESHER_BIN = "/usr/local/bin/oled-refresher"
-CELL_PX = 3
-DURATION = 9 # 3 passes * 3 seconds
-BACKLIGHT_PATH = "/sys/class/backlight/ae94000.dsi.0/brightness"
-DRM_STATUS_PATH = "/sys/class/drm/card0-DSI-1/status"
+IDLE_SECONDS = int(os.environ.get("OLED_CARE_IDLE_SECONDS", "600"))
+DURATION = int(os.environ.get("OLED_CARE_DURATION", "3"))
+PASSES = int(os.environ.get("OLED_CARE_PASSES", "3"))
+REFRESHER_RUN = "/usr/local/bin/oled-refresher-run"
 DEVICE_RESCAN_SECONDS = 60
 
 # Estado para que el plugin (pestana Lighting) pueda decir QUE HACE y CUANDO fue
 # el ultimo refresco. En /run (tmpfs): es informativo y se reinicia con el equipo.
 STATE_PATH = "/run/pocknix/oled-care.json"
 
-# Procesos que indican que hay una partida o un frontend en pantalla. Mientras
-# alguno corra NO se refresca: el destello del refrescador es muy intrusivo en
-# mitad de una partida (y tambien molesta navegando por ES-DE o Steam).
-GAME_PROCESSES = (
-    "es-de",             # ES-DE (DeckStation)
-    "emulationstation",  # ES-DE (nombre alternativo)
-    "retroarch",         # RetroArch
-    "steam",             # Steam (Game Mode)
-    "steamwebhelper",    # Steam (helper)
-    "gamescope",         # gamescope
-)
-
 # Reproduccion de medios: lo que el usuario hace SIN tocar el mando. Sin esto,
 # a los 10 min de inactividad el flash de 9 s interrumpia un video o una cancion.
+# En modo juego no se usa el detector de audio (el sonido del propio juego no
+# debe impedir el refresco); solo se saltan reproductores conocidos.
 MEDIA_PROCESSES = (
     "mpv", "mplayer", "vlc", "celluloid", "totem", "smplayer",
     "kodi", "kodi.bin", "plexmediaplayer", "jellyfinmediaplayer",
@@ -43,10 +31,24 @@ MEDIA_PROCESSES = (
 # siempre positiva.
 AUDIO_NOISE = ("pocknix", "oled-refresher", "python", "pipewire alsa")
 
-# El daemon corre como ROOT, pero PipeWire/PulseAudio son de la sesion de `deck`.
-# Sin XDG_RUNTIME_DIR apuntando a su sesion, `pw-dump` no ve NADA (siempre diria
-# que no hay audio). Mismo valor que usa launch_refresher().
-DECK_RUNTIME_DIR = "/run/user/1001"
+
+def session_uid():
+    candidates = []
+    for d in sorted(glob.glob("/run/user/[0-9]*")):
+        try:
+            uid = int(os.path.basename(d))
+        except ValueError:
+            continue
+        if uid == 0:
+            continue
+        if glob.glob(d + "/gamescope-*") or glob.glob(d + "/wayland-*"):
+            candidates.append(uid)
+    if 1001 in candidates:
+        return 1001
+    return candidates[0] if candidates else 1001
+
+
+DECK_RUNTIME_DIR = f"/run/user/{session_uid()}"
 
 
 def _pgrep_exact(name):
@@ -85,19 +87,34 @@ def audio_stream_running():
     return False
 
 
-def media_playing():
-    """Que esta reproduciendo el usuario, o None.
-
-    Basta con que haya AUDIO sonando, sea la app que sea (reproductor, navegador,
-    Spotify...). Un navegador ABIERTO no cuenta: si no suena nada, el usuario no
-    esta consumiendo nada y el refresco no le interrumpe.
-    """
+def media_process_playing():
     for name in MEDIA_PROCESSES:
         if _pgrep_exact(name):
             return name
-    if audio_stream_running():
-        return "audio en reproduccion"
     return None
+
+
+def game_mode_active():
+    """gamescope owns the visible output in Game Mode; its socket is the reliable
+    marker (Steam can also run in the desktop session)."""
+    if glob.glob("/run/user/*/gamescope-*"):
+        return True
+    return _pgrep_exact("gamescope")
+
+
+def display_off():
+    """True if every backlight we can see is at zero. Never wake the panel just
+    to refresh pixels: an off OLED does not accumulate retention."""
+    found = False
+    for path in glob.glob("/sys/class/backlight/*/brightness"):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                found = True
+                if int(f.read().strip()) != 0:
+                    return False
+        except (OSError, ValueError):
+            continue
+    return found
 
 
 def write_state(**campos):
@@ -124,120 +141,94 @@ def log(msg):
     syslog.syslog(syslog.LOG_INFO, f"oled-care-daemon: {msg}")
     print(msg, file=sys.stderr)
 
-def running_game():
-    """Nombre del primer proceso de juego/frontend activo, o None si no hay."""
-    for name in GAME_PROCESSES:
-        try:
-            if subprocess.run(["pgrep", "-x", name],
-                              capture_output=True).returncode == 0:
-                return name
-        except Exception:
-            continue
-    return None
-
-def is_display_off():
-    try:
-        with open(BACKLIGHT_PATH, "r") as f:
-            return int(f.read().strip()) == 0
-    except:
-        return False
-
-def set_display(on):
-    try:
-        with open(DRM_STATUS_PATH, "w") as f:
-            f.write("on" if on else "off")
-        with open(BACKLIGHT_PATH, "w") as f:
-            f.write("3072" if on else "0")
-    except Exception as e:
-        log(f"Error setting display: {e}")
-
-def _estado_count():
-    try:
-        with open(STATE_PATH, "r", encoding="utf-8") as f:
-            return int(json.load(f).get("count", 0))
-    except Exception:
-        return 0
-
 
 def launch_refresher():
-    # No refrescar si hay una partida o un frontend en pantalla.
-    game = running_game()
-    if game:
-        log(f"Skipping refresher: '{game}' en ejecucion (modo juego)")
-        write_state(lastSkip=f"{game} en ejecucion")
+    if display_off():
+        log("Skipping refresher: display is off")
+        write_state(lastSkip="pantalla apagada")
         return
 
-    # Tampoco si el usuario esta viendo/escuchando algo sin tocar el mando.
-    media = media_playing()
+    media = media_process_playing()
     if media:
         log(f"Skipping refresher: reproduciendo '{media}'")
         write_state(lastSkip=f"reproduciendo ({media})")
         return
 
+    # En modo juego, el audio del juego no debe impedir el cuidado del OLED:
+    # el temporizador de inactividad ya confirma que el usuario no toca nada.
+    if not game_mode_active() and audio_stream_running():
+        log("Skipping refresher: audio en reproduccion")
+        write_state(lastSkip="audio en reproduccion")
+        return
+
     log("Launching refresher...")
+    try:
+        proc = subprocess.run(
+            [REFRESHER_RUN, "--origin", "daemon",
+             "--duration", str(DURATION), "--passes", str(PASSES), "--cell-px", "3"],
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        if proc.returncode == 0:
+            log("Refresher finished OK")
+        else:
+            detail = (proc.stderr or proc.stdout or "").strip()[:500]
+            log(f"Refresher failed (rc={proc.returncode}): {detail}")
+            write_state(lastAttempt=int(time.time()),
+                        lastError=f"rc={proc.returncode} {detail}")
+    except subprocess.TimeoutExpired:
+        log("Refresher timed out")
+        write_state(lastAttempt=int(time.time()), lastError="refresher timeout")
+    except Exception as exc:
+        log(f"Refresher launch failed: {exc}")
+        write_state(lastAttempt=int(time.time()), lastError=str(exc))
 
-    was_off = is_display_off()
-    if was_off:
-        log("Display was off, turning on...")
-        set_display(True)
-        time.sleep(1)
-
-    log("Mode: Desktop (Plasma)")
-    env = os.environ.copy()
-    env["WAYLAND_DISPLAY"] = "wayland-0"
-    env["DISPLAY"] = ":0"
-    env["XDG_RUNTIME_DIR"] = "/run/user/1001"
-    env["SDL_VIDEODRIVER"] = "wayland"
-
-    proc = subprocess.Popen([REFRESHER_BIN, str(DURATION), str(CELL_PX)], env=env,
-                            stdout=subprocess.DEVNULL,
-                            stderr=open("/tmp/oled-care-refresher.log", "a"))
-
-    if proc:
-        try:
-            proc.wait(timeout=DURATION + 10)
-            log(f"Refresher finished with code {proc.returncode}")
-            if proc.returncode == 0:
-                write_state(lastRefresh=int(time.time()), lastSkip=None,
-                            count=_estado_count() + 1)
-        except subprocess.TimeoutExpired:
-            log("Refresher timed out, killing...")
-            proc.kill()
-
-    if was_off:
-        log("Restoring display off state...")
-        set_display(False)
 
 def main():
     log("Starting daemon...")
-    write_state(started=int(time.time()), idleSeconds=IDLE_SECONDS)
+    now = int(time.time())
+    write_state(started=now, idleSeconds=IDLE_SECONDS, lastActivity=now)
 
     poll = select.poll()
     fds = {}
     last_scan = 0.0
 
+    def fd_matches(fd, dev):
+        try:
+            current = os.fstat(fd)
+            path = os.stat(dev)
+            return (current.st_dev, current.st_ino) == (path.st_dev, path.st_ino)
+        except OSError:
+            return False
+
+    def drop_fd(fd):
+        try:
+            poll.unregister(fd)
+        except Exception:
+            pass
+        try:
+            os.close(fd)
+        except Exception:
+            pass
+        fds.pop(fd, None)
+
     def rescan_devices(force=False):
-        """(Re)abre /dev/input/event* — los nodos pueden recrearse en caliente,
-        y si el daemon se queda con fds muertos deja de detectar actividad."""
+        """(Re)abre /dev/input/event* — los nodos pueden recrearse en caliente.
+        Además comprueba el inodo: un fd de un eventN borrado sigue con el mismo
+        nombre en fds, pero poll() devuelve POLLNVAL/HUP sin parar y el daemon
+        entra en un bucle de CPU y nunca llega al timeout de inactividad."""
         nonlocal last_scan
         if not force and time.monotonic() - last_scan < DEVICE_RESCAN_SECONDS:
             return
         last_scan = time.monotonic()
         current = set(glob.glob("/dev/input/event*"))
-        known = set(fds.values())
-        if current == known and fds:
-            return
+        changed = False
         for fd, dev in list(fds.items()):
-            if dev not in current:
-                try:
-                    poll.unregister(fd)
-                except Exception:
-                    pass
-                try:
-                    os.close(fd)
-                except Exception:
-                    pass
-                del fds[fd]
+            if dev not in current or not fd_matches(fd, dev):
+                drop_fd(fd)
+                changed = True
+        known = set(fds.values())
         for dev in sorted(current - known):
             try:
                 fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
@@ -249,26 +240,46 @@ def main():
                 os.close(fd)
                 continue
             fds[fd] = dev
-        log(f"Input devices monitored: {len(fds)}")
+            changed = True
+        if changed or force:
+            log(f"Input devices monitored: {len(fds)}")
 
     rescan_devices(force=True)
 
     last_activity = time.monotonic()
+    last_activity_state = 0.0
 
     while True:
         events = poll.poll(1000)
-        if events:
-            last_activity = time.monotonic()
-            for fd, _ in events:
+        active = False
+        for fd, revents in events:
+            if revents & (select.POLLERR | select.POLLHUP | select.POLLNVAL):
+                drop_fd(fd)
+                continue
+            if revents & select.POLLIN:
                 try:
-                    os.read(fd, 1024)
-                except:
-                    pass
-        elif time.monotonic() - last_activity > IDLE_SECONDS:
+                    data = os.read(fd, 4096)
+                except OSError:
+                    drop_fd(fd)
+                    continue
+                if data:
+                    active = True
+
+        now_mono = time.monotonic()
+        if active:
+            last_activity = now_mono
+            now_wall = time.time()
+            if now_wall - last_activity_state > 30:
+                write_state(lastActivity=int(now_wall))
+                last_activity_state = now_wall
+        elif now_mono - last_activity > IDLE_SECONDS:
             launch_refresher()
-            last_activity = time.monotonic() # Reset timer
+            last_activity = now_mono
+            write_state(lastActivity=int(time.time()))
+            last_activity_state = time.time()
 
         rescan_devices()
+
 
 if __name__ == "__main__":
     main()

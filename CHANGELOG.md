@@ -14,6 +14,19 @@ solo entre comillas invertidas cuando hacen falta para buscar el detalle.
 
 ---
 
+## 📅 12 de diciembre 2026 — OLED care en escritorio y modo juego
+
+### 🚀 Refresco de píxeles reparado
+- Nuevo helper `oled-refresher-run`: descubre `wayland-1` o el compositor de
+  gamescope, ejecuta el SDL como `deck` y comparte estado con el panel.
+- En modo juego la ventana se marca como `GAMESCOPE_EXTERNAL_OVERLAY`; el daemon
+  ya no se salta Steam/gamescope y refresca tras 10 min de inactividad.
+- Corregido el bucle de CPU del daemon por fds de `/dev/input` recreados.
+- El timer de 4 h queda como respaldo y solo actúa si sigue la inactividad.
+
+### ⚠️ Pendiente
+- Confirmar visualmente el destello sobre una partida real en modo juego.
+
 ## 📅 12 de diciembre 2026 — Procedimiento OpenABL 1.3 y política de slots
 
 ### 🚀 Instaladores y documentación

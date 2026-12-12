@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""Run oled-refresher against the live desktop or game-mode compositor.
+
+The OLED care daemon and the Decky/Panel button both call this helper so the
+display discovery and privilege drop live in one place:
+
+  * desktop (Plasma/kwin): the Wayland socket is not always wayland-0; take it
+    from plasmashell or the first /run/user/<uid>/wayland-* socket.  X11
+    (DISPLAY=:0 + XAUTHORITY) is the fallback.
+  * game mode (Steam/gamescope): gamescope owns the visible output.  Use its
+    Xwayland first (the path that already worked on the Odin) and its Wayland
+    socket as fallback.
+
+It runs the SDL binary as the graphical-session user, never as root, updates
+/run/pocknix/oled-care.json and serialises refreshes with flock.
+"""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import glob
+import json
+import os
+import pwd
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REFRESHER = Path("/usr/local/bin/oled-refresher")
+STATE_PATH = Path("/run/pocknix/oled-care.json")
+LOCK_PATH = Path("/tmp/oled-care.lock")
+LOG_PATH = Path("/tmp/oled-care-refresher.log")
+SESSION_KEYS = (
+    "WAYLAND_DISPLAY",
+    "DISPLAY",
+    "XDG_RUNTIME_DIR",
+    "XAUTHORITY",
+    "DBUS_SESSION_BUS_ADDRESS",
+    "XDG_SESSION_TYPE",
+)
+
+
+def log(message: str) -> None:
+    line = time.strftime("%Y-%m-%d %H:%M:%S ") + message
+    print(line, file=sys.stderr)
+    try:
+        with LOG_PATH.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def read_state() -> dict:
+    try:
+        value = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_state(**fields) -> None:
+    try:
+        STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        state = read_state()
+        state.update(fields)
+        state["updated"] = int(time.time())
+        tmp = STATE_PATH.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state), encoding="utf-8")
+        os.replace(tmp, STATE_PATH)
+    except OSError as exc:
+        log(f"could not write state: {exc}")
+
+
+def _pids(uid: int, name: str) -> list[int]:
+    try:
+        result = subprocess.run(
+            ["pgrep", "-u", str(uid), "-x", name],
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [int(value) for value in result.stdout.split() if value.isdigit()]
+
+
+def _proc_env(uid: int, names: tuple[str, ...]) -> dict[str, str]:
+    for name in names:
+        for pid in _pids(uid, name):
+            try:
+                raw = Path(f"/proc/{pid}/environ").read_bytes()
+            except OSError:
+                continue
+            env: dict[str, str] = {}
+            for entry in raw.split(b"\0"):
+                if b"=" not in entry:
+                    continue
+                key, _, value = entry.partition(b"=")
+                key_s = key.decode(errors="replace")
+                if key_s in SESSION_KEYS:
+                    env[key_s] = value.decode(errors="replace")
+            if env:
+                return env
+    return {}
+
+
+def session_uid() -> int:
+    for name in ("OLED_CARE_UID", "POCKNIX_SESSION_UID"):
+        value = os.environ.get(name)
+        if value and value.isdigit():
+            return int(value)
+
+    candidates: list[int] = []
+    for directory in sorted(glob.glob("/run/user/[0-9]*")):
+        try:
+            uid = int(os.path.basename(directory))
+        except ValueError:
+            continue
+        if uid == 0:
+            continue
+        if glob.glob(directory + "/gamescope-*") or glob.glob(directory + "/wayland-*"):
+            candidates.append(uid)
+    if 1001 in candidates:
+        return 1001
+    if candidates:
+        return candidates[0]
+    return 1001
+
+
+def session_user(uid: int) -> pwd.struct_passwd:
+    try:
+        return pwd.getpwuid(uid)
+    except KeyError:
+        return pwd.getpwnam("deck")
+
+
+def _xauth(uid: int) -> str:
+    paths = sorted(glob.glob(f"/run/user/{uid}/xauth_*"))
+    return paths[0] if paths else ""
+
+
+def _wayland_socket(uid: int) -> str:
+    paths = sorted(
+        path for path in glob.glob(f"/run/user/{uid}/wayland-*")
+        if not path.endswith(".lock")
+    )
+    return os.path.basename(paths[0]) if paths else ""
+
+
+def _gamescope_socket(uid: int) -> str:
+    paths = sorted(
+        path for path in glob.glob(f"/run/user/{uid}/gamescope-*")
+        if not path.endswith(".lock")
+    )
+    return os.path.basename(paths[0]) if paths else ""
+
+
+def _clean_env(uid: int, user: pwd.struct_passwd) -> dict[str, str]:
+    return {
+        "HOME": user.pw_dir or f"/home/{user.pw_name}",
+        "USER": user.pw_name,
+        "LOGNAME": user.pw_name,
+        "PATH": "/usr/local/bin:/usr/bin:/bin",
+        "XDG_RUNTIME_DIR": f"/run/user/{uid}",
+        "XDG_SESSION_TYPE": "wayland",
+    }
+
+
+def _candidates(uid: int, user: pwd.struct_passwd) -> list[tuple[str, dict[str, str]]]:
+    base = _clean_env(uid, user)
+    session_env = _proc_env(
+        uid,
+        ("steam", "steamwebhelper", "gamescope", "plasmashell", "plasma-keyboard", "kwin_wayland"),
+    )
+    xauth = session_env.get("XAUTHORITY") or _xauth(uid)
+    display = session_env.get("DISPLAY") or ":0"
+    gamescope = _gamescope_socket(uid)
+    candidates: list[tuple[str, dict[str, str]]] = []
+
+    if gamescope:
+        x11 = dict(base)
+        x11.update({"SDL_VIDEODRIVER": "x11", "DISPLAY": display})
+        if xauth:
+            x11["XAUTHORITY"] = xauth
+        candidates.append(("game-x11", x11))
+
+        wayland = dict(base)
+        wayland.update({"SDL_VIDEODRIVER": "wayland", "WAYLAND_DISPLAY": gamescope})
+        candidates.append(("game-wayland", wayland))
+    else:
+        wayland_name = session_env.get("WAYLAND_DISPLAY") or _wayland_socket(uid)
+        if wayland_name:
+            wayland = dict(base)
+            wayland.update({"SDL_VIDEODRIVER": "wayland", "WAYLAND_DISPLAY": wayland_name})
+            candidates.append(("desktop-wayland", wayland))
+
+        x11 = dict(base)
+        x11.update({"SDL_VIDEODRIVER": "x11", "DISPLAY": display})
+        if xauth:
+            x11["XAUTHORITY"] = xauth
+        candidates.append(("desktop-x11", x11))
+
+    return candidates
+
+
+def _run(command: list[str], env: dict[str, str], timeout: int) -> tuple[int, str]:
+    try:
+        result = subprocess.run(
+            command,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        return result.returncode, (result.stdout or "") + (result.stderr or "")
+    except subprocess.TimeoutExpired:
+        return 124, "timeout"
+    except OSError as exc:
+        return 1, str(exc)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--duration", type=int, default=3)
+    parser.add_argument("--passes", type=int, default=3)
+    parser.add_argument("--cell-px", type=int, default=3)
+    parser.add_argument("--origin", default="manual")
+    args = parser.parse_args()
+
+    duration = max(1, args.duration)
+    passes = max(1, args.passes)
+    cell_px = max(1, args.cell_px)
+    total = duration * passes
+
+    if not REFRESHER.is_file() or not os.access(REFRESHER, os.X_OK):
+        write_state(lastAttempt=int(time.time()), lastError="oled-refresher is not installed")
+        log("oled-refresher is not installed")
+        return 1
+
+    try:
+        LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+        lock_fd = os.open(str(LOCK_PATH), os.O_CREAT | os.O_RDWR, 0o666)
+    except OSError as exc:
+        log(f"could not open lock: {exc}")
+        return 1
+
+    try:
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            log("another OLED refresh is already running")
+            return 3
+
+        uid = session_uid()
+        user = session_user(uid)
+        candidates = _candidates(uid, user)
+        log(
+            f"start origin={args.origin} user={user.pw_name} uid={uid} "
+            f"duration={total}s cell={cell_px}px"
+        )
+        if not candidates:
+            write_state(lastAttempt=int(time.time()), lastError="no graphical session found")
+            log("no graphical session found")
+            return 1
+
+        last_error = ""
+        for mode, env in candidates:
+            command = [str(REFRESHER), str(total), str(cell_px)]
+            if os.geteuid() == 0:
+                command = [
+                    "setpriv",
+                    f"--reuid={uid}",
+                    f"--regid={user.pw_gid}",
+                    "--init-groups",
+                    "--",
+                    *command,
+                ]
+            log(
+                f"try {mode} display={env.get('DISPLAY', '-')} "
+                f"wayland={env.get('WAYLAND_DISPLAY', '-')} "
+                f"driver={env.get('SDL_VIDEODRIVER', '-')}"
+            )
+            rc, output = _run(command, env, total + 10)
+            if output.strip():
+                log(f"{mode}: {output.strip()[:1000]}")
+            if rc == 0:
+                state = read_state()
+                write_state(
+                    lastRefresh=int(time.time()),
+                    count=int(state.get("count", 0)) + 1,
+                    lastSkip=None,
+                    lastError=None,
+                    lastMode=mode,
+                    lastOrigin=args.origin,
+                    lastDuration=total,
+                )
+                log(f"ok {mode}")
+                return 0
+            last_error = f"{mode}: rc={rc} {output.strip()[:500]}"
+
+        write_state(lastAttempt=int(time.time()), lastError=last_error, lastMode=None)
+        log(f"failed: {last_error}")
+        return 1
+    finally:
+        try:
+            os.close(lock_fd)
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())

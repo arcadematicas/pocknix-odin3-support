@@ -291,3 +291,17 @@
   conectar/desconectar. Repetir todo con un dock que funcione.
 - Pendiente con dock bueno: `dock-check`, `drm_info`/`modetest`, UCSI/altmode, sink de audio
   DP, USB, carga y suspensión con el dock puesto.
+
+
+## 12/12/2026 — OLED care arreglado en escritorio y modo juego
+
+- Causas: el daemon usaba `WAYLAND_DISPLAY=wayland-0` (la Portal usa `wayland-1`),
+  conservaba un fd de `event6` borrado y `poll()` devolvía `POLLNVAL` en bucle
+  (~20 % CPU), se saltaba Steam/gamescope y la ventana SDL salía 1x1 en gamescope.
+- Implementación: helper `oled-refresher-run` (descubre sesión, ejecuta como `deck`,
+  lock y estado), refresher con ventana 1920x1080 + `GAMESCOPE_EXTERNAL_OVERLAY`,
+  daemon sin el skip de juego y con comprobación de inodo de los event*.
+- Pruebas: escritorio `desktop-wayland`, modo juego real `game-x11`, ambos a
+  1920x1080; `xprop` confirma `GAMESCOPE_EXTERNAL_OVERLAY=1`; CPU del daemon estable.
+- Pendiente: confirmar visualmente el destello sobre una partida real (la captura
+  de gamescope no incluye la capa external-overlay).
