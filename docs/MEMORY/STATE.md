@@ -262,3 +262,17 @@
 - **Wind Waker HD (recomp nativo)** sigue sin ofrecer el toggle de HDR, incluso con el perfil
   a 650 nits como la Odin 3. Se acepta como limitación del juego/capa WSI; se revierte el
   perfil a los 420 nits reales del panel. El resto de HDR de gamescope queda operativo.
+
+## 12/12/2026 — Suspensión, carga y mandos (Portal)
+
+- **Suspensión**: `s2idle` y `deep` funcionan (`suspend_stats.success=2`). El primer intento
+  falló con `vhci_hcd.0` (`EBUSY`); el reintento entra bien. `mem_sleep` por defecto `deep`.
+  Despierta con el botón de encendido; pantalla/DSI, gamescope, `wlan0` y audio sobreviven.
+- **Carga**: PD a 9 V / ~2,9 A, `Charging`/`Fast`, ~12,8 W netos; límites de salud 70–80 %.
+- **Audio/mic/rumble**: tono en el sink `AYN Odin 3 Portal EQ`, micro con pico -3,3 dB y
+  vibración OK.
+- **`pocknix-gamepad-quit`**: faltaba `/usr/local/bin/pocknix-gamepad-quit` y el servicio de
+  usuario reiniciaba cada 3 s. Instalado desde `tools/`; ahora `active (running)`.
+- Pendiente: DP/dock, sensores en sesión local, CDSP/NPU. Errores menores recurrentes:
+  `ufshcd_set_timestamp_attr -22`, `iwd if_nametoindex`, `ath12k DMA-FQ` y `vhci_hcd` al
+  primer suspend.
