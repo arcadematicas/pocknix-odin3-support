@@ -82,3 +82,5 @@ no busques en el archivo de 835 KB ni en la API salvo que falte.
 - Listas: `devices/sm8250/packages.list` (pocknix-decky 77, system-overlay, branding) y
   `devices/sm8750/packages.list` (misma capa CalvOS en la imagen del Odin).
 - Panel: perfil `retroid_pocket_5` en `device_profiles.py`.
+
+- [Odin 3 Portal — extracción Android 15](ODIN3-PORTAL-ANDROID-DUMP.md)
