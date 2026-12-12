@@ -88,3 +88,6 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
     propio (setup/ROM/assets/updates vs opciones runtime). Mirar el `.msu` grande del pack de
     vídeo (MSU-1 video) y el emulador que lo reproduce; implementar solo si el formato es
     viable (MSU-1 video fiel o extraer/convertir a un reproductor de intro).
+
+> **12/12/2026 — pendiente Portal**: commitear keyring/welcome/launcher Zelda; probar Shuuri en SD;
+> CDSP/NPU, suspensión/DP y micrófono siguen pendientes. RP5 solo release.

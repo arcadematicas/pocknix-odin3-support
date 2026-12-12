@@ -205,3 +205,12 @@
 - Android userdata reducido a 16 GiB (reset de fábrica); `sda18` ROCKNIX FAT y
   `sda19` POCKNIX_ROOT btrfs (~468 GB), clone de 22 GiB.
 - Para arrancar: apagar, quitar la SD y encender; OpenABL arranca la interna antes que SD.
+
+## 12/12/2026 — Portal en modo trabajo
+- Keyring Pocknix antiguo 80BE importado desde la SD de 1 TB; `pacman -Syu` OK.
+- `calvos-welcome` actualizado a 0.1.0-4: autostart, Herramientas en Servicios y QML con Syncthing.
+- Colores: perfil global `profiles.json` pasado a solid/100; LEDs rojos de ambos sticks a 255.
+- Zelda 3: restaurado binario antiguo con audio; el nuevo escribía silencio. Launcher lo manda al EQ
+  (sink que controlan los botones de volumen), no al ALSA directo.
+- WProton: ARM 2.15 es la última compatible; repo ARM 1.60 y x86 2.35 no aplican.
+- Shuuri Pocknix: build de prueba en `pocknix-upstream-test` iniciado; SD USB `/dev/sde` reservada.
