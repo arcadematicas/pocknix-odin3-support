@@ -13,6 +13,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 
 > **12/12/2026 — Suspensión/carga/mandos**: `s2idle` y `deep` OK, PD 9 V/3 A, audio/mic/rumble OK;
 > `pocknix-gamepad-quit` reinstalado. Siguiente: CDSP/NPU; DP/dock y sensores locales pendientes.
+> **12/12/2026 — dock/DP**: el dock actual no detecta pantalla; es el dock, no la Portal.
+> Pendiente repetir con dock bueno: DP/altmode, audio, USB, carga y suspensión.
 > **12/12/2026 — HDR Portal**: perfil 420 nits, device id y WSI env listos; Wind Waker
 > recomp no expone el toggle (aceptado). Siguiente hueco de hardware: CDSP/NPU.
 > **12/12/2026 — dump Android Portal**: volcado completo en el PC; firmware Portal

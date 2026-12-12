@@ -281,3 +281,13 @@
 - Pendiente: DP/dock, sensores en sesión local, CDSP/NPU. Errores menores recurrentes:
   `ufshcd_set_timestamp_attr -22`, `iwd if_nametoindex`, `ath12k DMA-FQ` y `vhci_hcd` al
   primer suspend.
+
+
+## 12/12/2026 — Dock/DP de la Portal: prueba no concluyente
+
+- Dock conectado a la Portal; **no detecta la pantalla externa**. El sospechoso es el dock
+  (hardware defectuoso), no la consola, así que no se puede concluir nada de DP/altmode.
+- No valorar todavía audio por DP, carga a través del dock, USB del dock ni estabilidad al
+  conectar/desconectar. Repetir todo con un dock que funcione.
+- Pendiente con dock bueno: `dock-check`, `drm_info`/`modetest`, UCSI/altmode, sink de audio
+  DP, USB, carga y suspensión con el dock puesto.

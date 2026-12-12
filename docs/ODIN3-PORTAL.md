@@ -91,7 +91,7 @@ Checklist al recibirla (sin tocar la interna; SD nueva y backups de ABL):
 4. Altavoces, auriculares, micrófono, altavoces tras desenchufar auriculares, `wpctl status`,
    límite de carga y batería.
 5. Sticks, gatillos, paddles, gyro, rumble y RGB.
-6. Suspensión 5+ min, resume, sesión y Wi-Fi/BT; DP/dock si hay.
+6. Suspensión 5+ min, resume, sesión y Wi-Fi/BT; DP/dock: pendiente con dock bueno (el actual no detecta pantalla).
 7. Reportar en Pocknix **#217** con salida cruda y fotos; para Portal, issue propio si no la
    detecta.
 
