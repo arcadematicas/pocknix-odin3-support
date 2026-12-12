@@ -252,3 +252,13 @@
   y doc `docs/ODIN3-PORTAL-ANDROID-DUMP.md`.
 - Pendiente: `/mnt/vendor/persist` (root-only; extraer desde CalvOS con `sda5`), CDSP/NPU
   (Android no trae firmware `cdsp`), y probar el splash en la Portal.
+
+## 12/12/2026 — HDR de la Portal (limitación conocida)
+
+- Gamescope reporta `GAMESCOPE_DISPLAY_SUPPORTS_HDR=1` y `HDR_ENABLED=1`; perfil propio
+  `ayn.vtdr6130.o3p.oled.lua` (420 nits) y `GAMESCOPE_INTERNAL_DEVICE_ID=ayn-odin-3-portal`.
+- Añadidos `ENABLE_HDR_WSI=1`, `DXVK_HDR=1`, `PROTON_ENABLE_HDR=1` y perfil
+  `ayn_odin3portal` (hdr) en Panel de Control.
+- **Wind Waker HD (recomp nativo)** sigue sin ofrecer el toggle de HDR, incluso con el perfil
+  a 650 nits como la Odin 3. Se acepta como limitación del juego/capa WSI; se revierte el
+  perfil a los 420 nits reales del panel. El resto de HDR de gamescope queda operativo.

@@ -11,6 +11,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    `cdsp`/`fastrpc`/NPU, 30 Hz/OpenABL 1.3, audio/mic, gyro/rumble, suspensión y DP. No tocar la
    interna; probar en SD. Comparar con Armada 20261109 y el fix `c8d36d97` de Batocera 44.
 
+> **12/12/2026 — HDR Portal**: perfil 420 nits, device id y WSI env listos; Wind Waker
+> recomp no expone el toggle (aceptado). Siguiente hueco de hardware: CDSP/NPU.
 > **12/12/2026 — dump Android Portal**: volcado completo en el PC; firmware Portal
 > (`adsp`, `adsp_dtb`, `acf`) y splash nuevo ya en `pocknix-os`. Falta `persist`, CDSP/NPU y
 > probar el splash en la consola.
