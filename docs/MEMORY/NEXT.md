@@ -11,6 +11,9 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
    `cdsp`/`fastrpc`/NPU, 30 Hz/OpenABL 1.3, audio/mic, gyro/rumble, suspensión y DP. No tocar la
    interna; probar en SD. Comparar con Armada 20261109 y el fix `c8d36d97` de Batocera 44.
 
+> **12/12/2026 — dump Android Portal**: volcado completo en el PC; firmware Portal
+> (`adsp`, `adsp_dtb`, `acf`) y splash nuevo ya en `pocknix-os`. Falta `persist`, CDSP/NPU y
+> probar el splash en la consola.
 > **12/12/2026 — Android recuperado**: OpenABL **1.3** ya en `abl_a` (Android arranca). Falta
 > instalar `pocknix-tools 0.1.0-33` + `pocknix-bootloader-sm8750 1.2-3`, y flashear `abl_b` con
 > el kit `openabl` (`POCKNIX_ABL_KIT=…/openabl pocknix-update-abl -y`). Backups ABL en el portátil.

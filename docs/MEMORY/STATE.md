@@ -235,3 +235,20 @@
   `POCKNIX_ABL_KIT=…/openabl pocknix-update-abl -y` para dejar también `abl_b` en 1.3.
 - Backups del bootloader en el portátil: `~/openabl-backup/` (`abl_a-v1.2.img`,
   `abl_b-stock.img`, `misc-before.img`).
+
+## 12/12/2026 — extracción del Android 15 de la Portal
+
+- Acceso por ADB Wi-Fi (emparejado); build `eng.Odin3P.20261202.184949`, slot `_b`.
+- Volcado completo en `/home/fransis/odin3-portal-android-dump` (PC + portátil, `SHA256SUMS`):
+  vendor/etc, firmware, dsp, vendor_dlkm, system_dlkm, lib64/hw, acdbdata, odm y bootanimation.
+- Exclusivo de la Portal identificado: panel `vtdr6130,o3p` (1080x1920, 120/60 Hz, HDR10),
+  táctil **FocalTech fts_ts**, hápticos `qcom-hv-haptics`, sensores **qmi8658/qmc6308/bu52053**
+  (configs `pakala_*`), audio `sun-qrd-snd-card` + **AW883xx** + ACDB `sun_qrd*`, UFS KIOXIA.
+- Integrado en `pocknix-os` (commit `67591221`): `adsp.mbn` (sha `9f61225f…`), `adsp_dtb.mbn`
+  (`3cc95e31…`) y `aw883xx_acf.bin` (`45942be0…`) de la Portal en
+  `qcom/sm8750/ayn/odin3portal/`, y stream `frames-odin3portal.raw.zst` para el splash.
+  El player elige Odin 3 u Odin 3 Portal por `/proc/device-tree/model`.
+- Artefactos pequeños (17 MB) en `pocknix-odin3-support/artifacts/odin3-portal-android/`
+  y doc `docs/ODIN3-PORTAL-ANDROID-DUMP.md`.
+- Pendiente: `/mnt/vendor/persist` (root-only; extraer desde CalvOS con `sda5`), CDSP/NPU
+  (Android no trae firmware `cdsp`), y probar el splash en la Portal.
