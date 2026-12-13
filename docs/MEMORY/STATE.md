@@ -307,15 +307,18 @@
   de gamescope no incluye la capa external-overlay).
 
 
-## 13/12/2026 — SD Shuuri Pocknix (Odin 3): negro tras el splash
+## 13/12/2026 — SD Shuuri Pocknix (Odin 3): prueba de la beta oficial
 
-- Tarjeta `sde`: `POCKNIX` + `POCKNIX_ROOT`; kernel **7.2.10 #1** (13/10) y
-  módulos 7.2.10. Tras el splash, gamescope 3.16.31 abre DSI-1 1080x1920@120 y
-  el DPU entra en `vblank wait timed out` / `frame done timeout`; `gamescope-wl`
-  aborta y la sesión se reinicia. Además faltan `~/.steam/steam` y `~/.steam/root`,
-  así que Steam aborta con "Steam data link does not exist".
-- Reparación en la tarjeta: `KERNEL` 7.2.15-21 con la cmdline original, módulos
-  7.2.15-21 en `POCKNIX_ROOT/usr/lib/modules`, y enlaces `~/.steam/*`. Backups
-  `KERNEL.7.2.10.bak` + `KERNEL.md5.7.2.10.bak` en la partición de arranque.
-- `pocknix-steam` ahora repara los enlaces `~/.steam` antes de arrancar Steam
-  (pkgrel 80). Pendiente: probar la tarjeta en la Odin 3.
+- La tarjeta que había **no era la beta oficial**: usaba `KERNEL`/ROCKNIX ABL,
+  kernel 7.2.10 #1, root sin paquetes pocknix en pacman y sin enlaces
+  `~/.steam/steam`/`root`; gamescope abortaba con errores de DPU. No sirve para
+  validar la beta de Shuuri.
+- Se descargó y verificó la beta oficial `v0.5.0-odin3-beta.1`
+  (`pocknix-sm8750-20261209-sd.img.zst`, sha256 `70b18e00…b3505`) y se escribió
+  en `sde` (dd terminó con FLASH_DONE). La tarjeta tiene ahora `Image` 48 MB,
+  `dtbs/`, `loader/entries/pocknix.conf` y `openabl/`; root Pocknix OS 0.5.0
+  (base 20261023.1), kernel/módulos 7.2.10.
+- La beta **solo arranca por OpenABL**; si la Odin 3 sigue con ROCKNIX ABL hay
+  que instalar OpenABL antes de probar. Pendiente: instalarlo y arrancar la SD.
+- `pocknix-steam` queda con la reparación idempotente de `~/.steam` (pkgrel 80)
+  para nuestras imágenes, aunque la beta de Shuuri es independiente.

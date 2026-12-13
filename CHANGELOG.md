@@ -16,12 +16,15 @@ solo entre comillas invertidas cuando hacen falta para buscar el detalle.
 
 ## 📅 13 de diciembre 2026 — SD Shuuri Pocknix (Odin 3)
 
-### 🛠️ Arranque negro tras el splash
-- La tarjeta traía kernel 7.2.10; gamescope abortaba con errores del DPU y
-  Steam no arrancaba porque faltaban `~/.steam/steam` y `~/.steam/root`.
-- Se reempaquetó `KERNEL` con 7.2.15-21 (cmdline original), se instalaron los
-  módulos 7.2.15 y se crearon los enlaces `~/.steam`.
-- `pocknix-steam` repara ahora esos enlaces al arrancar (pkgrel 80).
+### 🛠️ Prueba de la beta oficial
+- La tarjeta anterior no era la beta de Shuuri: usaba ROCKNIX ABL/KERNEL, kernel
+  7.2.10, root sin paquetes pocknix y sin enlaces `~/.steam`; no valía para
+  confirmar el arranque oficial.
+- Escrita la `v0.5.0-odin3-beta.1` oficial y verificada
+  (`pocknix-sm8750-20261209-sd.img.zst`, sha256 `70b18e00…b3505`). Incluye
+  `Image` 48 MB, `loader/entries/pocknix.conf`, `dtbs/` y `openabl/`.
+- La beta exige OpenABL; pendiente instalarlo en la Odin 3 y arrancar la SD.
+- `pocknix-steam` repara los enlaces `~/.steam` en nuestras imágenes (pkgrel 80).
 
 ## 📅 12 de diciembre 2026 — OLED care en escritorio y modo juego
 

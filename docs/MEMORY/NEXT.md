@@ -13,8 +13,9 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 
 > **12/12/2026 — Suspensión/carga/mandos**: `s2idle` y `deep` OK, PD 9 V/3 A, audio/mic/rumble OK;
 > `pocknix-gamepad-quit` reinstalado. Siguiente: CDSP/NPU; DP/dock y sensores locales pendientes.
-> **13/12/2026 — SD Shuuri Pocknix**: reparada la tarjeta (kernel 7.2.15 + módulos +
-> enlaces ~/.steam); pendiente probarla en la Odin 3. Ver `docs/SHUURI-SD-20261213.md`.
+> **13/12/2026 — SD Shuuri Pocknix**: la tarjeta anterior no era la beta oficial; ya está
+> escrita la `v0.5.0-odin3-beta.1` verificada. Falta instalar OpenABL en la Odin 3 y arrancar
+> la SD. Ver `docs/SHUURI-SD-20261213.md`.
 > **12/12/2026 — OLED care**: arreglado en escritorio y modo juego; helper único,
 > overlay externo de gamescope y daemon sin bucle de CPU. Falta confirmar el destello
 > sobre una partida real. Ver `docs/OLED-CARE-2026-12.md`.
