@@ -1,0 +1,15 @@
+{
+  "KPlugin": {
+    "Authors": [
+      { "Name": "CalvOS" }
+    ],
+    "Category": "System Information",
+    "Description": "Temperatura, ventilador y frecuencias de la AYN Odin 3 Portal",
+    "Icon": "utilities-system-monitor",
+    "Id": "com.calvos.sensors",
+    "License": "GPL-3.0+",
+    "Name": "CalvOS Sensors",
+    "Version": "1.0.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=AYN Odin 3 Portal dock USB host + DP Pin Assignment C
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/pocknix-dock-mode
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

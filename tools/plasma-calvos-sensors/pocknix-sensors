@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Small JSON sensor feed for the CalvOS Sensors plasmoid."""
+import glob
+import json
+import os
+
+def read(path, cast=int):
+    try:
+        with open(path) as f:
+            return cast(f.read().strip())
+    except Exception:
+        return None
+
+def max_thermal(prefixes):
+    vals = []
+    for zone in glob.glob("/sys/class/thermal/thermal_zone*"):
+        ztype = read(os.path.join(zone, "type"), str)
+        if not ztype:
+            continue
+        if any(ztype.startswith(p) for p in prefixes):
+            value = read(os.path.join(zone, "temp"))
+            if value is not None:
+                vals.append(value)
+    return (max(vals) / 1000.0) if vals else 0.0
+
+def cpu_freq_mhz():
+    freqs = []
+    for policy in glob.glob("/sys/devices/system/cpu/cpufreq/policy*"):
+        value = read(os.path.join(policy, "scaling_cur_freq"))
+        if value:
+            freqs.append(value)
+    return round(max(freqs) / 1000.0) if freqs else 0
+
+def gpu_freq_mhz():
+    for dev in glob.glob("/sys/class/devfreq/*"):
+        name = os.path.basename(dev)
+        if name.startswith("3d00000.gpu"):
+            value = read(os.path.join(dev, "cur_freq"))
+            return round(value / 1000000.0) if value else 0
+    return 0
+
+def fan_percent():
+    for hwmon in glob.glob("/sys/class/hwmon/hwmon*"):
+        if read(os.path.join(hwmon, "name"), str) == "pwmfan":
+            value = read(os.path.join(hwmon, "pwm1"))
+            if value is not None:
+                return round(value * 100.0 / 255.0)
+    return 0
+
+def memory_gb():
+    total = avail = 0
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemTotal:"):
+                    total = int(line.split()[1])
+                elif line.startswith("MemAvailable:"):
+                    avail = int(line.split()[1])
+    except Exception:
+        pass
+    used = max(total - avail, 0) / 1024.0 / 1024.0
+    total_gb = total / 1024.0 / 1024.0
+    return round(used, 1), round(total_gb, 1)
+
+used, total = memory_gb()
+print(json.dumps({
+    "cpu_temp": max_thermal(("cpu-", "cpuss-")),
+    "gpu_temp": max_thermal(("gpuss",)),
+    "cpu_mhz": cpu_freq_mhz(),
+    "gpu_mhz": gpu_freq_mhz(),
+    "fan_pct": fan_percent(),
+    "mem_used": used,
+    "mem_total": total,
+}))

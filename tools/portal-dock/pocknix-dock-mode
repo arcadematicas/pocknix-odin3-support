@@ -1,0 +1,77 @@
+#!/bin/bash
+# AYN Odin 3 Portal: dock mode.
+# - The dock is detected by UCSI as data_role=host, but the USB role switch
+#   stays in device; without host there is no xHCI/USB.
+# - Pin Assignment C (4 lanes) is the only mode that gives EDID/video with
+#   this dock; D gives HPD without EDID.
+# - C + USB3 makes the xHCI host die. Keep the dock's SuperSpeed port disabled
+#   so only its USB2 hub enumerates; keyboard/gamepad/Ethernet still work.
+# - USB autosuspend must be off or the USB3 hub falls back to USB2.
+set -u
+
+PORT=/sys/class/typec/port0
+ROLE=/sys/class/usb_role/a600000.usb-role-switch/role
+ALT=/sys/devices/platform/pmic-glink/pmic_glink.altmode.0/force_dp
+DP=/sys/class/drm/card1-DP-1/status
+AUTO=/sys/module/usbcore/parameters/autosuspend
+SS=/sys/bus/usb/devices/usb2/2-0:1.0/usb2-port1/disable
+
+log() { echo "pocknix-dock-mode: $*"; }
+
+disable_ss() {
+    if [ -e "$SS" ]; then
+        if [ "$(cat "$SS" 2>/dev/null)" != "1" ]; then
+            echo 1 > "$SS" 2>/dev/null && log "disabled USB3 SuperSpeed port (USB2 stays)"
+        fi
+    fi
+}
+
+while true; do
+    if [ ! -e "$PORT/data_role" ] || [ ! -e "$PORT/port0-partner" ]; then
+        sleep 2
+        continue
+    fi
+
+    data_role=$(cat "$PORT/data_role" 2>/dev/null || true)
+    case "$data_role" in
+        host*) ;;
+        *) sleep 2; continue ;;
+    esac
+
+    if [ "$(cat "$AUTO" 2>/dev/null || echo 0)" != "-1" ]; then
+        echo -1 > "$AUTO" 2>/dev/null && log "autosuspend=-1"
+    fi
+
+    state=$(cat "$ALT" 2>/dev/null || true)
+    if ! printf '%s' "$state" | grep -q 'mux_ctrl=2'; then
+        # Force C while USB is still in device, then bring USB host up.
+        if [ "$(cat "$ROLE" 2>/dev/null || echo unknown)" = "host" ]; then
+            echo device > "$ROLE" 2>/dev/null || true
+            sleep 1
+        fi
+        orient=$(cat "$PORT/orientation" 2>/dev/null || echo none)
+        if [ "$orient" = "reverse" ]; then
+            timeout 3 sh -c "echo rev > '$ALT'" 2>/dev/null || true
+        fi
+        timeout 3 sh -c "echo c > '$ALT'" 2>/dev/null || true
+        log "force_dp=C orientation=$orient (was: $state)"
+        sleep 1
+    fi
+
+    disable_ss
+
+    if [ "$(cat "$ROLE" 2>/dev/null || echo unknown)" != "host" ]; then
+        echo host > "$ROLE" 2>/dev/null && log "usb_role=host"
+        # The SS root port appears with the xHCI; kill it before the dock's
+        # USB3 hub can enumerate and take the whole host down.
+        for _ in $(seq 1 40); do
+            disable_ss
+            [ -e "$SS" ] && break
+            sleep 0.02
+        done
+        sleep 1
+        disable_ss
+    fi
+
+    sleep 2
+done

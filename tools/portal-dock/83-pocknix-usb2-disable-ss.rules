@@ -1,0 +1,4 @@
+# AYN Odin 3 Portal: disable the xHCI SuperSpeed root port before the dock's
+# USB3 hub can enumerate. With DP Pin Assignment C the USB3 hub kills the
+# xHCI host; the dock's USB2 hub (keyboard, gamepad, Ethernet) still works.
+ACTION=="add", SUBSYSTEM=="usb", KERNEL=="usb2", RUN+="/bin/sh -c 'for i in $(seq 1 100); do p=/sys$DEVPATH/2-0:1.0/usb2-port1/disable; if [ -e \"$p\" ]; then echo 1 > \"$p\" 2>/dev/null; break; fi; sleep 0.01; done'"
