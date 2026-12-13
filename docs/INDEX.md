@@ -8,6 +8,7 @@ no busques en el archivo de 835 KB ni en la API salvo que falte.
 - `docs/ODIN3-PORTAL.md`: estado, checklist de recepción y comparación con Armada/Batocera/ROCKNIX.
 - `docs/BATOCERA-44-ODIN3.md`: fixes de Odin en Batocera 44 (30 Hz/OpenABL, rmtfs, apagado).
 - `docs/OLED-CARE-2026-12.md`: OLED care en escritorio y modo juego (wayland-1, overlay de gamescope, daemon).
+- `docs/SHUURI-SD-20261213.md`: diagnóstico/reparación de la SD Shuuri (Odin 3) que se quedaba negra.
 - `docs/SYNCTHING.md`: sincronización PC↔Odin, carpetas y avisos.
 
 ## Memoria y arranque

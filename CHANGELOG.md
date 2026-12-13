@@ -14,6 +14,15 @@ solo entre comillas invertidas cuando hacen falta para buscar el detalle.
 
 ---
 
+## 📅 13 de diciembre 2026 — SD Shuuri Pocknix (Odin 3)
+
+### 🛠️ Arranque negro tras el splash
+- La tarjeta traía kernel 7.2.10; gamescope abortaba con errores del DPU y
+  Steam no arrancaba porque faltaban `~/.steam/steam` y `~/.steam/root`.
+- Se reempaquetó `KERNEL` con 7.2.15-21 (cmdline original), se instalaron los
+  módulos 7.2.15 y se crearon los enlaces `~/.steam`.
+- `pocknix-steam` repara ahora esos enlaces al arrancar (pkgrel 80).
+
 ## 📅 12 de diciembre 2026 — OLED care en escritorio y modo juego
 
 ### 🚀 Refresco de píxeles reparado

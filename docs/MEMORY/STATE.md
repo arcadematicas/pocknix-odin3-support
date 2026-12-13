@@ -305,3 +305,17 @@
   1920x1080; `xprop` confirma `GAMESCOPE_EXTERNAL_OVERLAY=1`; CPU del daemon estable.
 - Pendiente: confirmar visualmente el destello sobre una partida real (la captura
   de gamescope no incluye la capa external-overlay).
+
+
+## 13/12/2026 — SD Shuuri Pocknix (Odin 3): negro tras el splash
+
+- Tarjeta `sde`: `POCKNIX` + `POCKNIX_ROOT`; kernel **7.2.10 #1** (13/10) y
+  módulos 7.2.10. Tras el splash, gamescope 3.16.31 abre DSI-1 1080x1920@120 y
+  el DPU entra en `vblank wait timed out` / `frame done timeout`; `gamescope-wl`
+  aborta y la sesión se reinicia. Además faltan `~/.steam/steam` y `~/.steam/root`,
+  así que Steam aborta con "Steam data link does not exist".
+- Reparación en la tarjeta: `KERNEL` 7.2.15-21 con la cmdline original, módulos
+  7.2.15-21 en `POCKNIX_ROOT/usr/lib/modules`, y enlaces `~/.steam/*`. Backups
+  `KERNEL.7.2.10.bak` + `KERNEL.md5.7.2.10.bak` en la partición de arranque.
+- `pocknix-steam` ahora repara los enlaces `~/.steam` antes de arrancar Steam
+  (pkgrel 80). Pendiente: probar la tarjeta en la Odin 3.

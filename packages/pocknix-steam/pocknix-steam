@@ -19,6 +19,25 @@ mark() {
 # then the aarch64 shim dir.
 LDLP="${CLIENT_DIR}:${STEAM}/lib/aarch64-linux-gnu"
 
+# El bake de la imagen copia ~/.local/share/Steam pero no siempre los enlaces
+# de ~/.steam. Steam aborta con "Steam data link does not exist" sin ellos.
+# Repararlos aquí es idempotente y no depende del orden del build.
+ensure_steam_dot_links() {
+  local dot="${HOME}/.steam"
+  mkdir -p "${dot}" "${STEAM}" 2>/dev/null || return 0
+  local pair name target
+  for pair in "steam ../.local/share/Steam" "root ../.local/share/Steam" \
+              "sdk32 ../.local/share/Steam/linux32" "sdk64 ../.local/share/Steam/linux64" \
+              "sdkarm64 ../.local/share/Steam/linuxarm64" "bin32 ../.local/share/Steam/ubuntu12_32" \
+              "bin64 ../.local/share/Steam/ubuntu12_64"; do
+    name=${pair%% *}; target=${pair#* }
+    if [ ! -e "${dot}/${name}" ] || [ -L "${dot}/${name}" ]; then
+      ln -sfn "${target}" "${dot}/${name}" 2>/dev/null || true
+    fi
+  done
+}
+ensure_steam_dot_links
+
 # Seeded at BUILD time, so an absent tree is unrecoverable here, not something to fall back from.
 if [ ! -x "${CLIENT}" ]; then
   echo "[pocknix-steam] native Steam client missing at ${CLIENT} — the build-time bake didn't seed it." >&2
@@ -146,10 +165,19 @@ export STEAM_GAMESCOPE_TEARING_SUPPORTED=1
 # "el panel no reporta HDR" y no sirve; ver PENDIENTES bloque E). El HDR por defecto APAGADO
 # se resuelve aparte (sembrar el cliente con HDR off / forzar el atomo en la sesion).
 export STEAM_GAMESCOPE_HDR_SUPPORTED=1
+# La capa WSI de gamescope solo expone VK_EXT_hdr_metadata a los juegos si
+# ENABLE_HDR_WSI=1; sin esto el panel reporta HDR pero el juego no lo ve.
+export ENABLE_HDR_WSI=1
+export DXVK_HDR=1
+export PROTON_ENABLE_HDR=1
 # Identifica el panel interno (edidless) para que gamescope enganche el perfil de color/HDR de
 # /usr/share/gamescope/scripts/10-armada/ayn.icna3520.oled.lua (650 nits, gamma 2.2). Sin esto el
 # panel de la Odin no reporta HDR y el QAM no ofrece la opcion. (portado de armada-os)
-export GAMESCOPE_INTERNAL_DEVICE_ID=ayn-odin-3
+case "${POCKNIX_DEVICE:-}" in
+  odin3portal) GAMESCOPE_INTERNAL_DEVICE_ID=ayn-odin-3-portal ;;
+  *)           GAMESCOPE_INTERNAL_DEVICE_ID=ayn-odin-3 ;;
+esac
+export GAMESCOPE_INTERNAL_DEVICE_ID
 export STEAMOS_STEAM_REBOOT_SENTINEL="/tmp/steamos-reboot-sentinel"
 export REBOOT_SENTINEL="$STEAMOS_STEAM_REBOOT_SENTINEL"
 export STEAMOS_STEAM_SHUTDOWN_SENTINEL="/tmp/steamos-shutdown-sentinel"
