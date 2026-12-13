@@ -322,3 +322,6 @@
   que instalar OpenABL antes de probar. Pendiente: instalarlo y arrancar la SD.
 - `pocknix-steam` queda con la reparación idempotente de `~/.steam` (pkgrel 80)
   para nuestras imágenes, aunque la beta de Shuuri es independiente.
+- Reporte enviado a `shuuri-labs/pocknix-os#217` (comment 7669565498): la beta 0.1.0-10 no trae
+  `/etc/steamos-oobe-image` ni los stubs mandatory/initial; Steam salta la OOBE y pide login sin red.
+
