@@ -1,3 +1,15 @@
+## 📅 13 de diciembre 2026 — Dock/DP y audio de la Portal
+
+### ✅ USB-C DisplayPort, USB y audio
+- Kernel **7.2.15-23**: reactivados 0620-0624, UCSI 0625 (ROCKNIX #3680) y guard
+  WCD939x 0626 (Armada #755).
+- Dock forzado a **Pin Assignment D** (2 lanes DP + USB3): TV, teclado Logitech y
+  Ethernet estables; con 4 lanes el xHCI moria.
+- Audio por `hw:0,3`, sink `dp_audio` por defecto y teclas de volumen sobre el.
+- Servicios `pocknix-dp-force` y `pocknix-dp-audio`; retirada la regla udev que
+  bloqueaba el xHCI.
+- Pendiente: probar suspension con el stack de DP.
+
 # Changelog — Pocknix Odin 3
 
 *La historia de qué se ha añadido y quitado en el proyecto, en orden. Para el detalle

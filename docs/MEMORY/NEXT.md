@@ -13,6 +13,8 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 
 > **12/12/2026 — Suspensión/carga/mandos**: `s2idle` y `deep` OK, PD 9 V/3 A, audio/mic/rumble OK;
 > `pocknix-gamepad-quit` reinstalado. Siguiente: CDSP/NPU; DP/dock y sensores locales pendientes.
+- **13/12/2026 — Dock/DP Portal**: resuelto con kernel 7.2.15-23, force_dp D y audio dp_audio. Pendiente validar suspension.
+
 > **13/12/2026 — SD Shuuri Pocknix**: la tarjeta anterior no era la beta oficial; ya está
 > escrita la `v0.5.0-odin3-beta.1` verificada. Falta instalar OpenABL en la Odin 3 y arrancar
 > la SD. Ver `docs/SHUURI-SD-20261213.md`.

@@ -325,3 +325,23 @@
 - Reporte enviado a `shuuri-labs/pocknix-os#217` (comment 7669565498): la beta 0.1.0-10 no trae
   `/etc/steamos-oobe-image` ni los stubs mandatory/initial; Steam salta la OOBE y pide login sin red.
 
+
+## 13/12/2026 — Dock/DP y audio de la Portal resueltos
+
+- Kernel **7.2.15-23** instalado en la Portal. Se reactivan `0620`-`0624` (altmode,
+  host role, combo PHY, WCD mux) y se anaden `0625` (UCSI no pisa el mux, ROCKNIX
+  #3680) y `0626` (guard WCD939x de Armada #755).
+- El dock se fuerza a **Pin Assignment D (2 lanes DP + USB3)**; con C/E de 4 lanes
+  el xHCI moria a los ~10 s y desaparecian teclado Ethernet. Con D: TV, teclado
+  Logitech y Ethernet `r8152` estables.
+- Audio DP: PCM `hw:0,3` (MultiMedia4). Servicio de usuario `pocknix-dp-audio`
+  activa el mixer, crea `dp_audio`, lo deja por defecto y mueve los streams;
+  `pocknix-audio-jack` se ajusta para no devolver el default al altavoz. Las
+  teclas de volumen actuan sobre `dp_audio`.
+- `pocknix-dp-force.service` deja `force_dp=1` al arrancar. La regla udev de USB
+  que colgaba xHCI se retiro.
+- Rollback de kernel: `-21` en `/home/deck` y en
+  `/run/media/fransis/ROMS16TB/calvos-portal-kernel-7.2.15-21/`.
+- Pendiente: validar suspension con este stack (0620-0624 se habian retirado por
+  una regresion de suspend).
+

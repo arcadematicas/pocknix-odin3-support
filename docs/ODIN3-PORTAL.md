@@ -301,3 +301,11 @@ Estado y pendientes:
   [`OPENABL-FASTBOOT-SIN-ROOT.md`](OPENABL-FASTBOOT-SIN-ROOT.md).
 - Backups: `~/openabl-backup/` en el portátil (`abl_a-v1.2.img`, `abl_b-stock.img`,
   `misc-before.img`). En la consola, `pocknix-update-abl` deja los `.img` en `/flash`.
+
+
+## 13/12/2026 — Dock/DP y audio resueltos
+
+Kernel **7.2.15-23** con 0620-0624, UCSI 0625 y WCD939x 0626. El dock se fuerza a
+Pin Assignment D (2 lanes DP + USB3); C/E de 4 lanes mataba el xHCI. TV, teclado y
+Ethernet estables. Audio por `hw:0,3` con sink `dp_audio` por defecto y servicio
+`pocknix-dp-audio`; volumen sobre `dp_audio`. Pendiente validar suspension.
