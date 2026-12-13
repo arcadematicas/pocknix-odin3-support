@@ -63,7 +63,7 @@ def memory_gb():
     return round(used, 1), round(total_gb, 1)
 
 used, total = memory_gb()
-print(json.dumps({
+payload = {
     "cpu_temp": max_thermal(("cpu-", "cpuss-")),
     "gpu_temp": max_thermal(("gpuss",)),
     "cpu_mhz": cpu_freq_mhz(),
@@ -71,4 +71,10 @@ print(json.dumps({
     "fan_pct": fan_percent(),
     "mem_used": used,
     "mem_total": total,
-}))
+}
+print(json.dumps(payload))
+try:
+    with open("/tmp/pocknix-sensors.last", "w") as f:
+        f.write(json.dumps(payload))
+except Exception:
+    pass
