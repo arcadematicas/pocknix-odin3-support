@@ -54,6 +54,8 @@ lo que es acción nuestra; así no se confunde "abierto" con "pendiente de nosot
 | 2026-10-29 | Moonlight | https://github.com/moonlight-stream/moonlight-qt/issues/2081 | Issue | open · 1 comentario · 29/10 | ellos | HDR ARM; esperar. |
 | 2026-09-22 | Proton Salkim | https://github.com/nanomatters/proton-salkim/issues/61 | Issue | open · 0 comentarios · 22/09 | ellos | Builds ARM64; esperar. |
 
+| 2026-12-13 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/issues/217#issuecomment-7669565498 | Comment | open · 1 comentario (nuestro) · 13/12 | ellos | Beta Odin 3: falta `/etc/steamos-oobe-image` y los stubs mandatory/initial; Steam salta la OOBE y pide login sin WiFi. Solución de nuestro árbol descrita; esperar respuesta. |
+
 ## Novedades de distribuciones (11/12/2026)
 
 - **ArmadaOS 20261109** — soporte de AYN Odin 3 Portal: pantalla OLED 60/120 Hz, táctil, audio,
