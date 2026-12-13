@@ -1,0 +1,65 @@
+# Dock USB-C/DP — estado y pendiente urgente (13/12/2026)
+
+## Estado que funciona ahora mismo (Portal, 15:43)
+
+- **TV:** `DP-1` connected, EDID 256 B, `1920x1080@60`, `DSI-1` disabled.
+- **USB:** hub USB3 `0bda:0411` a **5000**, mando 8BitDo, receptor Logitech y
+  Ethernet `r8152` a **5000**.
+- **Red:** `enu1u4` a **1000 Mb/s**, carrier on.
+- **Audio DP:** sink `ALSA Sink on hw:0,3` como predeterminado.
+
+## Secuencia que lo hace funcionar
+
+1. `echo host > /sys/class/usb_role/a600000.usb-role-switch/role`
+   - UCSI ya dice `data_role=host [device]`, pero el role switch se queda en
+     `device`. Sin esto no hay xHCI ni USB.
+2. `echo -1 > /sys/module/usbcore/parameters/autosuspend`
+   - Con `autosuspend=2` el hub USB3 desaparece a los ~9 s y cae a USB2.
+3. `echo rev > /sys/devices/platform/pmic-glink/pmic_glink.altmode.0/force_dp`
+   y después `echo c > .../force_dp`
+   - Orientación reverse + **Pin Assignment C (4 carriles)**. Con **D** el DP
+     queda `connected` sin EDID (0 B) y no hay imagen. Con C se lee el EDID.
+4. KScreen activa `DP-1` y desactiva `DSI-1` automáticamente.
+
+## Pendiente urgente
+
+- **Persistencia al arranque/hotplug:** servicio que detecte
+  `typec/port0/data_role` en `host`, ponga `usb_role=host`, `autosuspend=-1` y
+  `force_dp rev+c`. Retirar/reescribir las reglas udev 80 y 81, que fuerzan
+  **D** y pisan el estado bueno.
+- **Validar 3 ciclos** de arranque con dock y sin dock; comprobar que no rompe
+  suspensión ni el arranque sin dock.
+- **4K:** el EDID llega solo con 256 B (bloque base); faltan los modos 4K de la
+  extensión CEA que Android sí ve. Revisar lectura EDID/AUX de `msm_dp`.
+- **Audio DP:** validar volumen/teclas y el perfil UCM `Dock`; hoy el sink existe
+  y es el predeterminado.
+- **NB7VPQ904M:** `i2c-4 0x1c` no ACK; errores `geni_i2c a94000` +
+  `gpi a00000.dma-controller`. Con C no bloquea el EDID, pero hay que investigar
+  si falta `enable-gpios`, si el chip no está poblado en la Portal o si el bus
+  GPI está roto. Referencia: parche `0052`, Armada #950, ROCKNIX #3680.
+- **Estabilidad xHCI:** confirmar que el hub USB3 aguanta >10 min con
+  `autosuspend=-1`; si vuelve a caer, revisar el bug de xHCI/Armada.
+
+## Cómo reproducir el estado bueno
+
+```sh
+echo host > /sys/class/usb_role/a600000.usb-role-switch/role
+echo -1 > /sys/module/usbcore/parameters/autosuspend
+echo rev > /sys/devices/platform/pmic-glink/pmic_glink.altmode.0/force_dp
+echo c   > /sys/devices/platform/pmic-glink/pmic_glink.altmode.0/force_dp
+```
+
+## Implementado 13/12/2026 15:44
+
+- `/usr/local/bin/pocknix-dock-mode` + `pocknix-dock-mode.service` (systemd,
+  enabled): detecta `typec/port0` con rol `host`, pone `usb_role=host`,
+  `autosuspend=-1` y fuerza `rev` + `c` si el mux no está en C.
+- Reglas udev `80-sm8750-typec-dp.rules` y `81-pocknix-usb3-dp.rules`
+  desactivadas (`.disabled`): forzaban D y pisaban el estado bueno.
+- Verificado en caliente: `DP-1 connected`, EDID 256 B, `1920x1080@60`,
+  `DSI-1 disabled`; hub USB3 5000, 8BitDo, Logitech, `r8152` 5000; `enu1u4`
+  1000 Mb/s; sink DP `hw:0,3` predeterminado.
+- **Pendiente de validar:** arranque con dock y sin dock (3 ciclos), hotplug,
+  estabilidad >10 min, 4K/EDID extendido, audio/volumen, NB7 i2c 0x1c sin ACK.
+- El binario/servicio aún no está empaquetado en `pocknix-bsp-sm8750`; ahora vive
+  solo en la Portal.

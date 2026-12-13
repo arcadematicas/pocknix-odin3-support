@@ -113,3 +113,15 @@ Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloqu
 
 > **12/12/2026 — pendiente Portal**: commitear keyring/welcome/launcher Zelda; probar Shuuri en SD;
 > CDSP/NPU, suspensión/DP y micrófono siguen pendientes. RP5 solo release.
+
+## URGENTE 13/12/2026 — Dock: persistir TV + USB3
+
+Ver `docs/DOCK-URGENTE-2026-12-13.md`. Estado bueno confirmado: DP-1 1080p,
+USB3 5000, Ethernet 1000 y audio `hw:0,3`. La secuencia es `usb_role=host` ->
+`autosuspend=-1` -> `force_dp rev` + `force_dp c`. Falta hacerlo persistente,
+retirar las reglas udev que fuerzan D, validar 3 arranques y revisar EDID 4K/AUX
+y el NB7 (i2c 0x1c sin ACK).
+
+- **13/12 15:44**: instalado `pocknix-dock-mode.service` en la Portal para
+  persistir USB host + autosuspend -1 + DP C; reglas 80/81 desactivadas. Falta
+  validar arranque/hotplug y empaquetarlo en `pocknix-bsp-sm8750`.

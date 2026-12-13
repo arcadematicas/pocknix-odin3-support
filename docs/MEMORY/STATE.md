@@ -345,3 +345,12 @@
 - Pendiente: validar suspension con este stack (0620-0624 se habian retirado por
   una regresion de suspend).
 
+
+### Corrección 13/12/2026 15:43 — dock con TV + USB3
+
+El estado anterior (D + sin USB3) no es el bueno. La combinación que funciona
+es **USB role host + autosuspend -1 + Pin Assignment C (4 carriles) con
+orientación reverse**. Con eso: DP-1 1080p con EDID, hub USB3 5000, Ethernet
+1000 y audio `hw:0,3`. No es persistente aún; ver
+`docs/DOCK-URGENTE-2026-12-13.md`. Las reglas udev 80/81 que fuerzan D deben
+retirarse o reescribirse.
