@@ -354,3 +354,12 @@ orientación reverse**. Con eso: DP-1 1080p con EDID, hub USB3 5000, Ethernet
 1000 y audio `hw:0,3`. No es persistente aún; ver
 `docs/DOCK-URGENTE-2026-12-13.md`. Las reglas udev 80/81 que fuerzan D deben
 retirarse o reescribirse.
+
+### Corrección final 13/12/2026 15:54 — dock estable TV + USB2
+
+Validado tras reinicio: DP C con EDID 256 B y 1080p; USB2 (8BitDo, Logitech,
+`r8152` 480), Ethernet 1000 y audio `hw:0,3`. El USB3 se desactiva a propósito
+(regla 83) porque con DP C mata el xHCI. Servicio `pocknix-dock-mode` y reglas
+80/81/83 documentados en `docs/DOCK-URGENTE-2026-12-13.md`. Pendiente: 4K,
+audio/UCM, USB3/D+NB7, empaquetado y suspensión. Añadido a NEXT el repaso del
+Proton ARM de Armada (game-launch/fixups/proton-inject).

@@ -125,3 +125,14 @@ y el NB7 (i2c 0x1c sin ACK).
 - **13/12 15:44**: instalado `pocknix-dock-mode.service` en la Portal para
   persistir USB host + autosuspend -1 + DP C; reglas 80/81 desactivadas. Falta
   validar arranque/hotplug y empaquetarlo en `pocknix-bsp-sm8750`.
+
+## Pendiente 13/12 — Proton ARM de Armada
+
+Revisar `docs/ARMADAOS-STUDY.md` §4 y `docs/ARMADAOS-IMPL.md` §3:
+`proton-cachyos-11.0-arm64`, `armada-game-launch` (FEX profiles + inyección de
+`libwayland-client.so.0`/`libxkbcommon.so.0` x86 en el prefijo, reparación de
+`VID_28DE` en `system.reg`, `DXVK_HUD=none`) y `armada-fixups` (normaliza el id
+`proton-cachyos-11.0-arm64` y el wildcard `"0"` de `CompatToolMapping`).
+Pocknix ya tiene `pocknix-proton-wrapper`; faltan inyección x86 y reparación del
+mando. Orden de Proton probado en SM8750:
+`proton-experimental-arm64:proton_11-arm64:proton-cachyos-11.0-arm64`.

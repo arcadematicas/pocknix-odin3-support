@@ -63,3 +63,16 @@ echo c   > /sys/devices/platform/pmic-glink/pmic_glink.altmode.0/force_dp
   estabilidad >10 min, 4K/EDID extendido, audio/volumen, NB7 i2c 0x1c sin ACK.
 - El binario/servicio aún no está empaquetado en `pocknix-bsp-sm8750`; ahora vive
   solo en la Portal.
+
+## Corrección final 13/12/2026 15:54 (validado tras reinicio)
+
+- Estado estable: **DP-1 connected**, EDID 256 B, 1920x1080@60, DSI-1 off;
+  **USB2** hub `0bda:5411`, 8BitDo, Logitech y `r8152` a 480; `enu1u4` con
+  enlace 1000 Mb/s; sink DP `hw:0,3` predeterminado.
+- **USB3 no es viable con C:** el hub SuperSpeed (2-1) mata el xHCI. La regla
+  `83-pocknix-usb2-disable-ss.rules` desactiva `usb2-port1` antes de que
+  enumere; el dock queda en USB2 y el xHCI aguanta.
+- El servicio `pocknix-dock-mode` ahora fuerza **C antes** de poner `usb_role`
+  en host y desactiva el puerto SS. Validado en arranque real.
+- Pendiente: 4K (extensión EDID/AUX), audio/volumen y UCM Dock, USB3/D+NB7,
+  empaquetar servicio/reglas en BSP, y validar suspensión.
