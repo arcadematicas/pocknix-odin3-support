@@ -25,6 +25,8 @@ if id deck >/dev/null 2>&1; then
     install -Dm644 pocknix-dp-audio.service /home/deck/.config/systemd/user/pocknix-dp-audio.service
     chown -R deck:deck /home/deck/.local/bin/pocknix-dp-audio /home/deck/.config/systemd/user/pocknix-dp-audio.service
     su - deck -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user daemon-reload; XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user enable --now pocknix-dp-audio.service' || true
+    # The EQ filter-chain sink (AYN Odin 3 Portal EQ) fights dp_audio and recreates itself.
+    su - deck -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user disable --now filter-chain.service' || true
 fi
 
 echo "portal dock/audio glue installed; reboot to validate"
