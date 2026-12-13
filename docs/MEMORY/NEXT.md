@@ -136,3 +136,8 @@ Revisar `docs/ARMADAOS-STUDY.md` §4 y `docs/ARMADAOS-IMPL.md` §3:
 Pocknix ya tiene `pocknix-proton-wrapper`; faltan inyección x86 y reparación del
 mando. Orden de Proton probado en SM8750:
 `proton-experimental-arm64:proton_11-arm64:proton-cachyos-11.0-arm64`.
+
+- **13/12 16:09 audio**: el salto TV/consola era `filter-chain.service`
+  (`AYN Odin 3 Portal EQ`, priority 2000) + el bucle de `pocknix-dp-audio`.
+  Servicio de EQ desactivado y bucle corregido; default `dp_audio` estable.
+  Pendiente: EQ condicional sin dock y empaquetado.

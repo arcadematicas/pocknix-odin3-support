@@ -76,3 +76,18 @@ echo c   > /sys/devices/platform/pmic-glink/pmic_glink.altmode.0/force_dp
   en host y desactiva el puerto SS. Validado en arranque real.
 - Pendiente: 4K (extensión EDID/AUX), audio/volumen y UCM Dock, USB3/D+NB7,
   empaquetar servicio/reglas en BSP, y validar suspensión.
+
+## Audio TV/consola — corregido 13/12/2026 16:09
+
+- Causa: el servicio de usuario `filter-chain.service` mantenía el sink
+  `AYN Odin 3 Portal EQ` (`priority.session=2000`) y lo recreaba; el default
+  alternaba `dp_audio` <-> `AYN Odin 3 Portal EQ`. Además `pocknix-dp-audio`
+  movía cada segundo los streams del altavoz a DP, así que gamescope/Steam
+  volvían a engancharlos y se oía el salto TV <-> consola.
+- Fix aplicado:
+  - `systemctl --user stop/disable filter-chain.service` (sin EQ, el default
+    queda en `dp_audio`; estable 15 s).
+  - `pocknix-dp-audio` ya no mueve streams en cada vuelta: solo al conectar el
+    dock; mantiene `dp_audio` como default y crea el sink si falta.
+- Pendiente: recuperar el EQ solo cuando no haya dock (o bajar su prioridad y
+  no recrearlo), empaquetar el cambio en el BSP y validar en modo juego.
