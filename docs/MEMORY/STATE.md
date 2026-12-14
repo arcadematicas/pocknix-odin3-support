@@ -406,3 +406,4 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
 - Otros hilos: Zelda PR #2 cerrado por ghost19880; issue #7 (zoom) abierto y
   favorable. Hooandee PR #1524 sigue sin review; #1259 sin comentarios; shuuri
   #217 sin respuesta; ROCKNIX #3680/#3655 sin comentarios.
+- **Kernel 7.2.15-24** compilado con el DTS nuevo (Portal sin NB7, `7268c15e`) y empaquetado aarch64: `/home/fransis/linux-pocknix-sm8750-7.2.15-24-aarch64.pkg.tar.zst`. No instalado en remoto; falta probar arranque y luego BSP 74.
