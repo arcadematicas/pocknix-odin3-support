@@ -156,3 +156,15 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
   `armada-game-launch` (#839/#1101); ROCKNIX 14/12 solo kernel config/S922X.
 - BSP **0.2.0-74** compilado OK (`makepkg --nodeps`); paquete en `/home/fransis/pocknix-bsp-sm8750-0.2.0-74-any.pkg.tar.zst`. Falta instalarlo en la Portal (apagada) y validar.
 - **Panel de Control 0.109.1** re-vendorizado en `pocknix-decky` **0.1.0-85** (commit **a7a98176**): parche ARM MAKO rebasado a `mako.py` 5.5.0 y build OK. Paquete en `/home/fransis/pocknix-decky-0.1.0-85-any.pkg.tar.zst`; falta instalar en la Portal (apagada).
+
+## 14/12/2026 14:10 — Portal accesible por Tailscale (fuera de casa)
+
+- Portal en `100.126.142.62` (Wi-Fi 192.168.1.17, sin dock conectado).
+- Instalado `pocknix-decky 0.1.0-85` (snapshot 0014). Panel de Control del
+  sistema 0.109.1; copia de `homebrew` actualizada de 0.102.0 a 0.109.1 con
+  backup `.bak-v0.102.0-20261214`; `pocknix-panel-control-patch` aplicó MAKO
+  arm64 y el puente de energía; Decky Loader reiniciado.
+- **No** se instaló `pocknix-bsp-sm8750 0.2.0-74`: el kernel de la Portal sigue
+  en 7.2.15-23 y el BSP 74 asume 0618 (kernel 24) para el UCM Dock; instalarlo
+  antes podría tumbar el perfil de audio. Queda pendiente de kernel 24.
+- `pocknix-bsp-sm8750` sigue 0.2.0-71, `pocknix-steam` 0.1.0-79.
