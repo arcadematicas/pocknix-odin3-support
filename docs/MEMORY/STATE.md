@@ -387,3 +387,22 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
   en 7.2.15-23 y el BSP 74 asume 0618 (kernel 24) para el UCM Dock; instalarlo
   antes podría tumbar el perfil de audio. Queda pendiente de kernel 24.
 - `pocknix-bsp-sm8750` sigue 0.2.0-71, `pocknix-steam` 0.1.0-79.
+
+## 14/12/2026 tarde — widget, Proton y pistas de Armada
+
+- Widget propio retirado; instalado **KVitals** (`org.kde.plasma.kvitals`, applet 26)
+  desde el repo de Yassine Amjad; `ksystemstats` activo. Muestra CPU/RAM/temp/freq;
+  ventilador solo si KSysGuard lo expone.
+- **Proton**: `pocknix-steam 0.1.0-81` (commit `d698f08b`) con
+  `fix-compat-mapping.py`: borra el wildcard `"0"` de `CompatToolMapping` antes de
+  arrancar Steam (con backup). Instalado en la Portal; config limpio.
+- **NB7/Portal**: Armada **#949** confirma que la Portal no tiene NB7VPQ904M en
+  SS; nuestro DTS común lo añadía. Corregido en `7268c15e`: SS directo en común,
+  NB7 solo en Odin 3. Build de kernel lanzado.
+- Armada **#949** además: UCSI manda `TYPEC_STATE_USB` tras DP C y apaga el PHY
+  combo; workaround confirmado: unbind de `pmic_glink.ucsi.0` (coste: sin gadget
+  USB). **#958/#960** merged 10/12 (DP interrupts/suspensión DP-only; parches
+  0627-0632) pendientes de portar.
+- Otros hilos: Zelda PR #2 cerrado por ghost19880; issue #7 (zoom) abierto y
+  favorable. Hooandee PR #1524 sigue sin review; #1259 sin comentarios; shuuri
+  #217 sin respuesta; ROCKNIX #3680/#3655 sin comentarios.
