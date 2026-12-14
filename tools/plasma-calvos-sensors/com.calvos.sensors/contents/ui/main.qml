@@ -60,19 +60,28 @@ PlasmoidItem {
         connectedSources: ["/home/deck/.local/bin/pocknix-sensors"]
         interval: 2000
 
-        onNewData: (sourceName, data) => {
-            if (data.exitCode !== 0) {
+        onNewData: function(sourceName, data) {
+            var raw = data ? data.stdout : "";
+            if (Array.isArray(raw)) {
+                raw = raw.join("");
+            }
+            raw = String(raw || "").trim();
+            if (raw.length === 0) {
                 return;
             }
+            var j;
             try {
-                const j = JSON.parse(data.stdout);
-                root.cpuText = "CPU  " + j.cpu_temp.toFixed(1) + " °C  " + j.cpu_mhz + " MHz";
-                root.gpuText = "GPU  " + j.gpu_temp.toFixed(1) + " °C  " + j.gpu_mhz + " MHz";
-                root.fanText = "FAN  " + j.fan_pct + " %";
-                root.ramText = "RAM  " + j.mem_used.toFixed(1) + " / " + j.mem_total.toFixed(1) + " GB";
+                j = JSON.parse(raw);
             } catch (e) {
-                // keep previous values
+                return;
             }
+            if (!j || typeof j.cpu_temp === "undefined") {
+                return;
+            }
+            root.cpuText = "CPU  " + Number(j.cpu_temp).toFixed(1) + " °C  " + Math.round(Number(j.cpu_mhz)) + " MHz";
+            root.gpuText = "GPU  " + Number(j.gpu_temp).toFixed(1) + " °C  " + Math.round(Number(j.gpu_mhz)) + " MHz";
+            root.fanText = "FAN  " + Math.round(Number(j.fan_pct)) + " %";
+            root.ramText = "RAM  " + Number(j.mem_used).toFixed(1) + " / " + Number(j.mem_total).toFixed(1) + " GB";
         }
     }
 }
