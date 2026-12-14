@@ -155,3 +155,4 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
   FPS/temperaturas); Armada 13/12 integró wrappers de plugins en
   `armada-game-launch` (#839/#1101); ROCKNIX 14/12 solo kernel config/S922X.
 - BSP **0.2.0-74** compilado OK (`makepkg --nodeps`); paquete en `/home/fransis/pocknix-bsp-sm8750-0.2.0-74-any.pkg.tar.zst`. Falta instalarlo en la Portal (apagada) y validar.
+- **Panel de Control 0.109.1** re-vendorizado en `pocknix-decky` **0.1.0-85** (commit **a7a98176**): parche ARM MAKO rebasado a `mako.py` 5.5.0 y build OK. Paquete en `/home/fransis/pocknix-decky-0.1.0-85-any.pkg.tar.zst`; falta instalar en la Portal (apagada).
