@@ -133,11 +133,24 @@ Revisar `docs/ARMADAOS-STUDY.md` §4 y `docs/ARMADAOS-IMPL.md` §3:
 `libwayland-client.so.0`/`libxkbcommon.so.0` x86 en el prefijo, reparación de
 `VID_28DE` en `system.reg`, `DXVK_HUD=none`) y `armada-fixups` (normaliza el id
 `proton-cachyos-11.0-arm64` y el wildcard `"0"` de `CompatToolMapping`).
-Pocknix ya tiene `pocknix-proton-wrapper`; faltan inyección x86 y reparación del
-mando. Orden de Proton probado en SM8750:
+Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repair_wedged_controller`, `DXVK_HUD=none` y los `.so` en `pocknix-steam/proton-inject`; NO reimplementar eso. Pendiente: revisar `armada-fixups`, los nuevos wrappers de plugins de Armada (#839/#1101) y probar el mando en un juego x86. Orden de Proton probado en SM8750:
 `proton-experimental-arm64:proton_11-arm64:proton-cachyos-11.0-arm64`.
 
 - **13/12 16:09 audio**: el salto TV/consola era `filter-chain.service`
   (`AYN Odin 3 Portal EQ`, priority 2000) + el bucle de `pocknix-dp-audio`.
   Servicio de EQ desactivado y bucle corregido; default `dp_audio` estable.
   Pendiente: EQ condicional sin dock y empaquetado.
+
+
+## 14/12/2026 — avances con el PC despierto (Portal apagada)
+
+- Empaquetado en `pocknix-bsp-sm8750` (commit **8b3c8cd0**, pusheado):
+  `pocknix-dock-mode` + servicio systemd, regla udev 83, `pocknix-dp-audio` +
+  servicio de usuario, y regla 80 con guarda para no tocar el camino del Odin 3.
+  El script y la regla 83 solo actúan si el modelo es `*Portal*`.
+- Falta construir/instalar el BSP y validar en la Portal (estaba apagada).
+- Pendiente Portal: 4K/EDID CEA, NB7 `i2c 0x1c`, EQ condicional sin dock,
+  suspensión, confirmar widget y empaquetarlo si se queda.
+- Novedades: Hooandee Panel **0.109.1** (13/12 23:24) y 0.109.0 (HUD v2 con
+  FPS/temperaturas); Armada 13/12 integró wrappers de plugins en
+  `armada-game-launch` (#839/#1101); ROCKNIX 14/12 solo kernel config/S922X.

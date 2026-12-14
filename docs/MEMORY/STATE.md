@@ -363,3 +363,13 @@ Validado tras reinicio: DP C con EDID 256 B y 1080p; USB2 (8BitDo, Logitech,
 80/81/83 documentados en `docs/DOCK-URGENTE-2026-12-13.md`. Pendiente: 4K,
 audio/UCM, USB3/D+NB7, empaquetado y suspensión. Añadido a NEXT el repaso del
 Proton ARM de Armada (game-launch/fixups/proton-inject).
+
+
+### 14/12/2026 — BSP del dock empaquetado
+
+`pocknix-os` **8b3c8cd0**: `pocknix-bsp-sm8750` instala `pocknix-dock-mode`,
+`pocknix-dp-audio`, la regla 83 y la 80 con guarda Portal; el servicio queda
+habilitado en `multi-user.target` y el de audio en `default.target` del usuario.
+Pendiente build/instalación y pruebas en la Portal (apagada). Proton ARM: la
+inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
+`armada-fixups`/wrappers #839 y probar mando.
