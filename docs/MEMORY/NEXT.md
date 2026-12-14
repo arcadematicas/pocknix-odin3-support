@@ -154,3 +154,4 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
 - Novedades: Hooandee Panel **0.109.1** (13/12 23:24) y 0.109.0 (HUD v2 con
   FPS/temperaturas); Armada 13/12 integró wrappers de plugins en
   `armada-game-launch` (#839/#1101); ROCKNIX 14/12 solo kernel config/S922X.
+- BSP **0.2.0-74** compilado OK (`makepkg --nodeps`); paquete en `/home/fransis/pocknix-bsp-sm8750-0.2.0-74-any.pkg.tar.zst`. Falta instalarlo en la Portal (apagada) y validar.

@@ -373,3 +373,4 @@ habilitado en `multi-user.target` y el de audio en `default.target` del usuario.
 Pendiente build/instalación y pruebas en la Portal (apagada). Proton ARM: la
 inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
 `armada-fixups`/wrappers #839 y probar mando.
+- BSP **0.2.0-74** compilado OK (`makepkg --nodeps`); paquete en `/home/fransis/pocknix-bsp-sm8750-0.2.0-74-any.pkg.tar.zst`. Falta instalarlo en la Portal (apagada) y validar.
