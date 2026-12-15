@@ -1,0 +1,47 @@
+#!/bin/sh
+# AYN Odin 3 Portal: keep KScreen outputs in sync with the USB-C dock.
+# Plasma desktop only: in game mode gamescope owns DRM and there is no
+# wayland-1 socket, so kscreen-doctor aborts and floods systemd-coredump.
+set -u
+UID_NUM=$(id -u)
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/${UID_NUM}}"
+STATE_FILE="${XDG_STATE_HOME:-${HOME:-/home/deck}/.local/state}/pocknix-session"
+ulimit -c 0 2>/dev/null || true
+
+while :; do
+  session="$(cat "$STATE_FILE" 2>/dev/null || echo gamescope)"
+  case "$session" in
+    plasma|desktop) ;;
+    *) sleep 2; continue ;;
+  esac
+
+  wayland=""
+  for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+    [ -S "$s" ] || continue
+    wayland="${s##*/}"
+    break
+  done
+  if [ -z "$wayland" ]; then
+    sleep 2
+    continue
+  fi
+  export WAYLAND_DISPLAY="$wayland"
+
+  if [ "$(cat /sys/class/drm/card1-DP-1/status 2>/dev/null)" = "connected" ]; then
+    out=$(kscreen-doctor -o 2>/dev/null) || { sleep 2; continue; }
+    # TV only: the internal panel is disabled while the dock drives DP.
+    if printf '%s\n' "$out" | sed -n '/DSI-1/,/Geometry/p' | grep -q enabled; then
+      kscreen-doctor output.DSI-1.disable >/dev/null 2>&1 || true
+    fi
+    if printf '%s\n' "$out" | sed -n '/DP-1/,/Geometry/p' | grep -q disabled; then
+      kscreen-doctor output.DP-1.enable output.DP-1.priority.1 >/dev/null 2>&1 || true
+    fi
+  else
+    out=$(kscreen-doctor -o 2>/dev/null) || { sleep 2; continue; }
+    # Back to the handheld: internal panel on, native 120 Hz.
+    if printf '%s\n' "$out" | sed -n '/DSI-1/,/Geometry/p' | grep -q disabled; then
+      kscreen-doctor output.DSI-1.enable output.DSI-1.mode.39 output.DSI-1.priority.1 >/dev/null 2>&1 || true
+    fi
+  fi
+  sleep 2
+done

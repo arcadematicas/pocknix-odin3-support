@@ -1,0 +1,11 @@
+[Unit]
+Description=Switch Portal KScreen outputs with the USB-C dock (desktop mode only)
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=2
+ExecStart=/usr/local/bin/pocknix-dock-display
+
+[Install]
+WantedBy=default.target
