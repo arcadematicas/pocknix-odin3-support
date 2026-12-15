@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""SteamOS-like gamepad mouse for the Plasma desktop.
+
+Moves the pointer with the sticks and maps R2 to left click and L2 to right
+click (with hold/drag support).  Used on the AYN Odin 3 Portal because the
+KWin gamecontroller plugin disables itself whenever another process reads the
+pad and its 90% trigger threshold is above the Portal R2 maximum (~166/255).
+
+Only active in the Plasma/desktop session; game mode is untouched.
+"""
+import os
+import select
+import signal
+import time
+from pathlib import Path
+
+from evdev import InputDevice, UInput, ecodes as e
+
+STATE_FILE = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "pocknix-session"
+DEADZONE = 0.25
+PRESS = 0.4
+RELEASE = 0.3
+RIGHT_TRIGGERS = (e.ABS_RZ, e.ABS_HAT2X)
+LEFT_TRIGGERS = (e.ABS_Z, e.ABS_HAT2Y)
+BASE_SPEED = 1.2
+MAX_SPEED = 7.0
+SPEED_EXP = 2.0
+RUNNING = True
+
+
+def stop(*_):
+    global RUNNING
+    RUNNING = False
+
+
+signal.signal(signal.SIGTERM, stop)
+signal.signal(signal.SIGINT, stop)
+signal.signal(signal.SIGHUP, stop)
+
+
+def is_desktop():
+    try:
+        return STATE_FILE.read_text().strip() in ("plasma", "desktop")
+    except OSError:
+        return False
+
+
+class Pad:
+    def __init__(self, dev):
+        self.dev = dev
+        caps = dev.capabilities()
+        codes = [code for code, _info in caps.get(e.EV_ABS, [])]
+        if e.ABS_X not in codes or e.ABS_Y not in codes:
+            raise ValueError("not a gamepad")
+        if not (any(c in codes for c in LEFT_TRIGGERS) and any(c in codes for c in RIGHT_TRIGGERS)):
+            raise ValueError("no triggers")
+        self.axis = {}
+        self.triggers = []
+        for code in (e.ABS_X, e.ABS_Y, e.ABS_RX, e.ABS_RY) + RIGHT_TRIGGERS + LEFT_TRIGGERS:
+            if code not in codes:
+                continue
+            try:
+                info = dev.absinfo(code)
+                center = (info.min + info.max) / 2.0
+                half = (info.max - info.min) / 2.0
+                self.axis[code] = (center, half if half else 1.0, info.min, info.max)
+            except OSError:
+                self.axis[code] = (0.0, 1.0, 0, 1)
+            if code in RIGHT_TRIGGERS or code in LEFT_TRIGGERS:
+                self.triggers.append(code)
+        self.sticks = {e.ABS_X: 0.0, e.ABS_Y: 0.0, e.ABS_RX: 0.0, e.ABS_RY: 0.0}
+
+    def norm(self, code, value):
+        center, half, _lo, _hi = self.axis.get(code, (0.0, 1.0, 0, 1))
+        v = (value - center) / half
+        v = max(-1.0, min(1.0, v))
+        return v if abs(v) >= DEADZONE else 0.0
+
+    def trigger_norm(self, code, value):
+        _center, _half, lo, hi = self.axis.get(code, (0.0, 1.0, 0, 1))
+        if hi <= lo:
+            return 0.0
+        return max(0.0, min(1.0, (value - lo) / (hi - lo)))
+
+    def update(self, ev):
+        if ev.type == e.EV_ABS:
+            if ev.code in self.sticks:
+                self.sticks[ev.code] = self.norm(ev.code, ev.value)
+            elif ev.code in self.triggers:
+                return (ev.code, self.trigger_norm(ev.code, ev.value))
+        return None
+
+
+def open_pads():
+    pads = []
+    for path in sorted(Path("/dev/input").glob("event*")):
+        try:
+            dev = InputDevice(str(path))
+        except OSError:
+            continue
+        try:
+            pads.append(Pad(dev))
+        except (ValueError, OSError):
+            dev.close()
+    return pads
+
+
+def make_mouse():
+    caps = {
+        e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT],
+        e.EV_REL: [e.REL_X, e.REL_Y],
+    }
+    return UInput(caps, name="Pocknix Gamepad Mouse", bustype=e.BUS_VIRTUAL,
+                  vendor=0x1209, product=0x0002, version=1)
+
+
+def main():
+    mouse = None
+    pads = []
+    left = right = False
+    rx = ry = 0.0
+    last_session_check = 0.0
+    desktop = False
+    try:
+        while RUNNING:
+            now = time.monotonic()
+            if now - last_session_check >= 0.5:
+                last_session_check = now
+                desktop = is_desktop()
+                if not desktop:
+                    if mouse is not None:
+                        for button, state in ((e.BTN_LEFT, left), (e.BTN_RIGHT, right)):
+                            if state:
+                                mouse.write(e.EV_KEY, button, 0)
+                        if left or right:
+                            mouse.syn()
+                        mouse.close()
+                        mouse = None
+                    for pad in pads:
+                        pad.dev.close()
+                    pads = []
+                    left = right = False
+                    rx = ry = 0.0
+                    time.sleep(0.5)
+                    continue
+
+            if mouse is None:
+                mouse = make_mouse()
+            if not pads:
+                pads = open_pads()
+                if not pads:
+                    time.sleep(0.5)
+                    continue
+
+            timeout = 0.005 if any(any(p.sticks.values()) for p in pads) else 0.05
+            try:
+                ready, _, _ = select.select([p.dev.fd for p in pads], [], [], timeout)
+            except (OSError, ValueError):
+                ready = []
+
+            changed = False
+            for pad in list(pads):
+                if pad.dev.fd not in ready:
+                    continue
+                try:
+                    events = list(pad.dev.read())
+                except OSError:
+                    try:
+                        pad.dev.close()
+                    except OSError:
+                        pass
+                    pads.remove(pad)
+                    continue
+                for ev in events:
+                    result = pad.update(ev)
+                    if result is None:
+                        continue
+                    code, value = result
+                    if code in RIGHT_TRIGGERS:
+                        if value >= PRESS and not left:
+                            left = True
+                            mouse.write(e.EV_KEY, e.BTN_LEFT, 1)
+                            changed = True
+                        elif value <= RELEASE and left:
+                            left = False
+                            mouse.write(e.EV_KEY, e.BTN_LEFT, 0)
+                            changed = True
+                    elif code in LEFT_TRIGGERS:
+                        if value >= PRESS and not right:
+                            right = True
+                            mouse.write(e.EV_KEY, e.BTN_RIGHT, 1)
+                            changed = True
+                        elif value <= RELEASE and right:
+                            right = False
+                            mouse.write(e.EV_KEY, e.BTN_RIGHT, 0)
+                            changed = True
+
+            if pads:
+                best = None
+                best_mag = 0.0
+                for pad in pads:
+                    sx, sy = pad.sticks.get(e.ABS_X, 0.0), pad.sticks.get(e.ABS_Y, 0.0)
+                    if abs(sx) + abs(sy) > best_mag:
+                        best_mag = abs(sx) + abs(sy); best = (sx, sy)
+                    sx, sy = pad.sticks.get(e.ABS_RX, 0.0), pad.sticks.get(e.ABS_RY, 0.0)
+                    if abs(sx) + abs(sy) > best_mag:
+                        best_mag = abs(sx) + abs(sy); best = (sx, sy)
+                if best is not None and (best[0] or best[1]):
+                    mag = min(1.0, (best[0] ** 2 + best[1] ** 2) ** 0.5)
+                    speed = BASE_SPEED + (MAX_SPEED - BASE_SPEED) * (mag ** SPEED_EXP)
+                    rx += best[0] * speed
+                    ry += best[1] * speed
+                    dx, dy = int(rx), int(ry)
+                    if dx or dy:
+                        mouse.write(e.EV_REL, e.REL_X, dx)
+                        mouse.write(e.EV_REL, e.REL_Y, dy)
+                        rx -= dx
+                        ry -= dy
+                        changed = True
+            if changed:
+                mouse.syn()
+    finally:
+        if mouse is not None:
+            try:
+                if left:
+                    mouse.write(e.EV_KEY, e.BTN_LEFT, 0)
+                if right:
+                    mouse.write(e.EV_KEY, e.BTN_RIGHT, 0)
+                if left or right:
+                    mouse.syn()
+                mouse.close()
+            except OSError:
+                pass
+        for pad in pads:
+            try:
+                pad.dev.close()
+            except OSError:
+                pass
+
+
+if __name__ == "__main__":
+    main()

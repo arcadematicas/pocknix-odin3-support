@@ -1,0 +1,11 @@
+[Unit]
+Description=Gamepad mouse (sticks + R2/L2 clicks) for the Plasma desktop
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/pocknix-gamepad-mouse
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

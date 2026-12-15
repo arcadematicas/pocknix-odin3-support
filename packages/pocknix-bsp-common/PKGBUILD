@@ -6,14 +6,14 @@ pkgver=0.1.0
 # 22 (16/10): pocknix-desktop (>=0.1.0-22) exige pocknix-bsp-common>=0.1.0-22; sin este bump
 # la dep no resuelve y pocknix-desktop-0.1.0-31 queda sin poder publicarse. Va junto con el
 # resto del cierre de publicacion del 16/10 (ver docs/CIERRE-20261016-PUBLICACION.md §4).
-pkgrel=31
+pkgrel=32
 pkgdesc="CalvOS shared board support: sleep.d dispatcher, suspend hooks, power-key policy, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, suspend display hook"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL2')
 # pocknix-core rides along so a plain -Syu delivers the mandatory layer to devices that
 # predate it: a new package name only reaches installed devices via a dep edge.
-depends=('sudo' 'pocknix-core')
+depends=('sudo' 'pocknix-core' 'python-evdev')
 optdepends=('inputplumber: the 001-inputplumber suspend hooks manage its USB/IP deck target'
             'scx-scheds: scx_lavd / scx_bpfland / scx_rusty for pocknix-scx.service (unit self-skips without it)')
 install=pocknix-bsp-common.install
@@ -33,8 +33,9 @@ source=('pocknix-sleep' 'sdam-debug-pre' 'sdam-debug-post'
         'pocknix-bls-deploy' '91-pocknix-bls.hook'
         'pocknix-gamepad-target' 'pocknix-gamepad-target.service'
         'pocknix-second-screen' 'pocknix-second-screen.service' '50-pocknix-second-screen.rules'
-        'iwd-wait-wlan0.conf' 'rtkit-limits.conf')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+        'iwd-wait-wlan0.conf' 'rtkit-limits.conf'
+        'pocknix-gamepad-mouse' 'pocknix-gamepad-mouse.service')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-sleep" \
@@ -111,6 +112,15 @@ package() {
   install -d "${pkgdir}/usr/lib/systemd/system/inputplumber.service.wants"
   ln -sf "../pocknix-gamepad-target.service" \
     "${pkgdir}/usr/lib/systemd/system/inputplumber.service.wants/pocknix-gamepad-target.service"
+
+  # Desktop-only gamepad mouse: sticks move the pointer, R2 = left click, L2 = right click.
+  # The daemon reads ~/.local/state/pocknix-session and stays idle in game mode.
+  install -Dm755 "${srcdir}/pocknix-gamepad-mouse" "${pkgdir}/usr/bin/pocknix-gamepad-mouse"
+  install -Dm644 "${srcdir}/pocknix-gamepad-mouse.service" \
+    "${pkgdir}/usr/lib/systemd/user/pocknix-gamepad-mouse.service"
+  install -d "${pkgdir}/usr/lib/systemd/user/default.target.wants"
+  ln -sf "../pocknix-gamepad-mouse.service" \
+    "${pkgdir}/usr/lib/systemd/user/default.target.wants/pocknix-gamepad-mouse.service"
 
   # Dual-screen boards (device.conf POCKNIX_TOUCH2_NAME): a no-op everywhere else.
   install -Dm755 "${srcdir}/pocknix-second-screen" "${pkgdir}/usr/bin/pocknix-second-screen"
