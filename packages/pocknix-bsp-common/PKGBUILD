@@ -6,7 +6,7 @@ pkgver=0.1.0
 # 22 (16/10): pocknix-desktop (>=0.1.0-22) exige pocknix-bsp-common>=0.1.0-22; sin este bump
 # la dep no resuelve y pocknix-desktop-0.1.0-31 queda sin poder publicarse. Va junto con el
 # resto del cierre de publicacion del 16/10 (ver docs/CIERRE-20261016-PUBLICACION.md §4).
-pkgrel=32
+pkgrel=33
 pkgdesc="CalvOS shared board support: sleep.d dispatcher, suspend hooks, power-key policy, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, suspend display hook"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -34,8 +34,9 @@ source=('pocknix-sleep' 'sdam-debug-pre' 'sdam-debug-post'
         'pocknix-gamepad-target' 'pocknix-gamepad-target.service'
         'pocknix-second-screen' 'pocknix-second-screen.service' '50-pocknix-second-screen.rules'
         'iwd-wait-wlan0.conf' 'rtkit-limits.conf'
-        'pocknix-gamepad-mouse' 'pocknix-gamepad-mouse.service')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+        'pocknix-gamepad-mouse' 'pocknix-gamepad-mouse.service'
+        '60-pocknix-gpu-reclaim.conf')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-sleep" \
@@ -121,6 +122,9 @@ package() {
   install -d "${pkgdir}/usr/lib/systemd/user/default.target.wants"
   ln -sf "../pocknix-gamepad-mouse.service" \
     "${pkgdir}/usr/lib/systemd/user/default.target.wants/pocknix-gamepad-mouse.service"
+
+  install -Dm644 "${srcdir}/60-pocknix-gpu-reclaim.conf" \
+    "${pkgdir}/usr/lib/tmpfiles.d/60-pocknix-gpu-reclaim.conf"
 
   # Dual-screen boards (device.conf POCKNIX_TOUCH2_NAME): a no-op everywhere else.
   install -Dm755 "${srcdir}/pocknix-second-screen" "${pkgdir}/usr/bin/pocknix-second-screen"
