@@ -74,7 +74,8 @@ no busques en el archivo de 835 KB ni en la API salvo que falte.
 - `docs/UPSTREAM-TRACKER.md` (PRs/issues ajenos).
 - `docs/BACKLOG.md` (pendientes del proyecto).
 - Chivato: `~/watch-releases/watch-releases.py`, `tools/upstream-tracker.py`,
-  `tools/check-upstream-daily.sh`; timers del PC.
+  `tools/check-upstream-daily.sh`, `tools/check-qualcomm.py`; timers del PC.
+- Qualcomm / Snapdragon: `docs/QUALCOMM-WATCH.md` (GitHub qualcomm-linux/qualcomm + CodeLinaro).
 - Telegram: `tools/calvos-tg.sh`; `~/.config/calvos-telegram.env`.
 
 ## Retroid Pocket 5 (preview)

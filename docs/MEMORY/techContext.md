@@ -38,9 +38,13 @@
 ## Chivatos / Telegram
 
 - Timers del PC: `vigilar-releases`, `revisar-upstream`, `mako-check`,
-  `vigia-odin-sync` (usuario) y `vigilar-peanuts`, `vigilar-deckard` (sistema).
+  `vigia-odin-sync`, `vigilar-qualcomm` (usuario) y `vigilar-peanuts`,
+  `vigilar-deckard` (sistema).
 - Scripts: `~/watch-releases/watch-releases.py`, `tools/upstream-tracker.py`,
-  `tools/check-upstream-daily.sh`; estado en `~/.local/share/upstream-tracker/`.
+  `tools/check-upstream-daily.sh`, `tools/check-qualcomm.py`; estados en
+  `~/.local/share/upstream-tracker/` y `~/.local/share/watch-qualcomm/`.
+- Qualcomm/Snapdragon: `docs/QUALCOMM-WATCH.md` (repos GitHub qualcomm-linux/qualcomm
+  y CodeLinaro msm-5.15 + grupo clo/la/kernel).
 - Telegram: `~/peanuts-watch/telegram.env` y `~/.config/calvos-telegram.env`
   (600); publicar con `tools/calvos-tg.sh`.
 - **Regla de uso**: solo resúmenes de bloque al tema 84 (arreglado/añadido/pendiente); nada de

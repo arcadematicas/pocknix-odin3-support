@@ -56,6 +56,14 @@ lo que es acción nuestra; así no se confunde "abierto" con "pendiente de nosot
 
 | 2026-12-13 | Pocknix (shuuri) | https://github.com/shuuri-labs/pocknix-os/issues/217#issuecomment-7669565498 | Comment | open · 1 comentario (nuestro) · 13/12 | ellos | Beta Odin 3: falta `/etc/steamos-oobe-image` y los stubs mandatory/initial; Steam salta la OOBE y pide login sin WiFi. Solución de nuestro árbol descrita; esperar respuesta. |
 
+## Vigilancia Qualcomm / Snapdragon (17/12/2026)
+
+- **Chivato diario**: `tools/check-qualcomm.py` (`vigilar-qualcomm.timer`, 09:20;
+  Telegram; estado en `~/.local/share/watch-qualcomm/state.json`).
+- **GitHub**: `qualcomm-linux/{kernel,kernel-topics,kernel-config,meta-qcom,pkg-mesa,kgsl,video-driver,trusted-firmware-a,optee_os}` y `qualcomm/{fastrpc,qcom-usb-kernel-drivers}`.
+- **CodeLinaro**: `clo/la/kernel/msm-5.15` (ramas nuevas/relevantes) y grupo `clo/la/kernel` (proyectos nuevos).
+- Detalle y criterios: `docs/QUALCOMM-WATCH.md`.
+
 ## Novedades de distribuciones (11/12/2026)
 
 - **ArmadaOS 20261109** — soporte de AYN Odin 3 Portal: pantalla OLED 60/120 Hz, táctil, audio,
