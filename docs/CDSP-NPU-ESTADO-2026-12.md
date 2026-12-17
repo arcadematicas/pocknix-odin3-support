@@ -129,3 +129,12 @@
 - https://github.com/mayusi/odin3-npu-teardown/issues/1
 - https://github.com/zrprod9-cmyk/vela/issues/7
 - https://github.com/The412Banner/Odin3Portal-Tools
+
+## Resultado 17/12/2026 — Portal (primera prueba real)
+
+- Rama `cdsp-npu-armada`; paquetes en `/home/fransis/pocknix-cdsp-20261217/`.
+- Instalado en Portal por fases, con snapshot 0019 (userspace+BSP 76) y 0020 (kernel 28).
+- Tras reiniciar: **CDSP running** (`remoteproc2`, firmware `qcom/sm8750/ayn/odin3/cdsp.mbn`),
+  `/dev/fastrpc-cdsp` root:fastrpc 0640, `cdsprpcd` activo (0 reinicios) cargando
+  `libc++.so.1`/`libc++abi.so.1`; ADSP/sensores OK. Portal apagada tras la prueba.
+- Falta QNN/QAIRT para inferencia HTP, validar suspensión con CDSP y probar Odin 3.

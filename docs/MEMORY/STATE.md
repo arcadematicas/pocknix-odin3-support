@@ -423,3 +423,19 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
   Anotado en `docs/QUALCOMM-WATCH.md` (commit `9918330`) para kernel 28.
 - Pendiente: instalar/probar en Odin/Portal cuando encienda (FFRS `-dx11`, suspensión, audio, panel, Zelda RA);
   dock/DP/4K siguen bloqueados por hardware.
+
+## 17/12/2026 15:58 — CDSP/HTP v79 ONLINE en Portal (kernel 28)
+
+- Instalado en Portal por fases: `fastrpc 1.0.10-1`, `pocknix-hexagon-dsp-sm8750 0.1.0-1`,
+  `pocknix-bsp-sm8750 0.2.0-76` (snapshot 0019) y `linux-pocknix-sm8750 7.2.15-28`
+  (snapshot 0020). Boot OK a la primera; `/flash` 289 MiB libres tras limpiar backups
+  antiguos; `KERNEL.bak` conservado; backup kernel 26 en `/home/deck/rollback/cdsp-20261217/`.
+- Estado tras reinicio: `remoteproc2 = cdsp state=running fw=qcom/sm8750/ayn/odin3/cdsp.mbn`;
+  `/dev/fastrpc-cdsp` root:fastrpc 0640; `/dev/fastrpc-cdsp-secure`; `cdsprpcd.service`
+  activo, 0 reinicios, abre nodos seguros y carga `libc++.so.1`/`libc++abi.so.1`; ADSP y
+  `hexagonrpcd-adsp-sensorspd` siguen activos. `pocknix-hexagon-dsp-sm8750` enmascara
+  adsprpcd/sdsprpcd/etc para no conflictuar con sensores.
+- Pendiente: probar QNN/QAIRT/HTP real (no instalado aún); validar suspensión con CDSP;
+  replicar en Odin 3 (sin tocar aún); Portal quedó apagada.
+- Rama `pocknix-os`: `cdsp-npu-armada` (commits `591c95ea`, `bd81ce68`, `fff278e8`),
+  paquetes en `/home/fransis/pocknix-cdsp-20261217/`.
