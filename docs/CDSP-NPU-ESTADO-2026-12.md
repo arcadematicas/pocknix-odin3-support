@@ -142,3 +142,45 @@
   cdsprpcd activo, nodos presentes). **`fastrpc-healthcheck` PASS**: CDSP Online,
   UnsignedPD Yes, FastRPC Support Yes. Falta QNN/QAIRT para inferencia HTP real.
 
+## Cierre 17/12/2026 — CDSP/HTP v79 operativo en Portal
+
+### Estado actual (Portal)
+- Kernel **7.2.15-28** con DTS CDSP `okay` + `DMABUF_HEAPS`/`DMABUF_HEAPS_SYSTEM`.
+- Paquetes instalados: `fastrpc 1.0.10-1`, `pocknix-hexagon-dsp-sm8750 0.1.0-1`,
+  `pocknix-bsp-sm8750 0.2.0-76`, `pocknix-firmware-sm8750 0.1.0-7`.
+- `remoteproc2 = cdsp state=running` con `qcom/sm8750/ayn/odin3/cdsp.mbn`; `/dev/fastrpc-cdsp`
+  `root:fastrpc 0640`; `cdsprpcd.service` activo y estable; ADSP + `hexagonrpcd-adsp-sensorspd`
+  activos; audio/sensores sin regresión.
+- Suspensión **deep** probada: 303 s, mismo `boot_id`, CDSP/adsp/soccp siguen `running`,
+  `cdsprpcd` 0 reinicios, nodos presentes. `fastrpc-healthcheck`: **CDSP Online, UnsignedPD Yes,
+  FastRPC Support Yes**; build ID `CDSP.HT.3.1-00847.1-PAKALA-1_20250416_224322`.
+  ADSP sale sin shell build ID (esperado: no instalamos runtime de ADSP; sensores usan hexagonrpcd).
+- Snapshot previo 0019 (userspace+BSP 76) y 0020 (kernel 28); backup kernel 26 en
+  `/home/deck/rollback/cdsp-20261217/`; `/flash` con ~289 MiB libres.
+- Portal apagada tras la validación.
+
+### Cambios y artefactos (rama `pocknix-os` `cdsp-npu-armada`, subida a arcadematicas)
+- Commits `591c95ea` (port DTS/fastrpc/runtime), `bd81ce68` (config/comentario y make -j),
+  `fff278e8` (fastrpc a `/usr/bin`).
+- Paquetes en `/home/fransis/pocknix-cdsp-20261217/` con `SHA256SUMS` y `README-TEST.txt`.
+- `pocknix-hexagon-dsp-sm8750`: runtime `fastrpc_shell_unsigned_3`, `libc++.so.1`, `libc++abi.so.1`
+  desde dump Android (byte-idénticos a Armada), YAML para `AYN Odin 3`/`AYN Odin 3 Portal`,
+  drop-in `cdsprpcd` solo SM8750 y máscaras de adsprpcd/sdsprpcd/gdsp/cdsp1/cdsprpcd@ para no
+  pisar `hexagonrpcd`/sensores.
+- `fastrpc 1.0.10` con parches udev PR 372/441; `fastrpc-healthcheck` compilado en PC y copiado
+  a `/home/deck/cdsp-test-20261217/` para diagnóstico.
+
+### Pendiente / cuándo será útil
+- **QNN/QAIRT** propietario (no está en repositorios públicos) y modelos compilados para
+  **Hexagon V79**; sin eso solo hay FastRPC/CDSP, no inferencia HTP. El `qnn-platform-validator`
+  de Holodor usó FastRPC 1.0.8 + QNN 2.42; nuestra base es FastRPC 1.0.19/1.0.10 (1.0.10).
+- **Vela** (FSR4/frame-gen en NPU) y otros clientes QNN podrían aprovecharlo, pero no están
+  instalados y en algunas unidades Vela falla self-check HMX; no es crítico para la release.
+- **Odin 3**: mismos paquetes; instalar por fases cuando se encienda (primero userspace+BSP
+  76 sobre kernel 26, luego kernel 28) y repetir healthcheck/suspensión.
+- **HexEn** no es portable directo: Windows ARM64 + Snapdragon X2 Elite (V81, 80 TOPS) y pesos
+  DLSS 5 BYO; nuestra NPU es V79 (~4,5 TOPS) en Linux.
+- Documentación de rollback: `pocknix-rollback --to 0019` (userspace+BSP 76) o `--to 0017/0016`
+  para kernel 26; `/flash/KERNEL.bak` y `/home/deck/rollback/cdsp-20261217/`.
+- Ruido conocido en logs: `oemconfig.so`/`mod_table.c`/`cdsprpcd.farf` en `cdsprpcd`, warning
+  `cfg80211`/`iwd` tras resume, errores UFS timestamp/Bluetooth previos; no afectan a CDSP.

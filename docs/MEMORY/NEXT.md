@@ -1,5 +1,10 @@
 # NEXT — cola de trabajo (2026-12-04)
 
+> **17/12/2026 noche — CDSP/NPU**: CDSP/HTP v79 validado en Portal (kernel 28, fastrpc 1.0.10,
+> hexagon-dsp, BSP 76), suspend deep + healthcheck PASS; sin QNN/QAIRT no da inferencia aún.
+> Documentado en `docs/CDSP-NPU-ESTADO-2026-12.md`; rama `cdsp-npu-armada` subida. Pendiente:
+> replicar en Odin 3 y vigilar Vela/QNN/AI Hub/Armada para usos futuros.
+
 > **17/12/2026 — cierre bloque paquetes**: staging `/home/fransis/pocknix-20261217/` (Odin/Portal) y
 > `rp5-sm8250/` (RP5) con SHA256SUMS; Zelda `linux-hd-ra-local` actualizado y subido; revisión DP Qualcomm
 > para kernel 28 en `QUALCOMM-WATCH.md`. Siguiente: encender Odin/Portal, instalar y validar; dock/DP/4K pendientes de hardware.
