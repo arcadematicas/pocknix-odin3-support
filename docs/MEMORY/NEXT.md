@@ -1,5 +1,9 @@
 # NEXT — cola de trabajo (2026-12-04)
 
+> **17/12/2026 — cierre bloque paquetes**: staging `/home/fransis/pocknix-20261217/` (Odin/Portal) y
+> `rp5-sm8250/` (RP5) con SHA256SUMS; Zelda `linux-hd-ra-local` actualizado y subido; revisión DP Qualcomm
+> para kernel 28 en `QUALCOMM-WATCH.md`. Siguiente: encender Odin/Portal, instalar y validar; dock/DP/4K pendientes de hardware.
+
 Orden acordado con Fransis. Se lee al empezar; se actualiza al cerrar cada bloque.
 
 > **Pausa CalvOS (04/12/2026)**: imágenes Odin/RP5 cerradas y subidas a Telegram.

@@ -407,3 +407,19 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
   favorable. Hooandee PR #1524 sigue sin review; #1259 sin comentarios; shuuri
   #217 sin respuesta; ROCKNIX #3680/#3655 sin comentarios.
 - **Kernel 7.2.15-24** compilado con el DTS nuevo (Portal sin NB7, `7268c15e`) y empaquetado aarch64: `/home/fransis/linux-pocknix-sm8750-7.2.15-24-aarch64.pkg.tar.zst`. No instalado en remoto; falta probar arranque y luego BSP 74.
+
+## 17/12/2026 — Paquetes 17/12 y Zelda RA (sin instalar en Odin/Portal)
+
+- Staging **`/home/fransis/pocknix-20261217/`** con `SHA256SUMS`: kernel 27 (`linux-pocknix-sm8750-7.2.15-27`),
+  `pocknix-decky 0.1.0-87` + `pocknix-system-overlay 0.1.0-19` (Panel 0.111.0/MAKO ARM), `proton-cachyos 11.0.20261204-1`,
+  `gamescope ...-2`, `mesa 2:26.3.1-2` + `vulkan-freedreno 2:26.3.1-2`, y `zelda3-20261217-upstream-ra.zip`.
+- Subcarpeta **`rp5-sm8250/`**: `gamescope`, `mesa`, `vulkan-freedreno`, `proton-cachyos-dxvk2 11.0.20261204-1`
+  y `proton-ge-dxvk2 11.19-1`. El mirror `pocknix.shuuri.net/mirror` devuelve 404; donor DXVK vendorizado
+  en `packages/soc/proton-ge-dxvk2/` (commit OS `27a26118`, donante idéntico a `pocknix-dxvk2-donor`).
+- **Zelda**: `linux-hd` fusionado con upstream hasta `96c72a0` (`98e4603`); `linux-hd-ra-local` fusionado con
+  `linux-hd` (`2750d7d`) conservando RA local (rcheevos, página propia, badges), logros nuevos de upstream,
+  intro/rumble/launcher y selector de sprites. Builds x86_64+aarch64; ramas subidas a `arcadematicas/zelda3`.
+- **Qualcomm**: revisados DP qcom-7.2; aplican limpio `f3b4af67`, `04772904`, `0a4f4ff5`; `04318996` requiere rebase.
+  Anotado en `docs/QUALCOMM-WATCH.md` (commit `9918330`) para kernel 28.
+- Pendiente: instalar/probar en Odin/Portal cuando encienda (FFRS `-dx11`, suspensión, audio, panel, Zelda RA);
+  dock/DP/4K siguen bloqueados por hardware.
