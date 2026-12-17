@@ -173,7 +173,7 @@
 ### Pendiente / cuándo será útil
 - **QNN/QAIRT** propietario (no está en repositorios públicos) y modelos compilados para
   **Hexagon V79**; sin eso solo hay FastRPC/CDSP, no inferencia HTP. El `qnn-platform-validator`
-  de Holodor usó FastRPC 1.0.8 + QNN 2.42; nuestra base es FastRPC 1.0.19/1.0.10 (1.0.10).
+  de Holodor usó FastRPC 1.0.8 + QNN 2.42; nuestra base es FastRPC 1.0.10.
 - **Vela** (FSR4/frame-gen en NPU) y otros clientes QNN podrían aprovecharlo, pero no están
   instalados y en algunas unidades Vela falla self-check HMX; no es crítico para la release.
 - **Odin 3**: mismos paquetes; instalar por fases cuando se encienda (primero userspace+BSP
