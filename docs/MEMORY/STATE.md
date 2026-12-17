@@ -447,4 +447,5 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
 - 17/12/2026 cierre: CDSP/HTP v79 **operativo en Portal** (kernel 28, fastrpc 1.0.10,
   pocknix-hexagon-dsp-sm8750, BSP 76); suspend deep y fastrpc-healthcheck PASS. Sin QNN/QAIRT
   no hay inferencia aún; se deja habilitado y documentado en `docs/CDSP-NPU-ESTADO-2026-12.md`.
-  Portal apagada; Odin 3 pendiente de la misma prueba por fases.
+  Portal apagada; Odin 3 no será objetivo futuro (CDSP/HTP equivalente; DTS común; Portal es la
+  referencia validada). Rama `cdsp-npu-armada` fusionada en `updates-20261206` (`fff278e8`).

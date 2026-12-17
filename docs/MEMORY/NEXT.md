@@ -2,8 +2,9 @@
 
 > **17/12/2026 noche — CDSP/NPU**: CDSP/HTP v79 validado en Portal (kernel 28, fastrpc 1.0.10,
 > hexagon-dsp, BSP 76), suspend deep + healthcheck PASS; sin QNN/QAIRT no da inferencia aún.
-> Documentado en `docs/CDSP-NPU-ESTADO-2026-12.md`; rama `cdsp-npu-armada` subida. Pendiente:
-> replicar en Odin 3 y vigilar Vela/QNN/AI Hub/Armada para usos futuros.
+> Documentado en `docs/CDSP-NPU-ESTADO-2026-12.md`; rama fusionada en `updates-20261206`.
+> Odin 3 no será objetivo futuro (CDSP/HTP equivalente, DTS común). Vigilar Vela/QNN/AI Hub/Armada
+> para usos futuros; sin QNN/QAIRT no hay inferencia HTP.
 
 > **17/12/2026 — cierre bloque paquetes**: staging `/home/fransis/pocknix-20261217/` (Odin/Portal) y
 > `rp5-sm8250/` (RP5) con SHA256SUMS; Zelda `linux-hd-ra-local` actualizado y subido; revisión DP Qualcomm

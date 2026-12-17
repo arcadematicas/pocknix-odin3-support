@@ -137,12 +137,17 @@
 - Tras reiniciar: **CDSP running** (`remoteproc2`, firmware `qcom/sm8750/ayn/odin3/cdsp.mbn`),
   `/dev/fastrpc-cdsp` root:fastrpc 0640, `cdsprpcd` activo (0 reinicios) cargando
   `libc++.so.1`/`libc++abi.so.1`; ADSP/sensores OK. Portal apagada tras la prueba.
-- Falta QNN/QAIRT para inferencia HTP, validar suspensión con CDSP y probar Odin 3.
+- Falta QNN/QAIRT para inferencia HTP. Portal queda validada (CDSP/HTP equivalente al Odin 3);
+  Odin 3 no será objetivo futuro, pero la configuración común sirve para ambas.
 - 17/12/2026 noche: **suspensión deep PASS** en Portal (mismo boot_id, cdsp running,
   cdsprpcd activo, nodos presentes). **`fastrpc-healthcheck` PASS**: CDSP Online,
   UnsignedPD Yes, FastRPC Support Yes. Falta QNN/QAIRT para inferencia HTP real.
 
 ## Cierre 17/12/2026 — CDSP/HTP v79 operativo en Portal
+
+> **Actualización posterior**: la rama `cdsp-npu-armada` se fusionó (fast-forward) en
+> `updates-20261206` y se subió a `arcadematicas/pocknix-os` (HEAD `fff278e8`). Odin 3 no será
+> objetivo futuro; Portal es la referencia validada y el hardware CDSP/HTP es equivalente.
 
 ### Estado actual (Portal)
 - Kernel **7.2.15-28** con DTS CDSP `okay` + `DMABUF_HEAPS`/`DMABUF_HEAPS_SYSTEM`.
@@ -176,8 +181,8 @@
   de Holodor usó FastRPC 1.0.8 + QNN 2.42; nuestra base es FastRPC 1.0.10.
 - **Vela** (FSR4/frame-gen en NPU) y otros clientes QNN podrían aprovecharlo, pero no están
   instalados y en algunas unidades Vela falla self-check HMX; no es crítico para la release.
-- **Odin 3**: mismos paquetes; instalar por fases cuando se encienda (primero userspace+BSP
-  76 sobre kernel 26, luego kernel 28) y repetir healthcheck/suspensión.
+- **Odin 3**: no será objetivo futuro; no bloquea nada. El DTS común, `fastrpc` y
+  `pocknix-hexagon-dsp-sm8750` cubren ambas placas por si hiciera falta.
 - **HexEn** no es portable directo: Windows ARM64 + Snapdragon X2 Elite (V81, 80 TOPS) y pesos
   DLSS 5 BYO; nuestra NPU es V79 (~4,5 TOPS) en Linux.
 - Documentación de rollback: `pocknix-rollback --to 0019` (userspace+BSP 76) o `--to 0017/0016`
