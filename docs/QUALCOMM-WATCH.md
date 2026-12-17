@@ -91,3 +91,13 @@ línea base y no manda nada (salvo `--force`).
 - **`qualcomm-linux/kernel` `qcom-7.2`/`qcom-7.3`**: `qcom-7.3` va por cámara/Kalambo/Mahua y
   board DTS; `qcom-7.2` tiene DP FROMLIST de agosto (link-training downgrade/LTTPR/qmp-combo) y
   fix de fuga SMB del eUSB2 repeater: revisar frente a nuestro stack de DP/Portal antes de tocar.
+
+## Revisión DP qcom-7.2 (17/12/2026)
+
+Probados contra nuestro `linux-7.2.15` + parches actuales:
+- Aplican limpio: `f3b4af67` (continuar downgrade de link training con cable aún conectado),
+  `04772904` (saltar init LTTPR si no hay LTTPR) y `0a4f4ff5` (retrasar mux Type-C mientras el PHY
+  DP inicializa). Candidatos para kernel 28/Portal.
+- No aplica tal cual: `04318996` (limpiar `force_link_train` al tener éxito el training); hay que
+  rebasarlo si se decide meter.
+- No se han metido todavía en el kernel 27; quedan anotados para la siguiente vuelta.
