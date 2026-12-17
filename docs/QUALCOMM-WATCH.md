@@ -75,3 +75,19 @@ línea base y no manda nada (salvo `--force`).
   `heads` o al filtro `branch_re`.
 - Valorar seguimiento de parches en `lore.kernel.org` (linux-arm-msm) o de
   `patchwork`; de momento el chivato cubre repositorios, no listas.
+
+## Decisiones 17/12/2026
+
+- **Kernel 27 Odin 3/Portal**: añadido `0037-phy-qcom-eusb2-repeater-reset-and-host-cm-lx-at-init.patch`,
+  adaptado de `qualcomm-linux/kernel-topics` (`tech/bus/usb/all`, `c13c73ba`). Togglea EN_CTL1 y
+  programa CM.Lx host en init (relevante para USB2 conectado al arranque/reboot y dock USB2) y
+  amplía el timeout de RPTR_OK a 1000us. En 7.2.15 hay que añadir `base +` a los registros.
+- **Descartados por ahora**: speedbin `a8xx Mahua/X2-85` (`tech/mm/gpu`, `5bf43435`) no es SM8750
+  (Adreno 830) ni RP5 (Adreno 650); `rpmhpd gfx/gmxc` (`tech/pm/power`, `9536544e`) es para
+  Glymur/X2-85 con CLX, no para nuestros SoCs.
+- **Turnip/Mesa para RP5 y Odin 3**: importados de Armada a Mesa 26.3.1 los parches 0026, 0028,
+  0029 (Turnip general) y 0031–0034 (A650/RP5, 8-bit storage y UBWC 32 KiB). Quedan fuera 0027 y
+  0030 (solo A7xx/A740).
+- **`qualcomm-linux/kernel` `qcom-7.2`/`qcom-7.3`**: `qcom-7.3` va por cámara/Kalambo/Mahua y
+  board DTS; `qcom-7.2` tiene DP FROMLIST de agosto (link-training downgrade/LTTPR/qmp-combo) y
+  fix de fuga SMB del eUSB2 repeater: revisar frente a nuestro stack de DP/Portal antes de tocar.
