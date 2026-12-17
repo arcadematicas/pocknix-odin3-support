@@ -439,3 +439,9 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
   replicar en Odin 3 (sin tocar aún); Portal quedó apagada.
 - Rama `pocknix-os`: `cdsp-npu-armada` (commits `591c95ea`, `bd81ce68`, `fff278e8`),
   paquetes en `/home/fransis/pocknix-cdsp-20261217/`.
+- 17/12/2026 noche: suspensión profunda (deep) en Portal con CDSP OK (303 s, mismo boot_id,
+  cdsp/adsp/soccp running, cdsprpcd activo 0 reinicios, /dev/fastrpc-cdsp presente; único
+  warning ajeno cfg80211/iwd). `fastrpc-healthcheck` (compilado en PC, ejecutado en Portal):
+  CDSP Online, UnsignedPD Yes, FastRPC Support Yes; build ID CDSP.HT.3.1-00847.1; ADSP sin
+  shell build ID (esperado, no es nuestro target).
+

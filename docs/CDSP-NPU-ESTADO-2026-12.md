@@ -138,3 +138,7 @@
   `/dev/fastrpc-cdsp` root:fastrpc 0640, `cdsprpcd` activo (0 reinicios) cargando
   `libc++.so.1`/`libc++abi.so.1`; ADSP/sensores OK. Portal apagada tras la prueba.
 - Falta QNN/QAIRT para inferencia HTP, validar suspensión con CDSP y probar Odin 3.
+- 17/12/2026 noche: **suspensión deep PASS** en Portal (mismo boot_id, cdsp running,
+  cdsprpcd activo, nodos presentes). **`fastrpc-healthcheck` PASS**: CDSP Online,
+  UnsignedPD Yes, FastRPC Support Yes. Falta QNN/QAIRT para inferencia HTP real.
+
