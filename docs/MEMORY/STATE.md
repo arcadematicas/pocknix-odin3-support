@@ -449,3 +449,17 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
   no hay inferencia aún; se deja habilitado y documentado en `docs/CDSP-NPU-ESTADO-2026-12.md`.
   Portal apagada; Odin 3 no será objetivo futuro (CDSP/HTP equivalente; DTS común; Portal es la
   referencia validada). Rama `cdsp-npu-armada` fusionada en `updates-20261206` (`fff278e8`).
+## 18/12/2026 — novedades de repos y Zelda
+
+- **Zelda 3 HD**: `linux-hd-ra-local` fusionada con `ghost19880/zelda3` `564b2b5` (2 commits nuevos:
+  opciones GBA bloqueadas y "Room below in pits" suelos que caen) -> merge `b894ed0`, subido.
+  Builds x86_64 + aarch64 OK; zip `/home/fransis/zelda3-20261218-upstream-ra.zip`. Se mantiene
+  todo lo nuestro (RA local, logros upstream, intro/rumble/launcher/sprites/shaders/ES/VSync/MSU).
+- **Releases 18/12**: Panel de Control 0.113.0 (reportes/analíticas; seguimos en 0.111.0, no urgente);
+  ARMSX2 3.0.4 con AppImage Linux arm64 (TV mode/Dynamic Pacing/Vulkan; pendiente decidir si se
+  actualiza paquete o se deja al updater de DeckStation); Peanuts PR #130 sigue abierto (repo movido
+  a dev e3757a344, sin H.264 aún).
+- **Qualcomm**: sin novedades NPU/QNN/CDSP; solo ruido menor (usb driver 1.0.6.9, kernel-config PR #412).
+- **Pocknix upstream 17/12**: Moonlight Vulkan (#218), SMB share/tools 34, Dolphin Wii seed, fix UFS
+  #226, PRs sm8250 s2idle/USB; no urgente para Portal.
+

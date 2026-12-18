@@ -1,5 +1,9 @@
 # NEXT — cola de trabajo (2026-12-04)
 
+> **18/12/2026 — Zelda al día**: `linux-hd-ra-local` fusionada con upstream `564b2b5` (`b894ed0`);
+> zip `/home/fransis/zelda3-20261218-upstream-ra.zip`. Pendiente instalar cuando se encienda Portal.
+> Panel 0.113.0 y ARMSX2 3.0.4 anotados; Panel no urgente; ARMSX2 valorar updater/paquete.
+
 > **17/12/2026 noche — CDSP/NPU**: CDSP/HTP v79 validado en Portal (kernel 28, fastrpc 1.0.10,
 > hexagon-dsp, BSP 76), suspend deep + healthcheck PASS; sin QNN/QAIRT no da inferencia aún.
 > Documentado en `docs/CDSP-NPU-ESTADO-2026-12.md`; rama fusionada en `updates-20261206`.
