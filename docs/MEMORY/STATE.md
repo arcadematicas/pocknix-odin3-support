@@ -462,4 +462,12 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
 - **Qualcomm**: sin novedades NPU/QNN/CDSP; solo ruido menor (usb driver 1.0.6.9, kernel-config PR #412).
 - **Pocknix upstream 17/12**: Moonlight Vulkan (#218), SMB share/tools 34, Dolphin Wii seed, fix UFS
   #226, PRs sm8250 s2idle/USB; no urgente para Portal.
+## 19/12/2026 — prototipo CalvOS Control (QML)
+
+- Rama `pocknix-os` `calvos-control` (commit `42094393`): paquete QML `calvos-control 0.1.0-1`
+  sobre `pocknix-ui`, con `--welcome` (pantallas actuales del asistente, mismo marcador) y
+  `--tools` (panel moderno inicial de Servicios: SSH, Compartir/SMB, Syncthing + botón a
+  `pocknix-tools` clásico). Instalado en Portal (snapshot 0021) y cargado sin errores QML en
+  offscreen y Wayland; no sustituye aún autostart ni `pocknix-tools` (fallback).
+- Pendiente: verlo en pantalla, pulir diseño/navegación mando y migrar el resto de Tools.
 

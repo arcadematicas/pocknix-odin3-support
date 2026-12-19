@@ -1,5 +1,7 @@
 # NEXT — cola de trabajo (2026-12-04)
 
+> **19/12/2026 — CalvOS Control**: prototipo QML instalado en Portal (`calvos-control 0.1.0-1`, rama `calvos-control`); `--welcome` + `--tools` (SSH/Compartir/Syncthing) cargan en Wayland/offscreen. Falta revisar aspecto en pantalla y migrar módulos de Tools.
+
 > **18/12/2026 — Zelda al día**: `linux-hd-ra-local` fusionada con upstream `564b2b5` (`b894ed0`);
 > zip `/home/fransis/zelda3-20261218-upstream-ra.zip`. Pendiente instalar cuando se encienda Portal.
 > Panel 0.113.0 y ARMSX2 3.0.4 anotados; Panel no urgente; ARMSX2 valorar updater/paquete.
