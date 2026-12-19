@@ -68,3 +68,47 @@ plantilla se conserva en el JSON como `template` para depurar).
 - Los genéricos sin arquitectura no son fiables: muchos `.tar.gz`/`AppImage` sin
   sufijo son x86_64 en la práctica. `--all` sirve para revisarlos.
 - El catálogo cambia varias veces al día: los recuentos son una foto de `updated`.
+
+## Modo deep: releases de GitHub vía proxy público
+
+`--deep` consulta `https://recomplauncher.com/api/gh.php?repo=<owner>/<repo>`:
+**no usa `api.github.com` ni tokens personales**. Solo repos con forma
+`owner/repo`; GitLab/SourceForge/Forgejo/Codeberg se saltan.
+
+```bash
+python3 tools/check-recomps.py --deep --dry-run
+python3 tools/check-recomps.py --deep --deep-scope linux --limit 15 --dry-run
+python3 tools/check-recomps.py --deep --deep-scope all --json
+python3 tools/check-recomps.py --deep --repo jorio/BillyFrontier --dry-run
+python3 tools/check-recomps.py --deep --refresh-gh --dry-run
+```
+
+- `--deep-scope linux` (por defecto): solo repos de apps con `linux` en
+  `systems`. `all`: todos los repos GitHub del catálogo (~1700; usar `--limit`).
+- `--limit N`: consulta solo los primeros N repos ordenados; `--repo` consulta
+  uno solo. **Ambos son de prueba**: no reemplazan la sección profunda del
+  estado, para no disparar avisos falsos en la siguiente ejecución completa.
+- Caché: `~/.local/share/watch-recomps/gh-cache/<owner>__<repo>.json`, TTL 6 h.
+  Si falla la red se usa la caché aunque esté caducada (se marca `cache_vieja`).
+  `--refresh-gh` ignora la caché. Un repo que falle no aborta el resto
+  (concurrencia moderada, 4 hilos, reintentos y timeout).
+- `--dry-run` no crea ni modifica `state.json` ni envía Telegram; **sí** puede
+  escribir la caché de GitHub.
+
+Clasificación de assets (se recorren hasta 30 releases y todos sus assets; se
+guarda la release más reciente con match):
+
+| Categoría | Criterio |
+|---|---|
+| `github_arm64` | `aarch64|arm64|armv8` y pista Linux (`linux`, `.appimage`, `.flatpak`, `.deb`, `.rpm`, `.tar.*`); sin `macos|darwin|android|.apk|.dmg|.app.tar` |
+| `github_arm64_sospechoso` | token ARM sin pista Linux clara (p. ej. `.zip`) o nombre macOS/Android/`.app.tar` |
+| `github_armhf` | `armhf|armv7|arm32|linux-arm` sin token arm64 |
+
+Cada entrada guarda `tag`, asset principal, `browser_download_url`, repo y los
+`id/nombre/juego` de las apps del catálogo que apuntan a ese repo. Se marca
+`catalog_arm64` si el repo ya está en el ARM64 del catálogo; si no, `github_only`
+(lo que falta en RecompLauncher y destaca el informe).
+
+El estado guarda una sección `deep.repos`; la primera ejecución con deep sin
+sección previa es silenciosa. Con `--notify` solo se avisa de altas/cambios de
+`tag`/asset ARM de GitHub (`🆕GH`/`♻️GH`), nunca de ruido del catálogo.
