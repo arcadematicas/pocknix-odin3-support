@@ -206,3 +206,5 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
 - **Kernel 7.2.15-24** compilado con el DTS nuevo (Portal sin NB7, `7268c15e`) y empaquetado aarch64: `/home/fransis/linux-pocknix-sm8750-7.2.15-24-aarch64.pkg.tar.zst`. No instalado en remoto; falta probar arranque y luego BSP 74.
 
 > **20/12/2026 — Dock Portal cerrado (parcial)**: instalados kernel 7.2.15-31 + BSP 0.2.0-80 + firmware 0.1.0-9 en Portal. Video EDID/audio/carga rápida 9 V OK; Ethernet queda por USB2 480 Mb/s porque el dock no mantiene USB3 con 4 carriles DP+PD. Paquetes en `pocknix-os/build/localrepo/sm8750/` y pendientes de publicar a R2. Rollback: snapshots btrfs 0025-0027.
+
+> **20/12/2026 — paquetes dock**: copia en `/home/fransis/pocknix-20261220/` (kernel 7.2.15-31, firmware 0.1.0-9, BSP 0.2.0-80 + SHA256SUMS). `make stage` falla el gate porque el repo LIVE de sm8750 está desfasado (faltan `fastrpc`, `pocknix-hexagon-dsp-sm8750`, `calvos-decomps-tools`, `calvos-dotnet-x86_64` y la base cache no resuelve zenity/qt6-wayland de calvos-peanuts); no se publicó en R2 para no romper el repo.
