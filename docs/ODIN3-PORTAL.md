@@ -309,3 +309,28 @@ Kernel **7.2.15-23** con 0620-0624, UCSI 0625 y WCD939x 0626. El dock se fuerza 
 Pin Assignment D (2 lanes DP + USB3); C/E de 4 lanes mataba el xHCI. TV, teclado y
 Ethernet estables. Audio por `hw:0,3` con sink `dp_audio` por defecto y servicio
 `pocknix-dp-audio`; volumen sobre `dp_audio`. Pendiente validar suspension.
+
+## 20/12/2026 — Dock Portal: carga, audio y límite real USB3/DP
+
+Tras auditar Armada/ROCKNIX (Armada #858/#940/#960/#976, ROCKNIX #3642-#3645/#3680) y probar en la Portal:
+
+**Causa de que no cargara**
+- El parche `0906` invertía `USB_CHARGE_ENABLE` (activa-baja) para el firmware viejo. El firmware stock de la Portal (`8569960_QUECTEL_SH89BD_X7G2_9130MAH...`, 9130 mAh / 4,5 V) usa polaridad normal activa-alta: con `0906` el `auto` inhibía la carga (`constant_charge_current=0`, `Discharging`). Quitado `0906` en kernel 7.2.15-30/31.
+- El firmware ADSP de la Portal era el del Odin 3 (`8055207_..._8000MAH`, 4,4 V, límite por defecto 16 A). Actualizado en `pocknix-firmware-sm8750 0.1.0-9` al par stock de Armada #976 (`adsp.mbn` 21.911.944 B md5 `3be2644c...`; `adsp_dtb.mbn` 167.736 B md5 `27fb03db...`). La Portal reporta ya `model_name=...9130MAH...`, `charge_full_design=9281000`, `voltage_max=4500000`, `constant_charge_current_max=13000000`, `constant_charge_current=7200000`.
+
+**Cambios de kernel/BSP (linux-pocknix-sm8750 7.2.15-31, BSP 0.2.0-80)**
+- DTS común (`cq8725s-ayn-common.dtsi`): `link-frequencies` HBR3 en `&mdss_dp0_out` (Armada #858) y `mode-switch;` en `&usb`.
+- Parches 0627-0632 de Armada #960/ROCKNIX (QMP combo DP-only, reloj UTMI/PIPE de dwc3, xHCI power_lost) y `0623` reducido a UCSI. `0907` (ROCKNIX 0051, `input_current_limit` escribible) queda incluido pero el firmware stock ignora el SET en SM8750.
+- `pocknix-dock-mode`: deja el altmode estándar (sin `force_dp` ni desactivar SuperSpeed), solo garantiza `autosuspend=-1` y `usb_role=host`; acepta `data_role` con formato `[host] device`.
+- `pocknix-dp-audio`: se salta la ruta `dp_audio` cuando el EQ del panel está activo (`pdc-eq.conf`/sink EQ) para no pelear con Panel de Control. `pocknix-audio-jack`: guard `dock_active()` (pausa en Portal con DP conectado).
+- Eliminada la regla `83-pocknix-usb2-disable-ss.rules`; regla 80 solo para Odin 3 (nunca `force_dp` en Portal).
+
+**Validado en la Portal (reinicio limpio + pantalla y cargador Xiaomi en el dock)**
+- DP: Pin Assignment C (`svid=0xff01 mux_ctrl=2`), `card1-DP-1=connected`, EDID de 256 B; audio perfil `Dock (HDMI, Headphones, Mic, Speaker)`, sink por defecto `AYN Odin 3 Portal EQ`, enlaces `effect_output.pdc_eq` -> `Dock__HDMI`, `filter-chain` y servicios activos.
+- Carga: entrada USB 8,48-8,69 V / 2,44 A, `current_max=2,45 A`, batería +3,3-3,7 A con `constant_charge_current=7,2 A`; a 81 % con límite de carga 80 % el firmware marca `Full` y corta (comportamiento esperado).
+- USB/red: hub USB2 + teclado/mando + Ethernet r8152 con enlace 1000 Mb/s full (por USB2 480 Mb/s); sin errores de xHCI/PHY (`-110`, `Host halt failed`) tras los parches.
+
+**Límite real de este dock (no hay fix software en los gits)**
+- Forzar Pin D con `force_dp` antes del altmode da HPD pero **sin EDID/video** (`edid=0`, `DP disconnected`/falso) y el contrato PD baja a 5 V/1,5 A (batería lenta o descargando); con el altmode estándar en C (4 carriles DP) el hub USB3 del dock se cae a USB2 y Ethernet queda a 480 Mb/s. Sin pantalla/altmode el hub USB3 sí negocia 5 Gbps, pero el dock se queda en 5 V/1,5 A (sin PD rápida). Es una limitación de firmware/hardware de este dock al combinar 4 carriles DP + PD + hub USB3; HBR3/0627-0632 lo dejaron estable, pero no cambian la selección C/D del dock. Se prioriza **video EDID + audio + carga rápida 9 V**; Ethernet queda limitada a USB2.
+- Fichero de rollback: snapshot btrfs pre-transacción 0025/0026/0027; paquetes anteriores en `build/localrepo/sm8750/` del PC; backups en `/root/portal-fix-backup-20261220` de la Portal.
+

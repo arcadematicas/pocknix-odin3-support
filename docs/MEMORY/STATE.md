@@ -471,3 +471,4 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
   offscreen y Wayland; no sustituye aún autostart ni `pocknix-tools` (fallback).
 - Pendiente: verlo en pantalla, pulir diseño/navegación mando y migrar el resto de Tools.
 
+> **20/12/2026 — Dock Portal (kernel 31/BSP 80/firmware 9)**: carga rápida restaurada (8,5 V/2,45 A; +3,7 A batería) con firmware ADSP stock Portal 9130 mAh y sin el `0906` invertido; audio EQ->Dock HDMI estable. DP Pin C con EDID y Ethernet USB2 1000 Mb/s; hub USB3 5 Gbps solo sin pantalla/altmode. Forzar Pin D no da EDID y deja PD en 5 V: limitación del dock. Doc en `docs/ODIN3-PORTAL.md`.
