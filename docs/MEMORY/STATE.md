@@ -495,3 +495,8 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
 - Portal: cmdline s2idle; loader sin oops=panic para diagnóstico; deshabilitados `calvos-portal-bringup` (Oops qcom_battmgr), `pocknix-hdr-restore` (bloqueo 3 min), masked `pocknix-fake-suspend`; `zz-wifi`/recover fuera; hook `zzz-sensors-settle`. UFS/APM errors 0; GPU 119.8 fps/Vulkan, audio, CDSP OK.
 - Suspensión: s2idle 2/2 ciclos RTC OK (mismo boot_id, pantalla/KWin/WiFi); deep 2 ciclos cortos resumen pero WiFi ath12k flapea después. s2idle queda por defecto; deep no validado a largo.
 - Mañana: dock/DP/audio DP/Ethernet/PD+carga, arranque con dock y s2idle con dock; publicar BSP 81 y decidir deep.
+
+## 22/12/2026 — Decky UI en modo juego (rollback loader)
+
+- En Portal el modo juego no mostraba Decky/CalvOS Control/Panel de Control: el auto-update de `pocknix-decky` había instalado Decky Loader `v4.0.0`, cuya frontend falla en la Steam arm64 actual con `TypeError: Cannot read properties of undefined (reading 'jsx')` (`http://localhost:1337/frontend/index.js?v=v4.0.0`).
+- Restaurado `PluginLoader` a `v3.3.1` (backup `PluginLoader.bak-v3.3.1-20261219-100507`), `pocknix-decky-loader` arranca v3.3.1 y carga sin error `Colores`, `Panel de Control 0.109.1`, `SteamGridDB`, `MAKO`, `CalvOS Control 0.1.0` y `CSS Loader 2.1.2`; frontend Decky inyectado. Desactivado `pocknix-decky-update.timer` para que no vuelva a subir a v4.0.0; runtime y bundle del paquete (`/usr/share/decky-loader`) quedan en v3.3.1.
