@@ -1,6 +1,6 @@
 # NEXT — cola de trabajo (2026-12-04)
 
-> **21/12/2026 — WTune AppImage ARM64**: `wtune-bin 1.0.1-1` + `pocknix-store 0.1.0-10` (catalogo Desktop mode) publicados en `[pocknix-shared]`; AppImage en R2 `wtune/1.0.1/` (sha256 `699411f8...b64929b`). Falta instalar y validar en la Portal real (ventana/audio/mando). Ver `docs/WTUNE.md`.
+> **21/12/2026 — WTune AppImage ARM64**: `wtune-bin 1.0.1-1` + `pocknix-store 0.1.0-10` (catalogo Desktop mode) publicados en `[pocknix-shared]`; AppImage en R2 `wtune/1.0.1/` (sha256 `699411f8...b64929b`). **Instalado y validado en la Portal** (ventana OpenGL 1100x660, audio 44,1 kHz, mando Xbox 360, 0 cortes; snapshot 0031); pendiente solo uso normal. Ver `docs/WTUNE.md`.
 
 > **19/12/2026 — CalvOS Control**: prototipo QML instalado en Portal (`calvos-control 0.1.0-1`, rama `calvos-control`); `--welcome` + `--tools` (SSH/Compartir/Syncthing) cargan en Wayland/offscreen. Falta revisar aspecto en pantalla y migrar módulos de Tools.
 

@@ -7,8 +7,9 @@
 
 - **WTune** `1.0.1` como AppImage ARM64 (`wtune-bin-1.0.1-1`, 37 MB) en R2 `wtune/1.0.1/` y
   `[pocknix-shared]` publicado junto a `pocknix-store 0.1.0-10` (catálogo Desktop mode),
-  `pocknix-ui 0.1.0-3` y `calvos-appman 10.7-1`; ver `docs/WTUNE.md`. Pendiente validar en
-  Portal real (estaba apagada); en qemu pasan formatos/info/WAV/GUI dummy.
+  `pocknix-ui 0.1.0-3` y `calvos-appman 10.7-1`; ver `docs/WTUNE.md`. **Instalado y probado en
+  Portal (21/12)**: ventana OpenGL 1100x660, audio 44,1 kHz, mando Xbox 360, demo QSound 9,2 s sin
+  cortes, snapshot 0031; Store lo muestra en Desktop mode como instalado.
 - **Deuda R2**: `make stage-shared` sigue necesitando `POCKNIX_STAGE_NOCHECK=1` por base congelada
   sin deps de ALARM extra y nombres sin meta raíz; no se tocó el resto de paquetes pendientes.
 

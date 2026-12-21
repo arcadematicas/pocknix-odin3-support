@@ -41,7 +41,10 @@ binario en git, solo el AppImage en R2 y el PKGBUILD). Se compiló de forma cruz
   toolchain; `wt-pmd` se compiló aparte con Cargo a `aarch64`.
 - Empaquetado: `AppDir` + `mksquashfs -comp zstd -b 131072` + `cat runtime-aarch64 fs`; el
   `AppRun` es el de upstream más `LD_LIBRARY_PATH` y `WTUNE_HOME` configurable.
-- Validación sin Portal (estaba apagada): `qemu-aarch64-static` con `--formats`, `--info`,
-  `--seconds 1 --wav` sobre las demos, arranque GUI con `SDL_VIDEODRIVER=dummy` y extracción
-  `--appimage-extract` del AppImage final. **Falta probar en la Portal real** (audio/ventana/mando)
-  cuando esté disponible.
+- Validación en qemu (antes de encender Portal): `--formats`, `--info`, `--seconds 1 --wav`,
+  GUI con `SDL_VIDEODRIVER=dummy` y extracción del AppImage.
+- **Validado en la Portal real (21/12/2026, Plasma Wayland)**: instalado `wtune-bin 1.0.1-1` +
+  `pocknix-store 0.1.0-10` desde `[pocknix-shared]` (snapshot 0031); el Store muestra WTune en
+  Desktop mode como instalado. `wtune --arcade` abrió ventana 1100x660 con render OpenGL, audio
+  16 bits/estereo/44100 Hz, **mando Xbox 360 Controller** detectado (InputPlumber), reprodujo
+  la demo QSound 9,2 s con **0 cortes de sonido** y peor vuelta de 6,90 ms; cierre limpio.
