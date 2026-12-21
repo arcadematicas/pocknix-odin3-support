@@ -101,3 +101,16 @@ Probados contra nuestro `linux-7.2.15` + parches actuales:
 - No aplica tal cual: `04318996` (limpiar `force_link_train` al tener éxito el training); hay que
   rebasarlo si se decide meter.
 - No se han metido todavía en el kernel 27; quedan anotados para la siguiente vuelta.
+
+## Revisión 21/12/2026 — firmware SM8750 00052 y kernel 7.4 / Next
+
+- **`meta-qcom` `firmware-qcom-boot-sm8750` 00052**: son binarios NHLOS de arranque para la
+  placa de referencia SM8750-MTP (`xbl_s.melf`, `xbl_config.elf`, `tz.mbn`, `hypvm.mbn`,
+  `aop.mbn`, `cpucp.elf`, `uefi.elf`, `uefi_sec.mbn`...), 15,7 MB, descargados por Yocto/QDL.
+  No son blobs de rootfs ni entran en `pocknix-firmware-sm8750`; flashearlos en Odin/Portal
+  (artefacto `test-device-public`) no está validado y es arriesgado. Ver `docs/KERNEL-NEXT.md`.
+- **Kernel**: kernel.org tiene mainline **7.4** y stable **7.3.10**; `qualcomm-linux/kernel`
+  tiene `main` 7.4.0, `qcom-next` 7.4.0-rc7 y `qcom-7.3`/`qcom-7.3-es` 7.3.0. ROCKNIX sigue
+  fijando SM8750 en 7.2. Prueba de compatibilidad del stack actual (220 parches): 7.3.10
+  191 aplican / 29 fallan; 7.4 186 / 34; qcom-next 173 / 47. Plan propuesto: rama de tanteo
+  `kernel-next` sobre 7.3.10 antes de saltar a 7.4/qcom-next. Detalle en `docs/KERNEL-NEXT.md`.
