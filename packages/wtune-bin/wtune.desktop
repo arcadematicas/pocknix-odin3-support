@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WTune
+Comment=Chiptune player
+Comment[es]=Reproductor de chiptunes
+Exec=wtune %F
+Icon=wtune
+Categories=AudioVideo;Audio;Player;
+Terminal=false

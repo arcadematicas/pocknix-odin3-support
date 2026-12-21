@@ -3,6 +3,15 @@
 **Actualizado:** 2026-12-11 (Portal en camino). Es la única página de estado; el diario largo es
 `~/.opencode_memory.md` y el histórico está en el archivo de 800 KB.
 
+## 21/12/2026 — WTune en repo
+
+- **WTune** `1.0.1` como AppImage ARM64 (`wtune-bin-1.0.1-1`, 37 MB) en R2 `wtune/1.0.1/` y
+  `[pocknix-shared]` publicado junto a `pocknix-store 0.1.0-10` (catálogo Desktop mode),
+  `pocknix-ui 0.1.0-3` y `calvos-appman 10.7-1`; ver `docs/WTUNE.md`. Pendiente validar en
+  Portal real (estaba apagada); en qemu pasan formatos/info/WAV/GUI dummy.
+- **Deuda R2**: `make stage-shared` sigue necesitando `POCKNIX_STAGE_NOCHECK=1` por base congelada
+  sin deps de ALARM extra y nombres sin meta raíz; no se tocó el resto de paquetes pendientes.
+
 ## 11/12/2026 — estado rápido
 
 - **Odin**: kernel **7.2.15-18**; Syncthing activo (`rebirth-user`, `deckstation-saves`,

@@ -1,0 +1,30 @@
+# wtune-bin — WTune, reproductor de chiptunes, como AppImage ARM64 construida por nosotros.
+# Fuente upstream: https://github.com/stshunz/WTune (etiqueta v1.0.1).
+# El AppImage se construyo en pc-local con las fuentes y dependencias ARM64; se sube a R2 y
+# este paquete lo instala con sha256. Actualizar = recompilar, subir a R2, cambiar URL/sha y pkgrel.
+pkgname=wtune-bin
+pkgver=1.0.1
+pkgrel=1
+pkgdesc="WTune — reproductor de chiptunes (VGM, SPC, SID, MOD, PSF...) en AppImage ARM64"
+arch=('aarch64')
+url="https://github.com/stshunz/WTune"
+license=('GPL-3.0-only')
+depends=('fuse2')
+options=('!strip')  # AppImage = ELF runtime + squashfs anexado: strip lo corromperia
+_app="WTune-${pkgver}-aarch64.AppImage"
+source=("${_app}::https://pub-fd47305874674bf597b27eb7f880e73b.r2.dev/wtune/${pkgver}/${_app}"
+        'LICENSE' 'wtune' 'wtune.desktop' 'wtune.png')
+sha256sums=('699411f8ef0e52400131c4f05d14f9ff77f6113e670c18d9234a1e688b64929b'
+            '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+noextract=("${_app}")
+
+package() {
+  install -Dm755 "${srcdir}/${_app}" "${pkgdir}/opt/pocknix/apps/wtune/WTune.AppImage"
+  install -Dm755 "${startdir}/wtune" "${pkgdir}/usr/bin/wtune"
+  install -Dm644 "${startdir}/wtune.desktop" "${pkgdir}/usr/share/applications/wtune.desktop"
+  install -Dm644 "${startdir}/wtune.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/wtune.png"
+  install -Dm644 "${srcdir}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

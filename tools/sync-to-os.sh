@@ -95,6 +95,9 @@ mirror "packages/pocknix-device-sm8750" "devices/sm8750/packages/pocknix-device-
 mirror "packages/pocknix-firmware-sm8750" "devices/sm8750/packages/pocknix-firmware-sm8750"
 mirror "packages/calvos-peanuts" "devices/sm8750/packages/calvos-peanuts"
 
+# wtune-bin: WTune (reproductor de chiptunes) como AppImage ARM64 en [pocknix-shared]
+mirror "packages/wtune-bin" "packages/shared/wtune-bin"
+
 # --- the SoC packages our branch was missing entirely ------------------------
 # Without these two the image could not rebuild its own kernel or bootloader: it silently kept
 # whatever was in the localrepo (a 09-11 kernel package whose modules no longer matched the

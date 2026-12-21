@@ -1,0 +1,17 @@
+#!/bin/sh
+# WTune (AppImage ARM64) - lanzador de CalvOS.
+# El AppImage vive en /opt/pocknix/apps/wtune; los datos de usuario van a XDG_DATA_HOME.
+APP="${WTUNE_APPIMAGE:-/opt/pocknix/apps/wtune/WTune.AppImage}"
+if [ ! -x "$APP" ]; then
+    msg="No encuentro el AppImage de WTune ($APP).
+Reinstala wtune-bin (pacman -S wtune-bin)."
+    if command -v zenity >/dev/null 2>&1; then
+        zenity --error --title="WTune" --width=480 --text="$msg" 2>/dev/null
+    fi
+    echo "$msg" >&2
+    exit 1
+fi
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/wtune"
+mkdir -p "$DATA"
+export WTUNE_HOME="${WTUNE_HOME:-$DATA}"
+exec "$APP" "$@"

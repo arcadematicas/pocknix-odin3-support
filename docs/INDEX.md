@@ -60,6 +60,11 @@ no busques en el archivo de 835 KB ni en la API salvo que falte.
 - `pocknix-decky`: `packages/shared/pocknix-decky/` (Panel 0.76.0 + MAKO
   3.2.0 + `mako-aarch64.patch` + `pocknix-control`).
 
+## Apps / multimedia
+
+- `docs/WTUNE.md`: WTune (reproductor de chiptunes) en AppImage ARM64, paquete `wtune-bin`
+  y entrada en Pocknix Store (publicado en `[pocknix-shared]`, 21/12/2026).
+
 ## Peanuts / ReTri / juegos
 
 - Peanuts: `docs/guias/PEANUTS.md`; PR #130; issue #103; `calvos-peanuts`.
