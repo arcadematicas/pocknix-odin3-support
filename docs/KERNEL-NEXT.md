@@ -70,3 +70,21 @@ Los árboles de prueba están en `/home/fransis/kernel-next-spike/` (`linux-7.3.
   Estos binarios son para MTP/EDL/QDL y `test-device-public`; flashearlos en Odin/Portal no está
   validado y podría afectar secure boot/TZ. No cambiar nada en la Portal; solo seguirlo si AYN o
   Qualcomm publican un paquete firmado específico o si se abre un problema concreto de TZ.
+
+## Avance 21/12/2026 — rama `kernel-next` sobre 7.3.10
+
+- Worktree: `/home/fransis/pocknix-odin3-project/pocknix-os-next`, rama **`kernel-next`**,
+  commit `d48c986f` (pusheada a `arcadematicas/pocknix-os`).
+- Base: Linux **7.3.10** estable (sha256 `42d0e97a…30a1`). El árbol principal sigue en 7.2.15;
+  la Portal no se ha tocado.
+- Rebase: 197 parches aplicados; 24 desactivados en `kernel/sm8750/patches/90-disabled/`
+  (22 ya absorbidos/obsoletos en 7.3.10, `0034` UART15 duplicado y `0517` typec mux ya upstream).
+  Versiones de Armada `kernel-7.3` usadas para panel ICNA35XX, WCD939x HPH PCM y DPU LUTDMA.
+  Rebasados a mano: `0052` rpmhpd (sin `skip_retention_level`), `0073` HPH PCM sobre el API
+  `port_config` de 7.3.10, `2601`/`2602` audio, include de `<drm/drm_of.h>` para paneles.
+- **Compila limpio** (`make kernel DEVICE=sm8750` con `BUILD_DIR=/home/fransis/kernel-next-build`):
+  `Image` 45 MB, `kernelrelease=7.3.10`, 3 DTBs (`cq8725s-ayn-odin3.dtb`, `cq8725s-ayn-odin3portal.dtb`,
+  `sm8750-konkr-pf-elite.dtb`), módulos y `KERNEL` boot image listos en
+  `/home/fransis/kernel-next-build/image/sm8750/KERNEL`.
+- Pendiente: empaquetar, probar arranque/audio/DP/suspensión en la Portal con backup de
+  7.2.15-31 y rollback; no publicar hasta validar.
