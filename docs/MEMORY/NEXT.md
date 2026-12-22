@@ -1,3 +1,5 @@
+> **22/12/2026 — Gamescope 3.17.1 reparado en Portal (PENDIENTE validar TV/HDR/audio)**: r3 instalado con parche 0014 corregido y sin parches libliftoff zpos/ENODEV; pocknix-steam 0.1.0-82 y gamescope-session-steam 20260928-7 sin `--fake-output-mm`; sesión activa en DSI, sin crash. Falta conectar TV al dock y validar DP/HDR/audio/s2idle antes de publicar en R2. Cambios locales en rama `gamescope-3.17`.
+
 # NEXT — cola de trabajo (2026-12-04)
 
 > **21/12/2026 — WTune AppImage ARM64**: `wtune-bin 1.0.1-1` + `pocknix-store 0.1.0-10` (catalogo Desktop mode) publicados en `[pocknix-shared]`; AppImage en R2 `wtune/1.0.1/` (sha256 `699411f8...b64929b`). **Instalado y validado en la Portal** (ventana OpenGL 1100x660, audio 44,1 kHz, mando Xbox 360, 0 cortes; snapshot 0031); pendiente solo uso normal. Ver `docs/WTUNE.md`.

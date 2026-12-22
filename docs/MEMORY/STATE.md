@@ -3,6 +3,23 @@
 **Actualizado:** 2026-12-11 (Portal en camino). Es la única página de estado; el diario largo es
 `~/.opencode_memory.md` y el histórico está en el archivo de 800 KB.
 
+## 22/12/2026 — Gamescope 3.17.1 (Portal, pendiente validar TV)
+
+- **Gamescope 3.17.1 rebasado y reparado** (rama local `pocknix-os` `gamescope-3.17`): parche
+  `0014` reubicado (el hunk de `--rotated-output-max-height` estaba dentro de `case 'r'` con
+  `opt_name` sin inicializar → SIGSEGV con `-r 120`); fuera parches `libliftoff` `0012/0013`
+  (zpos/ENODEV, ya asociados a crash en base OGC); `pkgrel=3`.
+- **Lanzadores**: Valve 3.17.1 ya no acepta `--fake-output-mm` por CLI (usa
+  `GAMESCOPE_FAKE_OUTPUT_MM`); quitado flag en `pocknix-steam 0.1.0-82` y
+  `gamescope-session-steam 20260928-7` (upstream pocknix ya lo hace así).
+- **Instalado en Portal**: `gamescope 1:3.17.1.rocknix.20261203.1058731-3`, `pocknix-steam
+  0.1.0-82`, `gamescope-session-steam 20260928-7`; `pocknix-session` activo y sin crash (sale
+  por DSI interno). Snapshots 0036/0037.
+- **PENDIENTE**: TV/DP estaba desconectado al terminar (sink Samsung se fue a las 19:58);
+  validar con TV+dock **TV/DP, HDR, audio y s2idle**, y solo entonces publicar gamescope/lanzadores
+  a R2. No publicar todavía.
+
+---
 ## 21/12/2026 — WTune en repo
 
 - **WTune** `1.0.1` como AppImage ARM64 (`wtune-bin-1.0.1-1`, 37 MB) en R2 `wtune/1.0.1/` y
