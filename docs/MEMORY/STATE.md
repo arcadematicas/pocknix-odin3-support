@@ -507,3 +507,9 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
 - En `pocknix-os` rama `calvos-control` commit `866ec528`: Panel 0.116.0, mesa 26.3.2-1 (0025 rebasado, 12 parches aplican), FEX 2612.1.20261210.89de3589-1, InputPlumber 0.86.0-1.
 - Decisión Fransis: **mantener nuestros paquetes Mesa multi-rama** (`25.0`-`26.1` + `26.3` + `26.3.0-valve` + `27.0.0devel git`); no adoptar todavía el `pocknix-turnip-arm 20261214` de upstream que elimina las ramas antiguas.
 - **Gamescope 3.17.1 (Valve/ROCKNIX) apuntado**: no actualizar hasta pasar las pruebas de dock/Portal; el salto desde OGC 3.16.31 exige rebasar nuestros 28 parches de HDR/lease/rotación. Si el dock queda OK, nos ponemos con ello.
+
+## 22/12/2026 — validación dock + TV + cargador con kernel 7.3.10-2
+
+- **Arranque en frío con dock conectado** (TV Samsung, cargador, Ethernet): `card1-DP-1` connected/enabled a 1920x1080 60 Hz (EDID Samsung, DSI interna deshabilitada), audio DP con ELD (FL/FR LPCM 48 kHz) y sinks `alsa_output.platform-sound.Dock__HDMI__sink` / `dp_audio`; `enu1u4` a 1000 Mb/s por hub USB3 a 5 Gbps; PD 8.5 V/2.44 A, batería cargando ~13 W (77 %); sin avisos de `qcom-battmgr-usb`.
+- **Hotplug en caliente** (antes del reinicio): USB3 + Ethernet 1000 Mb/s funcionan, pero DP-1 queda `disconnected`, PD se queda en 5 V/1.5 A y aparecen ~1478 avisos `qcom-battmgr-usb: driver reporting unavailable enum value 9`. El arranque en frío con dock lo resuelve; queda pendiente revisar hotplug.
+- **s2idle con dock**: un ciclo RTC 35 s vía `systemctl suspend` (no `rtcwake -m mem` directo, que se salta los hooks y falla con `vhci_hcd -16`): mismo boot_id, DP-1 connected/enabled, Ethernet up, carga 8.5 V, servicios activos; `zz-inputplumber` suelta/recupera el vhci correctamente; `suspend_stats success=1` (el único fail fue el intento directo con `rtcwake`). El hook registra que el rol USB se pierde durante la suspensión y suspende con role=device; al despertar vuelve a funcionar.
