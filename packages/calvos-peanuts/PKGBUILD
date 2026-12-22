@@ -5,7 +5,7 @@
 # la URL/sha de aqui y subir pkgrel (ver docs/PEANUTS.md).
 pkgname=calvos-peanuts
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Peanuts Native (Switch nativo aarch64): AppImage, lanzador y entorno de escritorio"
 arch=('aarch64')
 url="https://github.com/igawa6/peanuts-native"
@@ -13,10 +13,10 @@ license=('MIT')
 install=calvos-peanuts.install
 depends=('zenity' 'spirv-tools' 'xcb-util-cursor' 'qt6-wayland')
 
-_app="PeanutsNative-7156261-aarch64.AppImage"
-source=("${_app}::https://pub-fd47305874674bf597b27eb7f880e73b.r2.dev/peanuts/71562611/${_app}"
+_app="PeanutsNative-9707e1ff8-aarch64.AppImage"
+source=("${_app}::https://pub-fd47305874674bf597b27eb7f880e73b.r2.dev/peanuts/9707e1ff/${_app}"
         "LICENSE")
-sha256sums=('2e9fa522f2e9630453c04127f4f3e2838de8ddb87932e69ced071d010e25c159'
+sha256sums=('ed2e5366a726fae61e118ba8afece9541ff5b0c271f0d476fc8f0244d0eaaaef'
             '60bd43a36da5c41a946db7091deb10c4cb405a4955169ec1bf89008f0c436f2a')
 options=('!strip')  # el AppImage es un ELF con squashfs anexado: strip lo recortaria
 

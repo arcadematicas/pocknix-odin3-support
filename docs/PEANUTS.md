@@ -31,7 +31,7 @@ handhelds ARM (probado en una Odin 2 Pro: *Super Mario Bros. Wonder* y *Metroid 
 ```bash
 git clone --branch pr-linux-appimage https://github.com/titooo7/peanuts-native.git
 cd peanuts-native
-./peanuts/linux/build-appimage.sh        # Docker cross (linux/Dockerfile), SDL3 y host
+./linux/peanuts/build-appimage.sh        # Docker cross (linux/Dockerfile), SDL3 y host
 # → linux/build/appimage/PeanutsNative-<ver>-aarch64.AppImage
 ```
 

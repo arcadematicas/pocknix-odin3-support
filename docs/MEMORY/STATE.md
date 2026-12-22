@@ -1,5 +1,11 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 23/12/2026 — Zelda 3, Super Metroid Rebirth y Peanuts
+
+- **Zelda 3 HD**: `arcadematicas/zelda3` actualizado con upstream `ghost19880@f477e92` (`linux-hd` `8254bdd`, `linux-hd-ra-local` `d4bcb6e`), conservando RA local, rumble, i18n, VSync/MSU. Assets recompilados con `--languages es` + `new_messages_es.txt`; fix encoding de `assets/sprite_sheets.py`. Builds x86_64+aarch64 en `~/zelda3-20261223-upstream-ra.zip`; instalado en Portal (backup `zelda3.bak-20261223`, `zelda3_assets.dat.bak-20261223`).
+- **Super Metroid Rebirth v2.1.6 (Portal)**: actualizado desde v1.5 al release oficial ARM64 (`SuperMetroidRebirth.arm64` 71549824 B, runtime nuevo `Engine.so`); assets regenerados 44 s con `SuperMetroidRebirthAssets` nuevo (stamp `assets.made` = versión 2.1.6); `user/options.json` language `spanish` (oficial; sustituye el parche de english.json); `user/` (saves/shaders/filtros) intacto. Backups `~/backups/supermetroid-v1.5-20261223/` + `assets.bak-20261223`. Upstream ya trae español y rumble.
+- **Peanuts**: PR #130 cabeza `9707e1ff8` (rebase dev `2bd2dea25`) compilada con `tools/peanuts-build.sh` (ruta nueva `linux/peanuts/build-appimage.sh`) -> `PeanutsNative-9707e1ff8-aarch64.AppImage` (sha256 `ed2e5366...`, 21 MB) subida a R2 `pocknix/peanuts/9707e1ff/` + `SHA256SUMS`; `calvos-peanuts 0.1.0-4` en support/pocknix-os publicado en `[pocknix-shared]` R2. **Pendiente instalar en Portal** (`pacman -S calvos-peanuts`) cuando encienda y validar `--selftest`.
+
 **Actualizado:** 2026-12-11 (Portal en camino). Es la única página de estado; el diario largo es
 `~/.opencode_memory.md` y el histórico está en el archivo de 800 KB.
 

@@ -1,3 +1,5 @@
+> **23/12/2026 — juegos y Peanuts**: Zelda 3 a upstream `f477e92` y Super Metroid Rebirth `v2.1.6` instalados en Portal; Peanuts `calvos-peanuts 0.1.0-4` (AppImage PR #130 `9707e1ff8`) publicado en `[pocknix-shared]`, pendiente `pacman -S calvos-peanuts` en Portal al encender y validar selftest.
+
 > **22/12/2026 — Gamescope 3.17.1 reparado en Portal (PENDIENTE validar TV/HDR/audio)**: r3 instalado con parche 0014 corregido y sin parches libliftoff zpos/ENODEV; pocknix-steam 0.1.0-82 y gamescope-session-steam 20260928-7 sin `--fake-output-mm`; sesión activa en DSI, sin crash. Falta conectar TV al dock y validar DP/HDR/audio/s2idle antes de publicar en R2. Cambios locales en rama `gamescope-3.17`.
 
 # NEXT — cola de trabajo (2026-12-04)

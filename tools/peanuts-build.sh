@@ -45,7 +45,7 @@ fi
 echo "== fuente: $(git -C "$SRC" rev-parse --short=12 HEAD) ($REF)"
 
 cd "$SRC"
-./peanuts/linux/build-appimage.sh
+./linux/peanuts/build-appimage.sh
 
 ART=$(ls -t linux/build/appimage/PeanutsNative-*-aarch64.AppImage | head -1)
 [ -n "$ART" ] || { echo "no se generó el AppImage" >&2; exit 1; }
