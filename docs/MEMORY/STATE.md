@@ -500,3 +500,10 @@ inyección x86 y la reparación `VID_28DE` ya estaban portadas; queda
 
 - En Portal el modo juego no mostraba Decky/CalvOS Control/Panel de Control: el auto-update de `pocknix-decky` había instalado Decky Loader `v4.0.0`, cuya frontend falla en la Steam arm64 actual con `TypeError: Cannot read properties of undefined (reading 'jsx')` (`http://localhost:1337/frontend/index.js?v=v4.0.0`).
 - Restaurado `PluginLoader` a `v3.3.1` (backup `PluginLoader.bak-v3.3.1-20261219-100507`), `pocknix-decky-loader` arranca v3.3.1 y carga sin error `Colores`, `Panel de Control 0.109.1`, `SteamGridDB`, `MAKO`, `CalvOS Control 0.1.0` y `CSS Loader 2.1.2`; frontend Decky inyectado. Desactivado `pocknix-decky-update.timer` para que no vuelva a subir a v4.0.0; runtime y bundle del paquete (`/usr/share/decky-loader`) quedan en v3.3.1.
+
+## 22/12/2026 — paquetes actualizados y decisiones
+
+- Publicado en `[pocknix-shared]` (R2): `pocknix-decky 0.1.0-88` (Panel 0.116.0 + parche ARM MAKO rebasado), `pocknix-system-overlay 0.1.0-20` e `inputplumber 0.86.0-1`; URLs públicas 200. Gate `stage-shared` falló por deuda preexistente (`zenity`, `qt6-wayland`, `gst-plugin-pipewire`, `xdotool`, `calvos-decomps-tools`, `calvos-dotnet-x86_64`) y se publicó con `POCKNIX_STAGE_NOCHECK=1` tras verificar delta exacto.
+- En `pocknix-os` rama `calvos-control` commit `866ec528`: Panel 0.116.0, mesa 26.3.2-1 (0025 rebasado, 12 parches aplican), FEX 2612.1.20261210.89de3589-1, InputPlumber 0.86.0-1.
+- Decisión Fransis: **mantener nuestros paquetes Mesa multi-rama** (`25.0`-`26.1` + `26.3` + `26.3.0-valve` + `27.0.0devel git`); no adoptar todavía el `pocknix-turnip-arm 20261214` de upstream que elimina las ramas antiguas.
+- **Gamescope 3.17.1 (Valve/ROCKNIX) apuntado**: no actualizar hasta pasar las pruebas de dock/Portal; el salto desde OGC 3.16.31 exige rebasar nuestros 28 parches de HDR/lease/rotación. Si el dock queda OK, nos ponemos con ello.
