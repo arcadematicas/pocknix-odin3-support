@@ -13,7 +13,7 @@ queréis compilar o tocar el sistema, los repos están al final.
 | Cosa | Dónde |
 |---|---|
 | Repo pacman propio (firmado) | `https://pub-fd47305874674bf597b27eb7f880e73b.r2.dev` → `/sm8750`, `/shared`, `/base` |
-| Clave del repo | `85C433EE12621EED` (`pocknix-repo@arcadematicas`) · pública: `…/sm8750/pocknix-repo.gpg` |
+| Clave del repo | `1B4CC22B5E95A4E28B001D7CC763314C4BBBAEF0` (`pocknix-repo@arcadematicas`; subclave de firma `C68080989488F59D`) · pública: `…/sm8750/pocknix-repo.gpg` |
 | Sistema (árbol de compilación) | `github.com/arcadematicas/pocknix-os` rama **`odin3-sm8750`** |
 | Centro (fuente de verdad de lo nuestro) | `github.com/arcadematicas/pocknix-odin3-support` |
 | Informes de diagnóstico | `github.com/arcadematicas/calvOS-reports` (issues) |
@@ -94,8 +94,10 @@ CONF
 ```bash
 curl -fsSL https://pub-fd47305874674bf597b27eb7f880e73b.r2.dev/sm8750/pocknix-repo.gpg -o /tmp/pocknix-repo.gpg
 sudo pacman-key --add /tmp/pocknix-repo.gpg
-sudo pacman-key --lsign-key 85C433EE12621EED
+sudo pacman-key --lsign-key 1B4CC22B5E95A4E28B001D7CC763314C4BBBAEF0
 ```
+
+> La clave pública del R2 incluye la clave nueva (`1B4C…AEF0`) y la antigua (`85C4…1EED`). Los paquetes nuevos van firmados con la **subclave de firma `C68080989488F59D`** de la clave nueva: hay que importar el fichero del R2 y firmar localmente el fingerprint nuevo. Si `pacman-key --recv-keys` falla, es normal: esta clave no está en keyservidores públicos.
 
 ## 5. PASO 3 — Refrescar y **verificar antes de actualizar**
 
@@ -235,7 +237,7 @@ Revertir: `sudo pocknix-uninstall-internal` desde la SD.
 |---|---|
 | Kernel no arranca | `sudo cp -a /flash/KERNEL.bak-<fecha> /flash/KERNEL` + regenerar `KERNEL.md5` (el ABL valida el md5) |
 | Sistema roto tras actualizar | `sudo pocknix-rollback` (snapshot btrfs) o el menú de arranque |
-| `signature invalid` | Reimportar la clave (PASO 2) y `pacman-key --lsign-key 85C433EE12621EED` |
+| `signature invalid` / `Unknown Packager C68080989488F59D` | Reimportar la clave desde R2 (PASO 2) y `sudo pacman-key --lsign-key 1B4CC22B5E95A4E28B001D7CC763314C4BBBAEF0` (no usar `--recv-keys`: esa clave no está en keyservidores) |
 | Botón de encendido muerto | `sudo pacman -S pocknix-system-overlay` y `sudo systemctl restart power-button-daemon` |
 | Audio raro / sin altavoz | `systemctl status pocknix-audio-jack`, `journalctl -u pocknix-audio-jack -n 20` |
 | "Se traba el QAM" jugando | `journalctl -t steamui-watchdog`; comprobar que el watchdog es el nuevo (grep `game_running`) |
