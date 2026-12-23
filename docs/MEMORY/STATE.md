@@ -1,5 +1,12 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 23/12/2026 — FIX Panel/MAKO: backups-duplicados + auto-updater x86 en ARM; fuera MAKO oficial
+
+- **Panel no actualizaba (causa real)**: las copias `~/homebrew/plugins/Panel de Control.bak-…` (0.116 y v0.102) tenian `plugin.json` y Decky v4 las cargaba como plugins duplicados: el backend activo era el backup (0.116 sin parche ARM). Movidas a `/home/deck/panel-backups/`; Decky reiniciado -> Panel activo 0.118.1 con parche ARM. Ojo: reiniciar `pocknix-decky-loader` con Steam abierto pierde la UI de Decky hasta reiniciar sesion. `VENDORED`/`NOTES` alineados a 0.118.1.
+- **MAKO auto-updater pisaba el arm64**: `main.py:_engine_update_loop` -> `service.py:refresh_engine` descubre el ultimo MAKO upstream (5.9.0 x86) y lo instala con `asset=` explicito. Anadido `ensure_arm_no_mako_autoupdate()` en `pocknix-panel-control-patch` (en aarch64 `refresh_engine` -> `unmanaged`).
+- **Fuera el MAKO oficial**: `pocknix-decky 0.1.0-90` ya no empaqueta el plugin `Mako` (eugeniosegala v3.2.0, solo x86_64); `pocknix-system-overlay 0.1.0-22`. Ambos construidos, **publicados a `[pocknix-shared]`** e instalados en Portal. Eliminados en Portal plugin + settings/data/logs + `~/.local/bin/mako-diagnostics` + `~/.config|.cache/mako-render` + backup `5.bak-x86-20261223`.
+- **MAKO de la Odin = solo Renderer arm64 5.0.0 (Ken5998)** en `~/.local/share/panel-de-control/mako/5` (estado 5.0.0, sha 3bace05d...). Commits: support `550e6aa`, pocknix-os `d2de6c32`.
+
 ## 23/12/2026 — MAKO arm64 integrado y desbloqueado, Panel 0.118.1 y hakuX 0.39.1
 
 - **MAKO arm64 (Ken5998/mako-arm64 v0.1.0, Renderer 5.0.0)**: integrado y **desbloqueado en Portal**. El renderer instalado era **x86-64** (el bloqueo original de MAKO en aarch64): sustituido por la build aarch64 (sha `3bace05d...`) -> la capa `VK_LAYER_MAKO_render` ya carga (vulkaninfo con `ENABLE_MAKO=1`, sin mismatch de arch). Backup del prefix x86 en `~/.local/share/panel-de-control/mako/5.bak-x86-20261223`. `mako-cli` (aarch64) operativo (validate/benchmark/debug/inspect). **Pendiente prueba en juego** (WWHD 30->60 o los perfiles MAKO del Panel) con Fransis.
