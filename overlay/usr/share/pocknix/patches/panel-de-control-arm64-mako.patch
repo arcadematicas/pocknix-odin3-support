@@ -1,9 +1,7 @@
 --- a/py_modules/upscalers/mako.py
 +++ b/py_modules/upscalers/mako.py
-@@ -42,11 +42,36 @@
- PAYLOAD5 = PAYLOAD + ("lib/mako-fg/version.json", "lib/mako-fg/mako-fg-host",
-                       "lib/mako-fg/model/weights.bin", "lib/mako-fg/model/ops.spv",
-                       "lib/mako-fg/model/transport.spv", "lib/mako-fg/model/mixture.spv")
+@@ -64,2 +64,24 @@ SHADER_PAYLOAD = ("lib/vkbasalt/libvkbas
+ PAYLOAD5 = PAYLOAD5_LEGACY + SHADER_PAYLOAD
 +# aarch64 (calvOS): upstream solo publica x86_64. Se usa la build comunitaria del MISMO
 +# Renderer v5.0.0 (Ken5998/mako-arm64, GPL-3.0). En ARM no hay lib32 ni el JSON .x86 (un unico
 +# layer JSON) y ademas trae la capa de escalado separada. El motor 5 (MAKO FG) es el unico
@@ -26,61 +24,71 @@
 +    return platform.machine().lower() in ("aarch64", "arm64")
 +
 +
- FLOW = {"quality": 1.0, "balanced": 0.75, "performance": 0.5, "fastest": 0.25}
- FG_MODES = ("quality", "balanced", "performance", "extra-performance")
- DEFAULTS = {"enabled": True, "engine": 4, "mode": "fixed", "multiplier": 2, "target_fps": 120,
-             "max_multiplier": 3, "flow": "quality", "flow_scale": 0.75, "fg_mode": "balanced", "performance": False,
-             "scaling_enabled": False, "scaling_factor": 1.5, "scaling_sharpness": 0.8}
+ SHADER_EFFECTS = {"vibrance": ("makoVibrance", "Vibrance.fx"),
+@@ -75,2 +97,4 @@ DEFAULTS = {"enabled": True, "engine": 4
+             "shaders_enabled": False, "shader_effect": "vibrance", "lsfg4": False}
 +if _arm():
 +    DEFAULTS["engine"] = 5
-+
  LOG = logging.getLogger(__name__)
- MAX_JSON = 128 * 1024
- 
-@@ -192,9 +217,11 @@
-             return state, self.prefix, PAYLOAD, VERSION
-         if not isinstance(state.get('v5'), dict):
+@@ -377,2 +401,4 @@ class Mako:
              state['v5'] = {}
--        return state['v5'], self.prefix5, PAYLOAD5, VERSION5
-+        return state['v5'], self.prefix5, (PAYLOAD5_ARM if _arm() else PAYLOAD5), (VERSION5_ARM if _arm() else VERSION5)
- 
++        if _arm():
++            return state['v5'], self.prefix5, PAYLOAD5_ARM, VERSION5_ARM
+         return state['v5'], self.prefix5, PAYLOAD5, VERSION5
+@@ -380,2 +406,4 @@ class Mako:
      def _engine_of(self, appid, profile):
 +        if _arm() and profile.get('engine') == 4:
 +            return 5
          if profile.get('engine') in (4, 5):
-             return profile['engine']
-         # Paused profiles written before they recorded their engine: MAKO 5 configs name their model.
-@@ -212,15 +239,15 @@
-     def status(self):
-         with self._lock:
+@@ -387,3 +415,3 @@ class Mako:
+         except (OSError, UnicodeError):
+-            return 4
++            return 5 if _arm() else 4
+ 
+@@ -432,3 +460,3 @@ class Mako:
              state = self._state()
 -            installed = self._installed(state)
 +            installed = self._installed(state, 5 if _arm() else 4)
              dll = self._dll()
-             checked = state.get('inspection', {})
-             if not isinstance(checked, dict):
-                 checked = {}
+@@ -438,5 +466,5 @@ class Mako:
              compatible = bool(checked.get('compatible') and checked.get('signature') == self._signature(dll))
 -            supported = platform.machine().lower() in ('x86_64', 'amd64')
 +            supported = platform.machine().lower() in ('x86_64', 'amd64', 'aarch64', 'arm64')
              reason = ('mako_arch' if not supported else 'mako_not_installed' if not installed else
 -                      'mako_dll_missing' if not dll else None if compatible else 'mako_unchecked')
-+                      None if _arm() else 'mako_dll_missing' if not dll else None if compatible else 'mako_unchecked')
++                      (None if _arm() else ('mako_dll_missing' if not dll else None if compatible else 'mako_unchecked')))
              profiles = {}
-             for key, value in list(state['profiles'].items())[:256]:
-                 if not isinstance(value, dict) or not re.fullmatch(r'[0-9]{1,20}', key):
-@@ -235,7 +262,7 @@
-                   'version': state['v5'].get('version', VERSION5) if installed5 else None}
-             return {'installed': installed, 'ready': reason is None, 'reason': reason, 'v5': v5,
-                     'notice_dismissed': state.get('notice_dismissed') is True,
--                    'supported': supported, 'spatial_ready': supported and (installed or installed5), 'dll': bool(dll), 'version': state.get('version', VERSION) if installed else None,
-+                    'supported': supported, 'spatial_ready': supported and (installed or installed5), 'dll': bool(dll), 'version': (state['v5'].get('version', VERSION5) if _arm() else state.get('version', VERSION)) if installed else None,
-                     'foreign': (self.home / '.local/bin/mako-run').exists() or (self.home / '.local/bin/mako-launch').exists(),
-                     'profiles': profiles}
+@@ -451,5 +479,5 @@ class Mako:
+             v5 = {'installed': installed5, 'ready': supported and installed5,
+-                  'shaders_ready': installed5 and self._shaders_installed(state),
++                  'shaders_ready': (not _arm()) and installed5 and self._shaders_installed(state),
+                   'reason': 'mako_arch' if not supported else None if installed5 else 'mako_not_installed',
+-                  'version': state['v5'].get('version', VERSION5) if installed5 else None}
++                  'version': state['v5'].get('version', VERSION5_ARM if _arm() and installed5 else VERSION5) if installed5 else None}
+             hdr_source = self._foreign_hdr()
+@@ -469,3 +497,3 @@ class Mako:
+                       'foreign_hdr': hdr_source is not None, 'foreign_hdr_source': hdr_source, 'display_hdr': screen_hdr,
+-                      'supported': supported, 'spatial_ready': supported and (installed or installed5), 'dll': bool(dll), 'version': state.get('version', VERSION) if installed else None,
++                      'supported': supported, 'spatial_ready': supported and (installed or installed5), 'dll': bool(dll), 'version': (state['v5'].get('version', VERSION5_ARM) if _arm() else state.get('version', VERSION)) if installed else None,
+                       'foreign': (self.home / '.local/bin/mako-run').exists() or (self.home / '.local/bin/mako-launch').exists(),
+@@ -475,5 +503,5 @@ class Mako:
+         if check_lsfg4:
+-            v5['lsfg4'] = self._lsfg4_status(supported, v5['version'], dll)
++            v5['lsfg4'] = self._lsfg4_status(supported and not _arm(), v5['version'], dll)
+         if check_mako4:
+-            result['dll_compatible'] = self._mako4_dll_status(supported and installed, dll)
++            result['dll_compatible'] = None if _arm() else self._mako4_dll_status(supported and installed, dll)
+         return result
+@@ -623,3 +651,7 @@ class Mako:
+         profile = self._state()['profiles'].get(appid)
+-        return (5 if profile.get('engine') == 5 else 4) if isinstance(profile, dict) else None
++        if not isinstance(profile, dict):
++            return None
++        if _arm():
++            return 5
++        return 5 if profile.get('engine') == 5 else 4
  
-@@ -258,10 +285,13 @@
-             return self.status()
- 
+@@ -632,6 +664,9 @@ class Mako:
      def install(self, cache, progress=None, cancelled=None, *, asset=None, version=None, before_commit=None, line=4, require_installed=False):
 -        asset = asset or (ASSET if line == 4 else ASSET5)
 +        if _arm() and line == 4:
@@ -92,11 +100,17 @@
 -        if platform.machine().lower() not in ('x86_64', 'amd64'):
 +        if platform.machine().lower() not in ('x86_64', 'amd64', 'aarch64', 'arm64'):
              raise MakoError('mako_arch')
-         with self._lock:
-             state = self._state()
-@@ -300,11 +330,21 @@
-             backup = staging.with_name(staging.name + "-previous")
-             try:
+@@ -640,3 +675,3 @@ class Mako:
+             current = record.get('version', default_version)
+-            if line == 5 and not self._shaders_installed(state):
++            if line == 5 and not _arm() and not self._shaders_installed(state):
+                 # Repair an old payload only with the same or a newer release.
+@@ -669,3 +704,3 @@ class Mako:
+             version = version or default_version
+-            if line == 5 and _renderer_version(version) < SHADER_MIN:
++            if line == 5 and not _arm() and _renderer_version(version) < SHADER_MIN:
+                 payload = PAYLOAD5_LEGACY
+@@ -687,3 +722,11 @@ class Mako:
                  found = set()
 -                with tarfile.open(archive, 'r:xz') as handle:
 +                with tarfile.open(archive, 'r:*') as handle:
@@ -109,20 +123,50 @@
 +                            if not any(entry == root or entry.startswith(root + '/') for entry in payload):
 +                                top = root + '/'
                      for member in handle:
-                         name = str(Path(member.name))
-                         if Path(name).is_absolute() or '..' in Path(name).parts or member.issym() or member.islnk():
+@@ -692,2 +735,4 @@ class Mako:
                              raise MakoError('mako_archive')
 +                        if top and name.startswith(top):
 +                            name = name[len(top):]
                          if name not in payload:
-                             continue
-                         if name in found or not member.isfile() or not 0 < member.size <= 64 * 1024 * 1024:
-@@ -480,7 +520,7 @@
-                     self._event(state, 'remove', appid)
-                     self._persist_files(changes, state)
-                     return {'env': {}, 'wrappers': [], 'profile': None}
+@@ -877,2 +922,8 @@ class Mako:
+                     kept['hdr'] = paused[appid]['hdr']
++                if _arm() and isinstance(config, dict):
++                    config = dict(config)
++                    if config.get('engine') == 4:
++                        config['engine'] = 5
++                    config['lsfg4'] = False
++                    config['shaders_enabled'] = False
+                 options = _options(kept | config) if config is not None else None
+@@ -927,3 +978,3 @@ class Mako:
+                     return {**result, 'env': {}, 'wrappers': [], 'profile': None}
 -                if platform.machine().lower() not in ('x86_64', 'amd64'):
 +                if platform.machine().lower() not in ('x86_64', 'amd64', 'aarch64', 'arm64'):
                      raise MakoError('mako_arch')
-                 if appid not in state['profiles'] and len(state['profiles']) + len(paused) >= 256 and appid not in paused:
-                     raise MakoError('mako_profile_limit')
+@@ -932,2 +983,9 @@ class Mako:
+                 line = options['engine']
++                if _arm() and line == 4:
++                    line = 5   # en ARM no hay renderer v4: todo va por la linea 5
++                if _arm():
++                    options = dict(options)
++                    options['engine'] = 5
++                    options['lsfg4'] = False
++                    options['shaders_enabled'] = False
+                 self._verify_install(state, line)
+@@ -939,3 +997,3 @@ class Mako:
+                     self._inspect(state, dll)
+-                lsfg4 = options['enabled'] and options['lsfg4']
++                lsfg4 = (not _arm()) and options['enabled'] and options['lsfg4']
+                 if lsfg4 and lsfg4_readiness is not None:
+@@ -1007,2 +1065,4 @@ class Mako:
+         falls back to MAKO FG and says so. Runs mako-cli, so it is read before taking the manifest lock."""
++        if _arm():
++            return None
+         if not isinstance(config, dict) or config.get('lsfg4') is not True or config.get('enabled') is False:
+@@ -1015,5 +1075,5 @@ class Mako:
+         v5 = state.get('v5') if isinstance(state.get('v5'), dict) else {}
+-        version = v5.get('version', VERSION5) if self._installed(state, 5) else None
++        version = v5.get('version', VERSION5_ARM if _arm() else VERSION5) if self._installed(state, 5) else None
+         supported = platform.machine().lower() in ('x86_64', 'amd64')
+-        return self._lsfg4_status(supported, version, self._dll())
++        return self._lsfg4_status(supported and not _arm(), version, self._dll())
+ 

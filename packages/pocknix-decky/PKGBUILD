@@ -4,6 +4,16 @@
 # The plugin frontend (dist/index.js) is prebuilt and committed — no node at package build time.
 pkgname=pocknix-decky
 pkgver=0.1.0
+# 89: re-vendor Hooandee Panel de Control 0.118.1 (release 22/12); mako.py identico al
+#     0.116, asi que el parche ARM MAKO (overlay -21) aplica limpio. Trae tambien el FIX
+#     del parche obsoleto del overlay -20.
+# 83: re-vendor Hooandee Panel de Control 0.106.0 (release 08/12).
+# 82: re-vendor Hooandee Panel de Control 0.105.0 (release 07/12).
+# 81: habilita pocknix-decky-theme-eclipse.service también por paquete/OTA.
+# 80: seed Eclipse 0.3.7 + recibo theme-extension-receipts (actualizable desde Panel).
+# 79: re-vendor Hooandee's "Panel de Control" a v0.104.0 (release 05/12); parche ARM MAKO
+#     rebasado a este 0.104 (aplica limpio sobre py_modules/upscalers/mako.py).
+# 78: re-vendor Hooandee's "Panel de Control" a v0.102.0 (release 02/12); parche ARM MAKO rebasado.
 # 76: re-vendor Hooandee's "Panel de Control" to v0.101.1 (release 01/12, commit a6075eb) y
 #     rebase del parche ARM de MAKO al nuevo `upscalers/mako.py` (upstream x86 ya va por 5.5.0;
 #     en ARM se usa la build arm64 5.0.0 de Ken5998 y se fija VERSION5_ARM para no disparar el
@@ -46,7 +56,9 @@ pkgver=0.1.0
 #     update Decky by hand. The frontend is NOT patched locally (upstream will fix it). See
 #     docs/DECKY-AUTOUPDATE.md. To revert, `pacman -S pocknix-decky` re-seeds the bundled build.
 # -84 (12/12/2026): OLED care usa el helper oled-refresher-run y expone lastError/lastMode.
-pkgrel=84
+# -86 (16/12/2026): re-vendor Hooandee Panel de Control v0.110.0 (Eclipse, Horizon FSR4, UI).
+# -88 (22/12/2026): re-vendor Hooandee Panel de Control v0.116.0 (LSFG4/shaders desactivados en ARM).
+pkgrel=89
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -74,6 +86,12 @@ package() {
   install -Dm644 "${srcdir}/pocknix-decky-sync.service"   "${pkgdir}/usr/lib/systemd/system/pocknix-decky-sync.service"
   install -Dm644 "${srcdir}/pocknix-decky-loader.service" "${pkgdir}/usr/lib/systemd/system/pocknix-decky-loader.service"
   install -Dm644 "${srcdir}/pocknix-decky-theme-eclipse.service" "${pkgdir}/usr/lib/systemd/system/pocknix-decky-theme-eclipse.service"
+
+  # Que el tema se instale/active también en equipos que actualizan por pacman,
+  # no solo en imágenes nuevas (build-sd-image.sh ya lo habilitaba).
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+  ln -sf ../pocknix-decky-theme-eclipse.service \
+    "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/pocknix-decky-theme-eclipse.service"
 
   # --- Decky Loader self-updater (pkgrel 54) -----------------------------------
   # Keeps ~/homebrew's PluginLoader on the latest STABLE upstream release without touching the
@@ -114,7 +132,7 @@ package() {
   rm -f "${dest_css}/dist"/*.map
   find "${dest_css}" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-  # Hooandee's "Panel de Control" (v0.101.1, GPL-3.0): pure Python backend + prebuilt dist JS.
+  # Hooandee's "Panel de Control" (v0.104.0, GPL-3.0): pure Python backend + prebuilt dist JS.
   # This plugin self-updates, so pocknix-decky-sync seeds it ONLY when missing and never stomps
   # a user's own update; keep the folder name with the space — it is Decky's real plugin dir and
   # what the self-updater rewrites in place.

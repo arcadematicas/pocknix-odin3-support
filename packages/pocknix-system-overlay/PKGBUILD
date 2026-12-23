@@ -13,11 +13,21 @@ pkgver=0.1.0
 #    autoactualiza y borra el hdr=True de ayn_odin3): script pocknix-panel-control-patch +
 #    unidad .service (boot) + .path (vigila device_profiles.py) + .timer (respaldo 15 min).
 #    Ver docs/PANEL-CONTROL-HDR-PATCH-20261016.md.
-pkgrel=16
+# 19: Panel 0.111.0: parche ARM MAKO rebasado y copiado al rootfs.
+# 18: Panel 0.104.0: parche ARM MAKO rebasado y copiado al rootfs.
+# 17: Panel 0.102.0: parche ARM MAKO rebasado y copiado al rootfs.
+# 20: Panel 0.116.0: parche ARM MAKO rebasado y copiado al rootfs.
+# 21: FIX regresion: el -20 traia un rebase OBSOLETO del parche ARM MAKO (128 lineas, hunks
+#     sobre el mako.py corto de la era 0.101) que NO aplicaba sobre el mako.py actual
+#     (0.116/0.118, 3 hunks fallidos) y rompia MAKO tras el autoactualizar del panel.
+#     Restaurado el parche bueno de 172 lineas (el que lleva el dispositivo desde -18 y que
+#     aplica limpio; Renderer 5.0.0 arm64 de Ken5998/mako-arm64, sha 3bace05d...).
+pkgrel=21
 pkgdesc="Nuestros ficheros de sistema (perfil del panel gamescope, reglas udev, pipewire, diag/oobe)"
 arch=('any')
 url="https://github.com/arcadematicas/pocknix-odin3-support"
 license=('GPL2')
+depends=('patch')
 # OJO: los ficheros que el usuario puede tocar van a backup para no pisarlos
 install='pocknix-system-overlay.install'
 

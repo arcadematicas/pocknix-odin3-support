@@ -1,0 +1,58 @@
+{
+  "digimon-dlss-105": {
+    "url": "https://github.com/GreatDanish1026/DigimonDLSS/releases/download/v1.0.5/DigimonDLSS-1.0.5.zip",
+    "source_url": "https://github.com/GreatDanish1026/DigimonDLSS/releases/tag/v1.0.5",
+    "sha256": "47900d442fa4d711de974ba726cf5c093852975285abdcbcf84ebfbb2c9b5c10",
+    "size": 65333696,
+    "filename": "DigimonDLSS-1.0.5.zip",
+    "format": "zip"
+  },
+  "reshade-addon-690": {
+    "url": "https://reshade.me/downloads/ReShade_Setup_6.9.0_Addon.exe",
+    "source_url": "https://reshade.me/",
+    "sha256": "838cff900d7a3f43825ec53bdeb48cf16db0583096005b05d144f0336312bddc",
+    "size": 4436008,
+    "filename": "ReShade-6.9.0-Addon.zip",
+    "format": "zip"
+  },
+  "mhw-fsr-151": {
+    "url": "https://github.com/Gabzk/MHW-FSR/releases/download/v1.5.1/MHW-FSR-1.5.1.zip",
+    "source_url": "https://github.com/Gabzk/MHW-FSR/releases/tag/v1.5.1",
+    "sha256": "7938d893832767fc285f8c7832e6336f9819a27c3b6c6d8ffbf30bacd8f3ca3c",
+    "size": 17254011,
+    "filename": "MHW-FSR-1.5.1.zip",
+    "format": "zip"
+  },
+  "ual-1013": {
+    "url": "https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/v10.1.3/Ultimate-ASI-Loader-NoPDB_x64.zip",
+    "source_url": "https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/tag/v10.1.3",
+    "sha256": "97b80af427e39ddcebeafdbc476493ffd64b07217be74d165eb85cb524ba11f1",
+    "size": 958880,
+    "filename": "Ultimate-ASI-Loader-NoPDB_x64.zip",
+    "format": "zip"
+  },
+  "skyrim-community-shaders-203": {
+    "url": "https://github.com/community-shaders/skyrim-community-shaders/releases/download/v2.0.3/CommunityShaders-2026-12-04T10-32Z.zip",
+    "source_url": "https://github.com/community-shaders/skyrim-community-shaders/releases/tag/v2.0.3",
+    "sha256": "9bfd90dcca30052d4300ad4bbf8d0775fae0a62f011a8746d9b4f3fae79f9767",
+    "size": 74254736,
+    "filename": "CommunityShaders-2026-12-04T10-32Z.zip",
+    "format": "zip"
+  },
+  "skyrim-upscaling-140": {
+    "url": "https://github.com/community-shaders/skyrim-community-shaders/releases/download/v2.0.3/Upscaling-2026-12-04T10-32Z.zip",
+    "source_url": "https://github.com/community-shaders/skyrim-community-shaders/releases/tag/v2.0.3",
+    "sha256": "192ffaa9e112b190b6a7c73e7869db830f9c94583d21d0b2ad1b68d55f9291b7",
+    "size": 57985545,
+    "filename": "Upscaling-2026-12-04T10-32Z.zip",
+    "format": "zip"
+  },
+  "d3dcompiler-47-10-0-28000-2705": {
+    "url": "https://download.microsoft.com/download/38ab8f6d-3676-4860-ae84-3361308b9d7f/KIT_BUNDLE_WINDOWSSDK_MEDIACREATION/Installers/61d57a7a82309cd161a854a6f4619e52.cab",
+    "source_url": "https://download.microsoft.com/download/38ab8f6d-3676-4860-ae84-3361308b9d7f/KIT_BUNDLE_WINDOWSSDK_MEDIACREATION/Installers/61d57a7a82309cd161a854a6f4619e52.cab",
+    "sha256": "d951f1eefc051643ed28a0ba8bee804097bb9d6e7ee309d5c1be04f8272c0486",
+    "size": 9495635,
+    "filename": "61d57a7a82309cd161a854a6f4619e52.cab",
+    "format": "cab"
+  }
+}

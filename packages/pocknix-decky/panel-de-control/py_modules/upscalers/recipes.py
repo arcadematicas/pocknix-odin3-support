@@ -54,6 +54,7 @@ class Recipe:
     optiscaler_root_files: tuple[str, ...] = ()
     reframework_upscaler: bool = False
     optiscaler_fg: bool = True
+    helixsr_fg_use_final_image: bool = False
     game_settings: tuple[tuple[str, str], ...] = ()
     # What the game's own menu needs so its DLSS Frame Generation reaches ANR.
     anr_settings: tuple[tuple[str, str], ...] = ()
@@ -65,8 +66,8 @@ class Recipe:
     mod_frame_generation: str | None = None
     # The game's launcher deletes unknown libraries beside the exe at every start; read-only ones survive.
     protect_dlls: bool = False
-    # (file under the prefix's user folder, XML element, text) set on install and put back on removal.
-    game_config: tuple[tuple[str, str, str], ...] = ()
+    game_config: tuple[recipe_catalog.ConfigEntry, ...] = ()
+    game_config_profile: recipe_catalog.ConfigProfile | None = None
     # False when the game fails to start with FSR 4's loader in place of its FSR 3.1 amd_fidelityfx_dx12.dll.
     legacy_ffx_swap: bool = True
     anti_cheat: bool = False
@@ -160,9 +161,9 @@ def with_wiki(recipe: Recipe | None, live: Recipe | None) -> Recipe | None:
                    proxy=live.proxy or recipe.proxy)
 
 
-def recipe_for(appid: str, live: Recipe | None = None, *, engine: str = "optiscaler",
+def recipe_for(appid: str, live: Recipe | None = None, *, local_appid: str | None = None, engine: str = "optiscaler",
                platform: str | None = None, arch: str | None = None, game_build: str | None = None) -> Recipe | None:
-    catalog = recipe_catalog.bundled()
+    catalog = recipe_catalog.for_game(appid if local_appid in (None, str(appid)) else None, platform)
     entry = catalog.match(appid, engine, platform, arch, game_build=game_build)
     hand = RECIPES.get(str(appid))
     protection = catalog.games.get(str(appid)) or recipe_catalog.GameEntry(str(appid), "", {}, {})
@@ -174,6 +175,7 @@ def recipe_for(appid: str, live: Recipe | None = None, *, engine: str = "optisca
                        files=dict(entry.files) or base.files, native_dlls=entry.native_dlls or base.native_dlls,
                        needs=tuple(dict.fromkeys((*base.needs, *entry.needs))),
                        anr_settings=entry.anr_settings or base.anr_settings, game_config=entry.game_config or base.game_config,
+                       game_config_profile=entry.game_config_profile,
                        mod_launch_exe=entry.mod_launch_exe or base.mod_launch_exe,
                        mod_settings={k: dict(v) for k, v in entry.mod_settings.items()} or base.mod_settings,
                        mod_frame_generation=entry.mod_frame_generation or base.mod_frame_generation,
@@ -181,7 +183,7 @@ def recipe_for(appid: str, live: Recipe | None = None, *, engine: str = "optisca
                        dependencies=entry.dependencies, catalog_revision=entry.revision,
                        catalog_version=catalog.catalog_version, source="game-recipes",
                        recommended_input=entry.recommended_input if engine == "optiscaler" else None, effective_api=entry.effective_api, quality_owner=entry.quality_owner, recommended_build=entry.recommended_build, optiscaler_root_files=entry.optiscaler_root_files,
-                       reframework_upscaler=entry.reframework_upscaler, optiscaler_fg=entry.optiscaler_fg,
+                       reframework_upscaler=entry.reframework_upscaler, optiscaler_fg=entry.optiscaler_fg, helixsr_fg_use_final_image=entry.helixsr_fg_use_final_image,
                        game_settings=entry.game_settings,
                        anti_cheat=protection.anti_cheat or base.anti_cheat,
                        signed_only=protection.signed_only or base.signed_only)
@@ -195,6 +197,17 @@ def recipe_for(appid: str, live: Recipe | None = None, *, engine: str = "optisca
     return combine(hand, with_wiki(WIKI.get(str(appid)), live))
 
 
+def for_config_target(recipe: Recipe | None, gpu: str, *, steam_proton: bool) -> Recipe | None:
+    if recipe and "hzd-dlss-unlocker" in recipe.dependencies:
+        if not steam_proton or gpu not in ("rdna2", "rdna3", "rdna35", "rdna4"):
+            return replace(recipe, dependencies=(), recommended_input=None)
+        return replace(recipe, ini={**recipe.ini, "Spoofing.Dxgi": "false"}, native_dlls=("winmm",))
+    if recipe and (profile := recipe.game_config_profile) and not (steam_proton and gpu in profile.gpus):
+        return replace(recipe, game_config=(), game_config_profile=None, recommended_input=profile.fallback_input,
+                       quality_owner="panel", optiscaler_fg=True)
+    return recipe
+
+
 # Every RE Engine game ships its packs as re_chunk_000.pak in the game root.
 RE_ENGINE_MARKER = "re_chunk_000.pak"
 REFRAMEWORK = {"dinput8.dll": "reframework-nightly"}
@@ -203,7 +216,7 @@ REFRAMEWORK = {"dinput8.dll": "reframework-nightly"}
 def _dependency_files(recipe: Recipe) -> tuple[str, ...]:
     """Files a curated recipe's dependencies place, e.g. the pd-upscaler REFramework build some games need."""
     try:
-        ordered = recipe_catalog.bundled().dependency_order(recipe.dependencies)
+        ordered = recipe_catalog.for_game(recipe.appid).dependency_order(recipe.dependencies)
     except recipe_catalog.CatalogError:
         return ()
     return tuple(name for dependency in ordered for name in dependency.files)

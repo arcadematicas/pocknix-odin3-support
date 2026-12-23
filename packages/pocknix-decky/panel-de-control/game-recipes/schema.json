@@ -25,12 +25,12 @@
       "properties": {
         "url": {
           "type": "string",
-          "pattern": "^https://github\\.com/",
+          "pattern": "^https://(?:github\\.com/|reshade\\.me/downloads/ReShade_Setup_6\\.9\\.0_Addon\\.exe$)",
           "maxLength": 2048
         },
         "source_url": {
           "type": "string",
-          "pattern": "^https://github\\.com/",
+          "pattern": "^https://(?:github\\.com/|reshade\\.me/$)",
           "maxLength": 2048
         },
         "sha256": {
@@ -48,7 +48,7 @@
           "maxLength": 512
         },
         "format": {
-          "const": "zip"
+          "enum": ["zip", "7z"]
         }
       },
       "required": [
@@ -63,6 +63,9 @@
     },
     "dependency": {
       "oneOf": [
+        {
+          "$ref": "#/$defs/user_files"
+        },
         {
           "type": "object",
           "properties": {
@@ -120,7 +123,8 @@
             "verb": {
               "enum": [
                 "vcrun2022",
-                "msvcrt40"
+                "msvcrt40",
+                "d3dcompiler_47"
               ]
             },
             "requires": {
@@ -183,6 +187,121 @@
           "additionalProperties": false
         }
       ]
+    },
+    "archive_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*[\\\\:])(?!.*//)[^/](?:.*[^/])?$"
+    },
+    "user_files": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "user_files"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "page_url": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "download_url": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+(?:\\.[0-9]+){0,3}$"
+        },
+        "files": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 128,
+          "propertyNames": {
+            "$ref": "#/$defs/archive_path"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/archive_path"
+          }
+        },
+        "avoid_versions": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]+(?:\\.[0-9]+){0,3}$"
+          }
+        },
+        "requires": {
+          "type": "array",
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+          }
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 536870912
+        },
+        "filename": {
+          "type": "string",
+          "pattern": "^[^/\\\\:]+\\.(?:zip|7z|rar)$",
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "page_url",
+        "version",
+        "files"
+      ],
+      "dependentRequired": {
+        "sha256": [
+          "filename",
+          "size"
+        ],
+        "size": [
+          "filename",
+          "sha256"
+        ],
+        "filename": [
+          "size",
+          "sha256"
+        ]
+      },
+      "if": {
+        "not": {
+          "required": [
+            "sha256"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "files": {
+            "maxProperties": 32,
+            "additionalProperties": {
+              "pattern": "^[^/]+$"
+            }
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "recipe": {
       "description": "Recipe for one operating system.",
@@ -311,15 +430,31 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "graphics_option.ini": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["GraphicsOption.DirectX12Enable", "GraphicsOption.NVIDIA DLSS"],
+              "properties": {
+                "GraphicsOption.DirectX12Enable": {"const": "On"},
+                "GraphicsOption.NVIDIA DLSS": {"const": "On"}
+              }
+            },
             "ReShade.ini": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "Luma.SRUserType"
+              "oneOf": [
+                {"required": ["Luma.SRUserType"]},
+                {"required": ["DigimonDLSS.Enabled", "DigimonDLSS.Upscaler", "DigimonDLSS.Mode"]}
               ],
               "properties": {
+                "DigimonDLSS.Enabled": {"const": "1"},
+                "DigimonDLSS.Upscaler": {"const": "2"},
+                "DigimonDLSS.Mode": {"const": "1"},
                 "Luma.SRUserType": {
                   "const": "2"
+                },
+                "Luma.SkipAPICompatibilityCheck": {
+                  "const": "1"
                 },
                 "OVERLAY.TutorialProgress": {
                   "const": "4"
@@ -453,6 +588,11 @@
             ]
           }
         },
+        "helixsr_fg_use_final_image": {
+          "description": "Use the final image including the HUD as the color input for HelixSR-FG.",
+          "type": "boolean",
+          "default": false
+        },
         "anr_settings": {
           "description": "What the game's own menu needs so its DLSS Frame Generation reaches ANR, in the game's words.",
           "type": "array",
@@ -479,7 +619,7 @@
           }
         },
         "game_config": {
-          "description": "XML settings applied on install and put back on removal. The file is relative to the user's profile folder on each OS (the prefix user folder under Proton).",
+          "description": "Settings applied on install and put back on removal, relative to the user's profile (the prefix user folder under Proton). Linux also accepts Section.Key for .ini and .settings files.",
           "type": "array",
           "maxItems": 8,
           "items": {
@@ -493,12 +633,28 @@
               },
               "element": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_]+$"
+                "pattern": "^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)?$"
               },
               "value": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 80
+              },
+              "attribute": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_]+$"
+              },
+              "off": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "unless": {
+                "description": "Skip this change if any of these XML elements has the same attribute set to a value other than off.",
+                "type": "array",
+                "items": {"type": "string", "pattern": "^[A-Za-z0-9_]+$"},
+                "uniqueItems": true,
+                "maxItems": 8
               }
             },
             "required": [
@@ -506,8 +662,30 @@
               "element",
               "value"
             ],
+            "dependentRequired": {
+              "off": ["attribute"],
+              "unless": ["off"]
+            },
             "additionalProperties": false
           }
+        },
+        "game_config_profile": {
+          "description": "Steam Proton only: apply the related INI settings in one write on these GPUs and recover an invalid selection on removal. Otherwise use the fallback input with Panel quality and OptiScaler FG.",
+          "type": "object",
+          "properties": {
+            "gpus": {
+              "type": "array",
+              "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"},
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "fallback_input": {"enum": ["dlss", "fsr31", "fsr2", "xess"]},
+            "invalid_key": {"type": "string", "pattern": "^[A-Za-z0-9_]+\\.[A-Za-z0-9_]+$"},
+            "invalid_value": {"type": "string", "pattern": "^[A-Za-z0-9_+-]{1,32}$"}
+          },
+          "required": ["gpus", "fallback_input", "invalid_key", "invalid_value"],
+          "additionalProperties": false
         },
         "inject": {
           "description": "Windows: Panel de Control loads OptiScaler into this process as it starts (as OptiScaler.dll beside the exe) instead of a proxy DLL. Linux ignores it.",

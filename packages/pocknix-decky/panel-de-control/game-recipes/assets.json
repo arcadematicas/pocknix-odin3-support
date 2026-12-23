@@ -1,4 +1,12 @@
 {
+  "cyberfsr-dlss-unlocker-2-0-0-15": {
+    "url": "https://github.com/MOVZX/CyberFSR2/releases/download/2.0.0.15/CyberFSR_DLSS-Unlocker_v2.0.0.15.7z",
+    "source_url": "https://github.com/MOVZX/CyberFSR2/releases/tag/2.0.0.15",
+    "sha256": "03489dc79f0c9e0612de0e28cc6ec0e98896a5e6fc657cc9e663d16c531f11c9",
+    "size": 700050,
+    "filename": "CyberFSR_DLSS-Unlocker_v2.0.0.15.7z",
+    "format": "7z"
+  },
   "luma-ff7-800": {
     "url": "https://github.com/Filoppi/Luma-Framework/releases/download/latest-800/Luma-Final_Fantasy_VII_Remake.zip",
     "source_url": "https://github.com/Filoppi/Luma-Framework/releases/tag/latest-800",
@@ -117,6 +125,14 @@
     "sha256": "3a0770d9240733db749a47d5f110b23b1858b25786e4e5fa3e6aa7da227e6d78",
     "size": 131735667,
     "filename": "Luma-Unreal_Engine.zip",
+    "format": "zip"
+  },
+  "luma-ffxv-840": {
+    "url": "https://github.com/Filoppi/Luma-Framework/releases/download/latest-840/Luma-Final_Fantasy_XV.zip",
+    "source_url": "https://github.com/Filoppi/Luma-Framework/releases/tag/latest-840",
+    "sha256": "2f0ac566c56b20844e67552d8a7e83ad402f924c24378aeca0ccd0cc6c865bed",
+    "size": 136742268,
+    "filename": "Luma-Final_Fantasy_XV.zip",
     "format": "zip"
   }
 }

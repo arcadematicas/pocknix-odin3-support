@@ -1,9 +1,18 @@
 # Notas de pocknix sobre el plugin vendido "Panel de Control"
+- **v0.118.1** (release `panel-de-control-v0.118.1`, publicada el 2026-12-22 22:48 UTC), re-vendorizada el 23/12 desde `Panel.de.Control.zip`; `py_modules/upscalers/mako.py` IDENTICO al de 0.116 (diff 0), asi que el parche ARM MAKO (172 lineas, restaurado en pocknix-system-overlay -21) sigue aplicando limpio. El PR upstream #1524 (Renderer aarch64 en hosts ARM) SIGUE abierto sin mergir: la integracion ARM es nuestra via overlay.
+- **v0.116.0** (release `panel-de-control-v0.116.0`, publicada el 2026-12-21), re-vendorizada el 22/12 desde `Panel.de.Control.zip`; parche ARM MAKO rebasado a `mako.py` de 0.116 (LSFG4/shaders 5.9 desactivados en ARM, motor 5 ARM 5.0.0 intacto).
+
+- **v0.111.0** (release `panel-de-control-v0.111.0`, publicada el 2026-12-16 19:07), re-vendorizada el 17/12; parche ARM MAKO rebasado a `mako.py` 0.111.0 (shaders vkBasalt no disponibles en la build ARM Ken5998 v5.0.0; se mantiene motor 5/ARM). Trae instalación automática de mods de escalado y parámetros de Steam, más escaladores y arreglos de mando/ventilador/pantalla.
+- **v0.110.0** (release `panel-de-control-v0.110.0`, publicada el 2026-12-15 18:12), re-vendorizada el 16/12; parche ARM MAKO aplica limpio sobre `mako.py` 5.5.0.
+- **v0.109.1** (release `panel-de-control-v0.109.1`, publicada el 2026-12-13 23:24), re-vendorizada el 14/12 desde `Panel.de.Control.zip`; incluye 0.109.0 (HUD v2 con FPS y temperaturas) y 0.109.1 (fix Cromo/`artifact_too_large` y temas). Parche ARM MAKO rebasado a `mako.py` 5.5.0: se mantiene el Renderer 5.0.0 arm64 y el resto de deltas.
 
 Plugin upstream: https://github.com/Hooandee/panel-de-control
 
 ## Versión vendida
 
+- **v0.106.0** (release `panel-de-control-v0.106.0`, publicada el 2026-12-08), re-vendorizada el 09/12 desde `Panel.de.Control.zip`; el parche ARM MAKO sigue aplicando limpio y se mantiene el Renderer 5.0.0 en ARM.
+- **v0.105.0** (release `panel-de-control-v0.105.0`, publicada el 2026-12-07), re-vendorizada el 08/12 desde `Panel.de.Control.zip`; `mako.py` no cambia respecto a 0.104, así que el parche ARM MAKO sigue aplicando limpio y se mantiene el Renderer 5.0.0 en ARM.
+- **v0.102.0** (release `panel-de-control-v0.102.0`, publicada el 2026-12-02), re-vendorizada el 04/12 desde `Panel.de.Control.zip`; parche ARM MAKO rebasado a `mako.py` 0.102.0 (upstream ya va por Renderer 5.5.0 x86; en ARM se mantiene 5.0.0).
 - **v0.101.1** (release `panel-de-control-v0.101.1`, publicada el 2026-12-01; commit `a6075eb`
   del 02/12), re-vendorizada el 02/12 desde `Panel.de.Control.zip`. Sin delta propio de
   `hdr=True` (upstream ya lo trae); el parche ARM de MAKO se ha rebasado al nuevo `mako.py`.

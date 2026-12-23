@@ -21,13 +21,20 @@ import re
 import stat
 import time
 import urllib.parse
+from datetime import datetime
 
 import device_tree
+from decky_diagnostics import (
+    capture_command as capture_command,
+    decky_plugins as decky_plugins,
+    head_regular_file as _head_regular_file,
+)
+from battery.reader import deck_battery_temp_c
 from pdc_report import connected_devices
 from sysfs import read_str
 
 # Bump when the bundle shape changes so consumers can adapt.
-SCHEMA = 6
+SCHEMA = 7
 
 _MAX_TEXT = 4000  # user free-text cap (defensive; the UI also limits it)
 
@@ -59,6 +66,11 @@ _CONTROLLER_ENUM_PATHS = frozenset({
     ("controller_diagnostics", "dbus", "capabilities"),
     ("controller_diagnostics", "mapped_buttons", "source"),
 })
+# A bare process name such as PlayRDR2.exe can look like a serial.
+_PROCESS_NAME_PATHS = frozenset(
+    ("journal", entries, key, "names") for entries in ("recent", "older") for key in ("process", "process_last")
+)
+_PROCESS_NAME = re.compile(r"[A-Za-z0-9_.\-]{1,32}")
 # Identifiers that can appear inside free text (log lines, dmesg/journal output).
 _MAC = re.compile(r"\b(?:[0-9a-fA-F]{2}[:_-]){5}[0-9a-fA-F]{2}\b")
 _UUID = re.compile(
@@ -119,7 +131,8 @@ def redact_obj(obj, *, home: str | None = None, hostname: str | None = None, _pa
         return [redact_obj(x, home=home, hostname=hostname, _path=_path) for x in obj]
     path = _path[1:] if _path[:1] == ("state",) else _path
     keep_enum = isinstance(obj, str) and obj in _CONTROLLER_ENUMS and path in _CONTROLLER_ENUM_PATHS
-    return redact_text(obj, home=home, hostname=hostname, keep_serial_runs=keep_enum)
+    keep_process = isinstance(obj, str) and _path in _PROCESS_NAME_PATHS and _PROCESS_NAME.fullmatch(obj) is not None
+    return redact_text(obj, home=home, hostname=hostname, keep_serial_runs=keep_enum or keep_process)
 
 
 def _tail_file(path: str, n: int) -> str:
@@ -175,6 +188,7 @@ def tail_logs(
 
 
 _PLUGIN_LOAD_ERROR = re.compile(r"Error loading plugin\b", re.I)
+_CEF_CLOCK = re.compile(r"^\[(?:\d+:\d+:)?(\d{2})(\d{2})/(\d{2})(\d{2})(\d{2})\.\d{3,6}:")
 _PLUGIN_LOAD_EXCEPTION = re.compile(
     r"Error loading plugin\s+(?P<name>.+?)\s+\([^)\r\n]{1,80}\)\s+"
     r"(?P<error>TypeError|ReferenceError|SyntaxError|Error)\b",
@@ -216,15 +230,48 @@ _KNOWN_FRONTEND_ORIGINS = {
 _STEAM_BRANCH_SLUGS = (("preview", "preview"), ("beta", "beta"), ("stable", "stable"))
 _STEAM_MANIFEST_VERSION = re.compile(r'"version"\s+"(?P<version>\d{1,12})"')
 _MAX_STEAM_PACKAGE_BYTES = 4096
-_MAX_DECKY_PLUGINS = 64
-_MAX_PLUGIN_MANIFEST_BYTES = 16384
-_MAX_PLUGIN_FIELD = 80
 _MAX_FRONTEND_SIGNALS = 24
 _MAX_FRONTEND_LOG_BYTES = 64 * 1024
 _CEF_LOG_NAMES = frozenset({"cef_log.txt", "cef_log.previous.txt"})
 # Hooandee themes write their own diagnostics as `[Duo] home-hidden reason path=/x` (PDC-VB97). Only the event name
 # and short, plain tokens leave the device; anything else on the line is dropped.
-_THEME_LINE = re.compile(r'\[(?P<theme>Duo|Vida)\] (?P<event>[a-z][a-z0-9-]{1,40})(?P<rest>[^"\n]*)')
+_THEME_LINE = re.compile(r'\[(?P<theme>Duo|Vida)\] (?!launch(?:\s|$))(?P<event>[a-z][a-z0-9-]{1,40})(?P<rest>[^"\n]*)')
+_LOOP_RUNTIME = re.compile(
+    r"\[(?P<theme>Loop)\] (?P<event>runtime) "
+    r'(?P<rest>result=(?:mounted|stopped|failed))(?=\s|"|$)'
+)
+_THEME_HOME = re.compile(
+    r"\[(?P<theme>Loop|Cromo)\] (?P<event>home) "
+    r'(?P<rest>result=(?:zero-size|flat|context-lost|buffer-unavailable|allocation-failed|render-failed|recovered))(?=\s|"|$)'
+)
+_CROMO_MENU = re.compile(
+    r"\[(?P<theme>Cromo)\] (?P<event>main-menu) "
+    r'(?P<rest>result=(?:foreground|gamescope|unknown))(?=\s|"|$)'
+)
+_CROMO_QAM = re.compile(
+    r"\[(?P<theme>Cromo)\] (?P<event>qam) "
+    r"(?P<rest>viewport=[0-9]{1,5}x[0-9]{1,5} sheet=[0-9]{1,5}x[0-9]{1,5} "
+    r'panel=[0-9]{1,5} overflow=[0-9]{1,5} dpr=[0-9]{1,4})(?=\s|"|$)'
+)
+_CROMO_LOCK = re.compile(
+    r"\[(?P<theme>Cromo)\] (?P<event>lock-screen) "
+    r'(?P<rest>state=(?:active|inactive) scene=(?:hidden|visible))(?=\s|"|$)'
+)
+_LOOP_MENU = re.compile(
+    r"\[(?P<theme>Loop)\] (?P<event>game-menu) "
+    r'(?P<rest>result=(?:missing-component|missing-overview|missing-host|show-failed|requested))(?=\s|"|$)'
+)
+_CROMO_STATE = re.compile(
+    r"\[(?P<theme>Cromo)\] (?P<event>startup-movie|panel-glyph) "
+    r'(?P<rest>state=(?:active|inactive)|result=failed section=[a-z0-9_-]{1,40})(?=\s|"|$)'
+)
+_THEME_LAUNCH = re.compile(
+    r"\[(?P<theme>Cromo|Duo|Blades|Vida|Loop|Plaza|Eclipse|Atlas)\] (?P<event>launch) "
+    r"(?P<rest>type=(?:shortcut|steam) from=(?:home|game|library|menu|launcher) "
+    r"result=(?:requested|sent|running|window|focus-requested|focus-failed|untracked|unconfirmed|window-unconfirmed|interrupted|changed-action|"
+    r"rejected|no-actions|no-window|not-playable|no-handler|resolve-error) "
+    r"ms=\d{1,10})\b"
+)
 _THEME_TOKEN = re.compile(r"^[A-Za-z0-9_.:/#=>+-]{1,60}$")
 _MAX_THEME_LINES = 50
 # Steam writes Big Picture's console (where themes log) to webhelper_js, not cef_log.
@@ -254,20 +301,6 @@ def _tail_regular_file(path: str, n: int) -> tuple[str, int]:
         if newline != -1:
             text = text[newline + 1:]
     return text, len(raw)
-
-
-def _head_regular_file(path: str, n: int) -> str:
-    # O_NONBLOCK keeps a FIFO planted in Steam's package dir from stalling the loop.
-    flags = os.O_RDONLY | os.O_NONBLOCK
-    flags |= getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(path, flags)
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise ValueError("not_regular")
-        raw = os.read(fd, n)
-    finally:
-        os.close(fd)
-    return raw.decode("utf-8", "replace")
 
 
 def _steam_branch_slug(raw: str) -> str:
@@ -331,47 +364,13 @@ def steam_client_diagnostics(steam_root: str | None) -> dict:
     }
 
 
-def _plugin_manifest_field(folder: str, filename: str, key: str) -> str | None:
-    try:
-        raw = _head_regular_file(os.path.join(folder, filename), _MAX_PLUGIN_MANIFEST_BYTES)
-        value = json.loads(raw).get(key)
-    except (OSError, ValueError, AttributeError):
-        return None
-    if not isinstance(value, str):
-        return None
-    value = "".join(ch for ch in value if ch.isprintable()).strip()
-    return value[:_MAX_PLUGIN_FIELD] or None
-
-
-def decky_plugins(plugins_dir: str | None) -> dict:
-    empty = {"status": "unavailable", "plugins": [], "truncated": False}
-    if not isinstance(plugins_dir, str) or not plugins_dir:
-        return empty
-    try:
-        entries = sorted(os.scandir(plugins_dir), key=lambda entry: entry.name)
-    except OSError:
-        return empty
-    plugins = []
-    truncated = False
-    for entry in entries:
-        try:
-            if not entry.is_dir(follow_symlinks=False):
-                continue
-        except OSError:
-            continue
-        if len(plugins) >= _MAX_DECKY_PLUGINS:
-            truncated = True
-            break
-        name = _plugin_manifest_field(entry.path, "plugin.json", "name")
-        plugins.append({
-            "name": name or entry.name[:_MAX_PLUGIN_FIELD],
-            "version": _plugin_manifest_field(entry.path, "package.json", "version"),
-        })
-    plugins.sort(key=lambda plugin: plugin["name"].lower())
-    return {"status": "captured", "plugins": plugins, "truncated": truncated}
-
-
 def _frontend_signal(line: str) -> tuple[str | None, bool]:
+    if "Minified React error #31;" in line and _STEAM_UI_ORIGIN.search(line):
+        return "react_invalid_child", False
+    if re.match(r"^\[[^]]+:bad_message\.cc\(\d+\)\] Terminating renderer for bad IPC message", line):
+        return "renderer_bad_ipc", True
+    if re.match(r"^\[[^]]+:sad_tab\.cc\(\d+\)\] Tab Killed:", line):
+        return "tab_killed", True
     if _PLUGIN_LOAD_ERROR.search(line):
         return "plugin_load_error", False
     if "SP died after loading plugin" in line:
@@ -479,7 +478,7 @@ def _capture_log_tail(path, name: str, quota: int) -> tuple[dict, str | None]:
 
 
 def theme_diagnostic_lines(log_dir, *, max_bytes: int = _MAX_THEME_LOG_BYTES) -> dict:
-    """The last `[Duo]`/`[Vida]` lines from Steam's webhelper_js logs, oldest first.
+    """The last theme diagnostics from Steam's webhelper_js logs, oldest first.
 
     Only the theme, the event name and short plain tokens leave the device (PDC-VB97).
     """
@@ -492,16 +491,33 @@ def theme_diagnostic_lines(log_dir, *, max_bytes: int = _MAX_THEME_LOG_BYTES) ->
         if text is None:
             continue
         for raw_line in text.splitlines():
-            match = _THEME_LINE.search(raw_line)
+            match = (_THEME_LAUNCH.search(raw_line) or _THEME_HOME.search(raw_line)
+                     or _CROMO_MENU.search(raw_line) or _CROMO_LOCK.search(raw_line) or _CROMO_QAM.search(raw_line)
+                     or _LOOP_RUNTIME.search(raw_line) or _LOOP_MENU.search(raw_line)
+                     or _CROMO_STATE.search(raw_line) or _THEME_LINE.search(raw_line))
             if not match:
                 continue
-            tokens = [t for t in match.group("rest").split() if _THEME_TOKEN.match(t)][:8]
-            lines.append({
+            tokens = [
+                t for t in match.group("rest").split()
+                if _THEME_TOKEN.match(t) and not t.lower().startswith("appid=")
+                and ("/" not in t or t == "path=/library/home")
+            ][:8]
+            line = {
                 "source": name,
                 "theme": match.group("theme"),
                 "event": match.group("event"),
                 "detail": redact_text(" ".join(tokens), keep_serial_runs=True),
-            })
+            }
+            if match.re is _THEME_LAUNCH or line["theme"] in ("Loop", "Cromo"):
+                stamp = re.match(r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\]", raw_line)
+                if stamp:
+                    try:
+                        datetime.fromisoformat(stamp.group(1))
+                    except ValueError:
+                        pass
+                    else:
+                        line["steam_time"] = stamp.group(1)
+            lines.append(line)
     return {"schema": 1, "files": files, "lines": lines[-_MAX_THEME_LINES:]}
 
 
@@ -538,6 +554,8 @@ def frontend_crash_diagnostics(
             kind, is_crash = _frontend_signal(raw_line)
             if not kind:
                 continue
+            clock = _CEF_CLOCK.match(raw_line)
+            cef_time = "{}-{} {}:{}:{}".format(*clock.groups()) if clock else None
             crash_detected = crash_detected or is_crash
             if kind == "plugin_load_error":
                 plugin_load_error = True
@@ -560,13 +578,20 @@ def frontend_crash_diagnostics(
                 key = tuple(sorted(signal.items()))
                 if key in steam_ui_seen:
                     steam_ui_seen[key]["count"] += 1
+                    if cef_time:
+                        steam_ui_seen[key].setdefault("first_cef_time", cef_time)
+                        steam_ui_seen[key]["last_cef_time"] = cef_time
                 elif len(steam_ui_seen) < _MAX_STEAM_UI_SIGNALS and len(signals) < _MAX_FRONTEND_SIGNALS:
                     signal["count"] = 1
+                    if cef_time:
+                        signal.update(first_cef_time=cef_time, last_cef_time=cef_time)
                     steam_ui_seen[key] = signal
                     signals.append(signal)
                 continue
             if len(signals) < _MAX_FRONTEND_SIGNALS:
                 signal = {"source": source, "kind": kind}
+                if cef_time:
+                    signal["cef_time"] = cef_time
                 if kind == "decky_frontend_exception":
                     signal.update(_frontend_exception_detail(raw_line))
                 signals.append(signal)
@@ -598,8 +623,14 @@ def frontend_crash_diagnostics(
 # Decky stopping, killing and reloading plugins, and earlyoom kills: a reinstall that hangs
 # Panel's unload ends in SIGKILL, a reload burst and possibly a frozen, force-rebooted device.
 _LOADER_LIFECYCLE_GREP = (
-    "(?i)still alive|SIGKILL|has been stopped in|already loaded|Shutting down|"
-    "Loaded Panel|Failed to (start|unload)|Loop exited|socket_guard"
+    r"(?i)CEF has disconnected|\[CSS_Loader\] Connected to tab: SharedJSContext$|"
+    r"\[CSS_Loader\] Disconnected from tab: (?:SharedJSContext|QuickAccess_uid\d+|MainMenu_uid\d+)$|"
+    "still alive|SIGKILL|has been stopped in|already loaded|Shutting down|"
+    "Loaded Panel|Failed to (start|unload)|Loop exited|socket_guard|"
+    "Setting the executable flag with chcon returned [0-9]+|"
+    "Updated loader installation|Restarting loader for update|"
+    r"plugin_loader\.service: (Main process exited|Failed with result)|"
+    r"Started (plugin_loader\.service|SteamDeck Plugin Loader)"
 )
 
 _SLEEP_USERSPACE_MESSAGES = {
@@ -652,6 +683,12 @@ _SLEEP_KERNEL_GREP = (
     "(?i)PM: (suspend|resume)|PM: Triggering wakeup|wakeup (irq|source)|waking up|"
     "ACPI: PM:|amd_pmc|Last suspend"
 )
+
+_SESSION_CRASH_ARGS = [
+    "-t", "systemd-coredump", "-t", "kernel",
+    "--grep", r"(?i)\((steam\w*|gamescope\S*)\) of user \d+ dumped core|(steam\w*|gamescope\S*)\[\d+\]:? (segfault|general protection fault)",
+    "-n", "40", "--no-pager",
+]
 
 _KERNEL_CMDS = {
     "dmesg": ["/usr/bin/dmesg", "--ctime", "--level=err,warn"],
@@ -714,11 +751,8 @@ _KERNEL_CMDS = {
         "-n", "80", "--no-pager",
     ],
     # A Steam/gamescope crash shows in the plugin log only as "CEF has disconnected".
-    "session_crashes": [
-        "/usr/bin/journalctl", "-b", "-t", "systemd-coredump", "-t", "kernel",
-        "--grep", r"(?i)\((steam\w*|gamescope\S*)\) of user \d+ dumped core|(steam\w*|gamescope\S*)\[\d+\]:? (segfault|general protection fault)",
-        "-n", "40", "--no-pager",
-    ],
+    "session_crashes": ["/usr/bin/journalctl", "-b", *_SESSION_CRASH_ARGS],
+    "previous_boot_session_crashes": ["/usr/bin/journalctl", "-b", "-1", *_SESSION_CRASH_ARGS],
     "earlyoom": ["/usr/bin/journalctl", "-b", "-t", "earlyoom", "-n", "30", "--no-pager"],
     "previous_boot_earlyoom": [
         "/usr/bin/journalctl", "-b", "-1", "-t", "earlyoom", "-n", "30", "--no-pager",
@@ -765,23 +799,6 @@ def controller_daemon_cmds(manager: str | None) -> dict:
             "--grep", _IP_LIFECYCLE_GREP, "-n", str(_IP_LIFECYCLE_LINES), "--no-pager",
         ]
     return commands
-
-
-def capture_command(cmd, *, run=None, env=None) -> str | None:
-    """stdout of a diagnostic command; when it fails with no output, its exit code and
-    stderr, so a report tells "no entries" from "journalctl could not run". Never raises."""
-    try:
-        if run is None:
-            import subprocess
-
-            run = subprocess.run
-        result = run(cmd, capture_output=True, text=True, timeout=5, env=env)  # noqa: S603
-    except Exception:  # noqa: BLE001
-        return None
-    stdout = result.stdout or ""
-    if stdout or result.returncode == 0:
-        return stdout
-    return f"[exit {result.returncode}] {(result.stderr or '').strip()[:500]}"
 
 
 def kernel_logs(
@@ -924,6 +941,15 @@ def _snap_hwmon(root: str) -> list[dict]:
                 "name": read_str(os.path.join(chip, "name")),
                 "nodes": _hwmon_nodes(chip),
             }
+            if entry["name"] == "steamdeck_hwmon":
+                entry["battery_temp_c"] = deck_battery_temp_c(chip)
+            if entry["name"] == "amdgpu":
+                entry["temperatures_mc"] = {
+                    label: _read_int(os.path.join(chip, f"temp{n}_input"))
+                    for n in (1, 2, 3)
+                    if (label := read_str(os.path.join(chip, f"temp{n}_label")))
+                    in ("edge", "junction", "mem")
+                }
             ppt_nodes = _hwmon_ppt_nodes(chip)
             if ppt_nodes:
                 entry["ppt_nodes"] = ppt_nodes
@@ -1202,6 +1228,18 @@ def _snap_ps5(root: str) -> dict:
     }
 
 
+def _snap_backlight(root: str) -> list[dict]:
+    result = []
+    for device in sorted(_glob(root, "sys/class/backlight/*"))[:_SNAP_MAX_CHIPS]:
+        panel = {"name": os.path.basename(device)}
+        for node in ("brightness", "actual_brightness", "max_brightness"):
+            value = read_str(os.path.join(device, node))
+            if value and value.isdecimal():
+                panel[node] = value
+        result.append(panel)
+    return result
+
+
 def _snap_arm(root: str) -> dict:
     if not device_tree.is_arm(root):
         return {"arch": "x86"}
@@ -1209,14 +1247,6 @@ def _snap_arm(root: str) -> dict:
     soc = os.path.join(root, "sys/devices/soc0")
     cpuinfo = read_str(os.path.join(root, "proc/cpuinfo"))
     devfreq = _snap_devfreq(root)
-    backlight = [
-        {
-            "name": os.path.basename(device),
-            "brightness": read_str(os.path.join(device, "brightness")),
-            "max_brightness": read_str(os.path.join(device, "max_brightness")),
-        }
-        for device in sorted(_glob(root, "sys/class/backlight/*"))[:_SNAP_MAX_CHIPS]
-    ]
     return {
         "arch": "arm",
         "midr_el1": read_str(
@@ -1230,13 +1260,13 @@ def _snap_arm(root: str) -> dict:
         },
         "x86_emulated": bool(re.search(r"GenuineIntel|AuthenticAMD", cpuinfo or "")),
         "devfreq": devfreq,
-        "backlight": backlight,
+        "backlight": _snap_backlight(root),
         "power_supplies": _snap_arm_supplies(root),
         "pwm_fans": _snap_arm_pwm_fans(root),
     }
 
 
-_ARM_SUPPLY_FIELDS = ("type", "online", "status", "capacity",
+_ARM_SUPPLY_FIELDS = ("type", "online", "status", "capacity", "temp",
                       "charge_control_start_threshold", "charge_control_end_threshold")
 
 
@@ -1520,6 +1550,10 @@ def sysfs_snapshot(
         pass
     try:
         snap["arm"] = _snap_arm(root)
+        if snap["arm"].get("arch") == "x86":
+            panels = _snap_backlight(root)
+            if panels:
+                snap["backlight"] = panels
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -1695,6 +1729,7 @@ def build_bundle(
     stores: dict,
     logs: list,
     kind: str = "bug",
+    report_ui: dict | None = None,
     journal: dict | None = None,
     kernel: dict | None = None,
     sysfs: dict | None = None,
@@ -1703,12 +1738,16 @@ def build_bundle(
 ) -> dict:
     """Assemble the final bundle from already-fetched pieces and redact the whole
     thing again (logs are pre-redacted; this catches the rest)."""
+    report_surface = report_ui.get("surface") if isinstance(report_ui, dict) else None
+    if report_surface != "steam_qam":
+        report_surface = None
     bundle = {
         "schema": SCHEMA,
         "app": app,
         "kind": "feature" if kind == "feature" else "bug",
         "categories": list(categories or []),
         "text": (text or "")[:_MAX_TEXT],
+        **({"report_ui": {"surface": report_surface}} if report_surface else {}),
         "environment": environment or {},
         "capabilities": capabilities or {},
         "state": state or {},
