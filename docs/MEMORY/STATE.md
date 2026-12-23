@@ -1,5 +1,14 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 23/12/2026 — MAKO arm64 integrado y desbloqueado, Panel 0.118.1 y hakuX 0.39.1
+
+- **MAKO arm64 (Ken5998/mako-arm64 v0.1.0, Renderer 5.0.0)**: integrado y **desbloqueado en Portal**. El renderer instalado era **x86-64** (el bloqueo original de MAKO en aarch64): sustituido por la build aarch64 (sha `3bace05d...`) -> la capa `VK_LAYER_MAKO_render` ya carga (vulkaninfo con `ENABLE_MAKO=1`, sin mismatch de arch). Backup del prefix x86 en `~/.local/share/panel-de-control/mako/5.bak-x86-20261223`. `mako-cli` (aarch64) operativo (validate/benchmark/debug/inspect). **Pendiente prueba en juego** (WWHD 30->60 o los perfiles MAKO del Panel) con Fransis.
+- **FIX regresion parche ARM MAKO**: el `pocknix-system-overlay -20` (ya publicado en R2) traia un rebase **OBSOLETO** del parche ARM (128 lineas sobre el mako.py corto de la era 0.101) que NO aplicaba sobre el mako.py actual (0.116/0.118, 3 hunks fallidos) y rompia MAKO tras el autoactualizar del panel. Restaurado el parche bueno de 172 lineas (el que lleva el dispositivo desde -18) -> `pocknix-system-overlay 0.1.0-21`, reconstruido y **publicado a R2 shared** (corrige la regresion para todos los dispositivos).
+- **Panel de Control 0.118.1**: re-vendorizado (release `panel-de-control-v0.118.1`, 22/12); `py_modules/upscalers/mako.py` IDENTICO al de 0.116 (diff 0), asi que el parche ARM MAKO aplica limpio. `pocknix-decky 0.1.0-89` publicado a `[pocknix-shared]` e instalado en Portal. PR upstream #1524 (Renderer aarch64 en hosts ARM) sigue abierto sin mergir: la integracion ARM es nuestra via overlay.
+- **hakuX 0.39.1**: `libretro-hakux 0.39.1-1` (prebuilt aarch64, commit fuente `5ad0326d`, sha `94829c40...` verificado contra el .sha256 oficial) publicado a `[pocknix-shared]` e instalado en Portal.
+- **Pendiente**: `pocknix-turnip-arm 20261214` (build Mesa pesado, aplazado) y la prueba de juego de MAKO.
+
+
 ## 23/12/2026 — Zelda 3, Super Metroid Rebirth y Peanuts
 
 - **Zelda 3 HD**: `arcadematicas/zelda3` actualizado con upstream `ghost19880@f477e92` (`linux-hd` `8254bdd`, `linux-hd-ra-local` `d4bcb6e`), conservando RA local, rumble, i18n, VSync/MSU. Assets recompilados con `--languages es` + `new_messages_es.txt`; fix encoding de `assets/sprite_sheets.py`. Builds x86_64+aarch64 en `~/zelda3-20261223-upstream-ra.zip`; instalado en Portal (backup `zelda3.bak-20261223`, `zelda3_assets.dat.bak-20261223`).
