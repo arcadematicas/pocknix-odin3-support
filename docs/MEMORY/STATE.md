@@ -1,5 +1,11 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 23/12/2026 — Decky/Panel en modo juego: volvió v4.0.0 por el timer del paquete → v3.3.1 + auto-update neutralizado
+
+- **Síntoma**: Decky/Panel no aparecía en modo juego en Portal. Causa: `homebrew/services/PluginLoader` estaba en **v4.0.0** (12:15; frontend roto en Steam ARM64: `TypeError ... reading 'jsx'`). El paquete `pocknix-decky` trae `pocknix-decky-update.timer` **enabled por defecto** (symlink en `/etc/systemd/system/timers.target.wants/`) y `pocknix-decky-update` sigue la última release estable de GitHub (=v4.0.0); al actualizar el paquete (0.1.0-86→89→90, 23/12) el timer volvió a habilitarse y sustituyó el loader.
+- **Arreglo en Portal**: restaurados `homebrew/services/PluginLoader` + `.loader.version` a **v3.3.1** (sha256 `6320bcf9…`, copia del bundle del paquete `/usr/share/decky-loader`); `systemctl disable --now pocknix-decky-update.timer` + drop-in durable `/etc/systemd/system/pocknix-decky-update.service.d/override.conf` con `ConditionPathExists=/etc/pocknix-decky-update.allow` (sobrevive a re-instalaciones del paquete). Loader reiniciado **en escritorio** (nunca en caliente en modo juego) y vuelta a game mode: `Decky Loader v3.3.1`, plugins cargados (Panel de Control 0.118.1, CalvOS Control, Colores, SteamGridDB, CSS Loader), frontend 1337 HTTP 200.
+- **PENDIENTE (paquete, PC)**: neutralizar/pinear el auto-update en `pocknix-decky` (no habilitar `pocknix-decky-update.timer` por defecto, o que `pocknix-decky-update` no supere el bundle v3.3.1 mientras v4.x siga roto en ARM64). El drop-in local solo protege a esta Portal.
+
 ## 23/12/2026 — Peanuts: discovery de juegos (bind mount) + lanzador con PyQt6 + accesos nuevos
 
 - **Sintoma**: PeanutsNative (nueva) no listaba los juegos ya preparados (`--games` vacio). Causa: `~/Games` era un **symlink** a `/mnt/sd-legacy/opt/decomps/peanuts` (12/12) y `find "$HOME/Games" ... -name pack.tsv` del AppRun no sigue symlinks. Arreglado segun docs/PEANUTS.md: **bind mount** en /etc/fstab (`/mnt/sd-legacy/opt/decomps/peanuts /home/deck/Games none bind,nofail,x-systemd.requires-mounts-for=/mnt/sd-legacy 0 0`) + `home-deck-Games.mount` activo -> `--games` lista los 4 packs (AC, MP Remastered, SMRPG, EoW) con host `yes`.
