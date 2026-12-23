@@ -11,7 +11,7 @@
 # Binario prebuilt del release oficial (GPLv3+); el fuente está en el repo upstream
 # (commit _commit). Se empaqueta como el resto de cores vendored (libretro-cores-pocknix).
 pkgname=libretro-hakux
-pkgver=0.38.0
+pkgver=0.39.1
 pkgrel=1
 pkgdesc="hakuX-lr libretro core: original Xbox emulation (aarch64, no BIOS, Vulkan)"
 arch=('aarch64')
@@ -22,12 +22,14 @@ license=('GPL-3.0-or-later')  # + licencias de las dependencias embebidas en /us
 # compilación intente resolverlas: es un paquete de ficheros, no compila nada.
 depends=('glibc' 'gcc-libs' 'zlib' 'vulkan-icd-loader')
 optdepends=('retroarch: frontend libretro')
-_commit=dbc8b167782a84d20c41be7feb9d0f19e5f9a4a8
+_commit=5ad0326df0e81c3b5a0a82c149399374f4e5013b
 _asset="hakux-lr-${pkgver}-aarch64.tar.gz"
 source=("${_asset}::https://github.com/portare-ch/hakuX-lr/releases/download/linux-v${pkgver}/${_asset}")
-sha256sums=('24dd6d3a80c551a79f11cc9b01baa39c11f03b1395222e273beaf5b4657b48f9')
+sha256sums=('94829c40abd9e9f85bc95de2eca177fe4f8aa7bae7fb70331804216b3f0e9f52')
 
 package() {
+  # 0.39.1 (release linux-v0.39.1, 02/12): mismo layout que 0.38.0 (hakux-lr_libretro.so/.info,
+  #  BUILD-INFO y share/licenses/hakux-lr/), sin cambios en package(). Prebuilt aarch64.
   # 0.38.0 renombro los binarios a hakux-lr_* y movio las licencias a licenses/hakux-lr.
   # Se instalan con los nombres de siempre (hakux_libretro.so/.info) porque ES-DE los
   # referencia asi en es_systems.xml y RetroArch empareja .so con .info por el nombre.
