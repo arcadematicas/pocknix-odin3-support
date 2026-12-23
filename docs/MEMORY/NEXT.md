@@ -1,3 +1,5 @@
+> **23/12/2026 — Super Metroid Rebirth AppImage**: `chmod +x` a `SuperMetroidRebirthAssets` (el `AppRun` `cp -Rf` conservaba 644 de un resto x86_64 -> `Permission denied` al regenerar assets). Syncthing: carpeta `rebirth-appimage` (PC<->Portal) con `saves/` + `options.json` y `.stignore` whitelist (excluye mods/assets/binarios); sincronizada 100%. `rebirth-user` viejo queda stale.
+
 > **23/12/2026 — Decky v4.0.0 volvió por el timer del paquete**: restaurado v3.3.1 en `homebrew` + `pocknix-decky-update.timer` desactivado y neutralizado con drop-in (`ConditionPathExists=/etc/pocknix-decky-update.allow`) en Portal; loader reiniciado en escritorio y modo juego OK. **Pendiente paquete `pocknix-decky`**: no habilitar el timer de update por defecto o que el updater no supere v3.3.1 mientras v4.x siga roto en ARM64 (el drop-in solo cubre esta Portal).
 
 > **23/12/2026 — Peanuts**: `~/Games` pasa de symlink a **bind mount** (fstab; `home-deck-Games.mount`) para que `--games` vea los packs; `calvos-peanuts 0.1.0-5` (wrapper con PYTHONPATH de la venv PyQt6) publicado en shared+sm8750 e instalado; accesos .desktop y Steam regenerados a `/opt/peanuts/PeanutsNative.AppImage`.

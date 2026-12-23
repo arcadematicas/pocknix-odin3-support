@@ -1,5 +1,10 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 23/12/2026 — Super Metroid Rebirth (AppImage nuevo): arreglo de arranque + Syncthing PC↔Portal
+
+- **AppImage no abría**: `SuperMetroidRebirthAssets` quedó sin `+x` (644) porque el `AppRun` copia `game/` con `cp -Rf` sobre un `SuperMetroidRebirth/` previo (resto x86_64) y `cp` conserva los permisos del destino; el juego moría en `InstalledAssets.get_IsNeeded()` con `Win32Exception(13) Permission denied`. Fix en Portal: `chmod +x` (755). Restos x86_64 (`SuperMetroidRebirth.x86_64`, `data_Engine_linuxbsd_x86_64`) inofensivos.
+- **Syncthing (PC↔Portal)**: nueva carpeta `rebirth-appimage` ("Super Metroid Rebirth saves (AppImage)") en ambos devices apuntando a `SuperMetroidRebirth/` del AppImage (PC `.../SuperMetroid-Rebirth-linux-x86_64/SuperMetroidRebirth`, Portal `/opt/wproton/games/super metroid rebirth arm64/SuperMetroidRebirth`), con `.stignore` whitelist `!/saves`, `!/saves/**`, `!/options.json`, `*` (negaciones ANTES del `*`: Syncthing es first-match; 3 ficheros + dir). Sincroniza `saves/` (chosen, slot1.json) y `options.json`; excluye mods (426M)/assets/binarios por arq. `rebirth-user` viejo (layout `user/`) queda colgado en PC (path inexistente).
+
 ## 23/12/2026 — Decky/Panel en modo juego: volvió v4.0.0 por el timer del paquete → v3.3.1 + auto-update neutralizado
 
 - **Síntoma**: Decky/Panel no aparecía en modo juego en Portal. Causa: `homebrew/services/PluginLoader` estaba en **v4.0.0** (12:15; frontend roto en Steam ARM64: `TypeError ... reading 'jsx'`). El paquete `pocknix-decky` trae `pocknix-decky-update.timer` **enabled por defecto** (symlink en `/etc/systemd/system/timers.target.wants/`) y `pocknix-decky-update` sigue la última release estable de GitHub (=v4.0.0); al actualizar el paquete (0.1.0-86→89→90, 23/12) el timer volvió a habilitarse y sustituyó el loader.
