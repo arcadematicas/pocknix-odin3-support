@@ -28,4 +28,13 @@ if [ -z "${SDL_GAMECONTROLLER_IGNORE_DEVICES:-}" ]; then
     export SDL_GAMECONTROLLER_IGNORE_DEVICES=0x2020/0x3001
 fi
 
+# PyQt6: el del sistema no carga contra nuestro Qt (ver docs/PEANUTS.md); en ~/Peanuts/venv hay
+# una venv autocontenida con PyQt6 y su Qt. Se pasa por PYTHONPATH para que el AppRun abra la
+# ventana Qt del selector; si no esta, el AppRun cae al selector zenity.
+for _sp in "$HOME"/Peanuts/venv/lib/python*/site-packages; do
+    [ -d "$_sp" ] || continue
+    case ":${PYTHONPATH:-}:" in *":$_sp:"*) ;; *) PYTHONPATH="$_sp${PYTHONPATH:+:$PYTHONPATH}"; export PYTHONPATH ;; esac
+    break
+done
+
 exec "$APP" "$@"

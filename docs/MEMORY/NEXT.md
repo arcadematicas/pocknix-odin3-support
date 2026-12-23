@@ -1,3 +1,5 @@
+> **23/12/2026 — Peanuts**: `~/Games` pasa de symlink a **bind mount** (fstab; `home-deck-Games.mount`) para que `--games` vea los packs; `calvos-peanuts 0.1.0-5` (wrapper con PYTHONPATH de la venv PyQt6) publicado en shared+sm8750 e instalado; accesos .desktop y Steam regenerados a `/opt/peanuts/PeanutsNative.AppImage`.
+
 > **23/12/2026 — Panel/MAKO cerrado**: backups de plugins fuera de `~/homebrew/plugins` (el backup 0.116 se cargaba como plugin duplicado); bloqueo del auto-updater MAKO x86 en ARM en `pocknix-panel-control-patch`; `pocknix-decky -90` (sin plugin oficial Mako) y `pocknix-system-overlay -22` publicados e instalados. MAKO = solo Renderer arm64 5.0.0 (Ken5998) del Panel. **Pendiente**: probar MAKO en juego (WWHD 30->60).
 
 > **23/12/2026 (bloque MAKO/Panel/hakuX)**: MAKO arm64 **DESBLOQUEADO** en Portal (renderer x86->aarch64, capa Vulkan carga; FIX del overlay -20 con parche obsoleto -> overlay -21 publicado; decky -89 con Panel 0.118.1 publicado). hakuX 0.39.1 publicado+instalado. **Queda**: prueba de juego de MAKO (Fransis, WWHD 30->60 / perfiles del Panel) y `pocknix-turnip-arm 20261214` (Mesa pesado, aplazado).

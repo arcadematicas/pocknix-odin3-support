@@ -1,5 +1,11 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 23/12/2026 — Peanuts: discovery de juegos (bind mount) + lanzador con PyQt6 + accesos nuevos
+
+- **Sintoma**: PeanutsNative (nueva) no listaba los juegos ya preparados (`--games` vacio). Causa: `~/Games` era un **symlink** a `/mnt/sd-legacy/opt/decomps/peanuts` (12/12) y `find "$HOME/Games" ... -name pack.tsv` del AppRun no sigue symlinks. Arreglado segun docs/PEANUTS.md: **bind mount** en /etc/fstab (`/mnt/sd-legacy/opt/decomps/peanuts /home/deck/Games none bind,nofail,x-systemd.requires-mounts-for=/mnt/sd-legacy 0 0`) + `home-deck-Games.mount` activo -> `--games` lista los 4 packs (AC, MP Remastered, SMRPG, EoW) con host `yes`.
+- **Lanzador**: `calvos-peanuts 0.1.0-5` (support + shared + devices/sm8750, publicado en `[pocknix-shared]` y `[pocknix]` sm8750, instalado en Portal): `/usr/local/bin/peanutsnative` pasa por `PYTHONPATH` la venv `~/Peanuts/venv` (PyQt6) para que el AppRun abra la ventana Qt (antes caia a zenity).
+- **Accesos**: `--install` regenerado -> `.desktop` de los 4 juegos + selector apuntan a `/opt/peanuts/PeanutsNative.AppImage`; `--steam` actualizo los 4 atajos de Steam (Exe `/opt/peanuts/PeanutsNative.AppImage` + LaunchOptions con el pack); atajo "PeanutsNative" -> `/usr/local/bin/peanutsnative` e icono nuevo.
+
 ## 23/12/2026 — FIX Panel/MAKO: backups-duplicados + auto-updater x86 en ARM; fuera MAKO oficial
 
 - **Panel no actualizaba (causa real)**: las copias `~/homebrew/plugins/Panel de Control.bak-…` (0.116 y v0.102) tenian `plugin.json` y Decky v4 las cargaba como plugins duplicados: el backend activo era el backup (0.116 sin parche ARM). Movidas a `/home/deck/panel-backups/`; Decky reiniciado -> Panel activo 0.118.1 con parche ARM. Ojo: reiniciar `pocknix-decky-loader` con Steam abierto pierde la UI de Decky hasta reiniciar sesion. `VENDORED`/`NOTES` alineados a 0.118.1.
