@@ -22,7 +22,10 @@ pkgver=0.1.0
 #     (0.116/0.118, 3 hunks fallidos) y rompia MAKO tras el autoactualizar del panel.
 #     Restaurado el parche bueno de 172 lineas (el que lleva el dispositivo desde -18 y que
 #     aplica limpio; Renderer 5.0.0 arm64 de Ken5998/mako-arm64, sha 3bace05d...).
-pkgrel=21
+# 22: pocknix-panel-control-patch bloquea en ARM el auto-updater de MAKO
+#     (service.py:refresh_engine -> unmanaged): main.py:_engine_update_loop ofrecia e
+#     instalaba solo el MAKO 5.9.0 x86 de upstream, pisando el Renderer arm64 5.0.0.
+pkgrel=22
 pkgdesc="Nuestros ficheros de sistema (perfil del panel gamescope, reglas udev, pipewire, diag/oobe)"
 arch=('any')
 url="https://github.com/arcadematicas/pocknix-odin3-support"

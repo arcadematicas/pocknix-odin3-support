@@ -239,6 +239,17 @@ ENGINE4_NEW = """                line = options['engine']
                 self._verify_install(state, line)
 """
 
+AUTOUPD_OLD = """            result = {"state": "current", "version": current}
+            if engine == "lsfg" and (status.get("foreign") or status.get("arm")) or engine != "lsfg" and not status.get("supported"):
+                return {**result, "state": "unmanaged"}
+"""
+AUTOUPD_NEW = """            result = {"state": "current", "version": current}
+            if engine in ("mako", "mako5") and mako._arm():
+                return {**result, "state": "unmanaged"}   # en ARM: Renderer arm64 de Ken5998; no el x86 de upstream
+            if engine == "lsfg" and (status.get("foreign") or status.get("arm")) or engine != "lsfg" and not status.get("supported"):
+                return {**result, "state": "unmanaged"}
+"""
+
 # Puente entre power-profiles-daemon (selector de Plasma) y el nivel TDP del panel.
 POWER_BRIDGE_PY = r'''"""Puente entre los perfiles de energia de KDE (power-profiles-daemon) y el nivel TDP.
 
@@ -441,6 +452,48 @@ def ensure_engine4_coercion(plugin_dir: str) -> int:
     return 0
 
 
+def ensure_arm_no_mako_autoupdate(plugin_dir: str) -> int:
+    """En aarch64 el auto-updater de MAKO no debe ofrecer/instalar el Renderer x86 de upstream.
+
+    `service.py:refresh_engine` descubre el ultimo release de eugeniosegala (solo x86_64) y lo
+    instala con `asset=` explicito; `main.py:_engine_update_loop` lo llama solo al arrancar el
+    panel. Eso pisaba el Renderer arm64 5.0.0 de Ken5998. En ARM se devuelve `unmanaged`.
+    """
+    path = os.path.join(plugin_dir, "py_modules", "upscalers", "service.py")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            src = fh.read()
+    except OSError:
+        return 0
+    if 'engine in ("mako", "mako5") and mako._arm()' in src:
+        log("ok: bloqueo del auto-updater MAKO en ARM ya presente")
+        return 0
+    if src.count(AUTOUPD_OLD) != 1:
+        log("AVISO: no encuentro refresh_engine de service.py para bloquear el auto-updater MAKO")
+        return 0
+    new = src.replace(AUTOUPD_OLD, AUTOUPD_NEW)
+    try:
+        ast.parse(new, filename=path)
+    except SyntaxError as exc:
+        log(f"ERROR: el bloqueo del auto-updater deja service.py invalido: {exc}")
+        return 1
+    try:
+        shutil.copy2(path, path + ".bak-armupd")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(new)
+    except OSError as exc:
+        log(f"ERROR escribiendo service.py: {exc}")
+        return 1
+    pyc_dir = os.path.join(plugin_dir, "py_modules", "upscalers", "__pycache__")
+    for pyc in glob.glob(os.path.join(pyc_dir, "service*.pyc")):
+        try:
+            os.unlink(pyc)
+        except OSError:
+            pass
+    log(f"APLICADO: bloqueo del auto-updater MAKO en ARM en {path!r}")
+    return 0
+
+
 def patch_mako_arm64(plugin_dir: str) -> int:
     """MAKO en aarch64: aplica el parche de la build comunitaria (idempotente).
 
@@ -508,7 +561,8 @@ def main(argv: list[str]) -> int:
     rc2 = patch_frontend(plugin_dir)
     rc3 = patch_mako_arm64(plugin_dir)
     rc4 = ensure_power_bridge(plugin_dir)
-    return rc or rc2 or rc3 or rc4
+    rc5 = ensure_arm_no_mako_autoupdate(plugin_dir)
+    return rc or rc2 or rc3 or rc4 or rc5
 
 
 if __name__ == "__main__":

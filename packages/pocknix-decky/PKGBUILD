@@ -4,6 +4,8 @@
 # The plugin frontend (dist/index.js) is prebuilt and committed — no node at package build time.
 pkgname=pocknix-decky
 pkgver=0.1.0
+# 90: quita el plugin oficial Mako (eugeniosegala v3.2.0, solo x86_64): en la Odin el unico
+#     MAKO es el Renderer arm64 5.0.0 de Ken5998 integrado en el Panel de Control.
 # 89: re-vendor Hooandee Panel de Control 0.118.1 (release 22/12); mako.py identico al
 #     0.116, asi que el parche ARM MAKO (overlay -21) aplica limpio. Trae tambien el FIX
 #     del parche obsoleto del overlay -20.
@@ -58,7 +60,7 @@ pkgver=0.1.0
 # -84 (12/12/2026): OLED care usa el helper oled-refresher-run y expone lastError/lastMode.
 # -86 (16/12/2026): re-vendor Hooandee Panel de Control v0.110.0 (Eclipse, Horizon FSR4, UI).
 # -88 (22/12/2026): re-vendor Hooandee Panel de Control v0.116.0 (LSFG4/shaders desactivados en ARM).
-pkgrel=89
+pkgrel=90
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -142,17 +144,9 @@ package() {
   rm -f "${dest_pdc}/dist"/*.map
   find "${dest_pdc}" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-  local mako="${startdir}/mako" dest_mako="${pkgdir}/usr/share/decky-plugins/Mako"
-  install -d -m755 "${dest_mako}"
-  cp -a "${mako}/plugin.json" "${mako}/package.json" "${mako}/main.py" "${mako}/shared_config.py" "${dest_mako}/"
-  cp -a "${mako}/py_modules" "${mako}/dist" "${dest_mako}/"
-  cp -a "${mako}/bin" "${dest_mako}/"
-  rm -f "${dest_mako}/dist"/*.map
-  find "${dest_mako}" -name __pycache__ -type d -prune -exec rm -rf {} +
-
-  # MAKO (plugin de eugeniosegala): ya NO se parchea para fingir soporte aarch64. Aquel parche
-  # hacia que instalara su Renderer x86_64, que en ARM no puede cargar (era el "no funciona").
-  # El frame generation en ARM se gestiona desde el Panel de Control (Hooandee) con la build
-  # aarch64 del Renderer: ver overlay/usr/share/pocknix/patches/panel-de-control-arm64-mako.patch
-  # y pocknix-panel-control-patch (lo re-aplica tras cada autoactualizacion del panel).
+  # MAKO oficial (plugin de eugeniosegala) NO se empaqueta desde pkgrel 90: solo publica
+  # Renderer x86_64 (deshabilitado a proposito en aarch64) y su auto-updater pisaba el arm64.
+  # El unico MAKO en la Odin es el Renderer arm64 5.0.0 de Ken5998 que instala el Panel de
+  # Control: ver overlay/usr/share/pocknix/patches/panel-de-control-arm64-mako.patch y
+  # pocknix-panel-control-patch (lo re-aplica tras cada autoactualizacion del panel).
 }
