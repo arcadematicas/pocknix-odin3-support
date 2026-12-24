@@ -40,3 +40,17 @@ pugixml
 sfml
 soundtouch
 zlib-ng
+
+# --- calvos-peanuts / calvos-rustdesk: ALARM deps not in the frozen base; the
+# device resolves them from live ALARM. Hosted here so the stage-check gate counts
+# them as provided by external ALARM and stops requiring TEMP_DROP/NOCHECK.
+zenity
+qt6-wayland
+gst-plugins-base
+gst-plugin-pipewire
+xdotool
+
+# --- fastrpc: libyaml no esta en la base congelada; se hostea aqui para que el
+# gate lo cuente como provide externo de ALARM (mismo modelo que las deps de
+# peanuts/rustdesk). fastrpc lo declara en depends=.
+libyaml
