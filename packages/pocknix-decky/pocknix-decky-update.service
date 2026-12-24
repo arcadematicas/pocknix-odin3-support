@@ -6,6 +6,9 @@ Description=Auto-update Decky Loader (PluginLoader) to the latest stable upstrea
 After=network-online.target pocknix-decky-sync.service
 Wants=network-online.target pocknix-decky-sync.service
 ConditionPathExists=/home/deck/homebrew/services/PluginLoader
+# Opt-in (pkgrel 91): v4.x rompe el frontend Steam arm64; el auto-update solo corre
+# si el usuario crea /etc/pocknix-decky-update.allow y habilita el timer.
+ConditionPathExists=/etc/pocknix-decky-update.allow
 
 [Service]
 Type=oneshot

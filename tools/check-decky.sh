@@ -192,8 +192,8 @@ elif [ "$newest" = "$up_n" ]; then
   echo "  -> ⬆️  hay versión NUEVA (${our} → ${up_tag})"
   echo
   echo "     Opciones:"
-  echo "       1) Deja que el dispositivo se actualice solo: el timer pocknix-decky-update"
-  echo "          (paquete pocknix-decky) instala la última estable en ~/homebrew sin reiniciar nada."
+  echo "       1) Activa el auto-update opt-in (v4.x ROMPE Steam ARM64):"
+  echo "          touch /etc/pocknix-decky-update.allow && sudo systemctl enable --now pocknix-decky-update.timer"
   echo "       2) Empaquetarla: sube _loaderver + su sha256sums en packages/pocknix-decky/PKGBUILD"
   echo "          y bumpea pkgrel (así una imagen nueva la siembra desde el arranque)."
   echo

@@ -3,6 +3,14 @@
 **Fecha**: 17/10/2026 · **Dispositivo**: AYN Odin 3 (SM8750) · **Paquete**: `pocknix-decky` (pkgrel 54)
 **Estado**: implementado en el centro; pendiente de **compilar/publicar** e instalar en la Odin.
 
+> ⚠️ **CAMBIO 24/12/2026 (`pocknix-decky` pkgrel 91)**: el auto-update **ya NO está habilitado
+> por defecto**. La última estable upstream (`v4.0.0`) rompe el frontend de Steam en ARM64
+> (`TypeError ... reading 'jsx'`) y el timer volvía a instalarla en cada reinstall/upgrade del
+> paquete. El paquete sigue llevando el bundle **`v3.3.1`** y el updater como **opt-in**:
+> `touch /etc/pocknix-decky-update.allow && sudo systemctl enable --now pocknix-decky-update.timer`.
+> El servicio además tiene `ConditionPathExists=/etc/pocknix-decky-update.allow`, así que sin ese
+> archivo ni siquiera un arranque manual del servicio descarga nada.
+
 ---
 
 ## 1. TL;DR
@@ -84,9 +92,10 @@ actualizado **nunca se degrada** por el seed.
 | Herramienta de check (solo centro) | `tools/check-decky.sh` | — (no se empaqueta) |
 | Esta doc | `docs/DECKY-AUTOUPDATE.md` | — |
 
-- El **enable** del timer lo hace el **PKGBUILD** creando el symlink
-  `/etc/systemd/system/timers.target.wants/pocknix-decky-update.timer` → `../pocknix-decky-update.timer`.
-  Así el paquete es **dueño** del enable: desinstalarlo lo deshabilita.
+- Desde **pkgrel 91** el **PKGBUILD NO crea** el symlink en `/etc/systemd/system/timers.target.wants/`:
+  el timer **no queda habilitado por defecto** y el servicio exige
+  `ConditionPathExists=/etc/pocknix-decky-update.allow`. Para activarlo: crear ese archivo y
+  `sudo systemctl enable --now pocknix-decky-update.timer`.
 - **Registro en el sync**: `pocknix-decky` **ya** se sincroniza como un `overlay` de
   **directorio entero** en `tools/sync-to-os.sh`, así que los ficheros nuevos viajan solos
   (verificado con `sync-to-os.sh --dry-run`). `check-sync.sh` también lo vigila. No hizo falta
@@ -180,11 +189,14 @@ No hace falta reiniciar: el nuevo loader entra al siguiente arranque de Decky/St
   `.loader.version.bak-<fecha>` junto a los originales en `~/homebrew/services/`. Restaurar =
   copiar el `.bak` encima y volver a poner su `.loader.version`.
 
-- **Desactivar el autoactualizador** (sin desinstalar el paquete):
+- **Desactivar el autoactualizador** (si se había habilitado a mano):
 
   ```bash
   sudo systemctl disable --now pocknix-decky-update.timer
+  sudo rm -f /etc/pocknix-decky-update.allow
   ```
+
+  Por defecto (pkgrel 91 en adelante) ya viene desactivado y sin el archivo `.allow`.
 
 ---
 
@@ -204,6 +216,9 @@ sin tocar su frontend.
   (`c2cf316a53e1c1d318c6dda8821c827e5db275922987f9097956d7a1576e8258`, 26151976 B, release
   2026-10-04). Así una imagen nueva **siembra ya la última** desde el arranque.
 - **`pkgrel` 53 → 54**: añade el binario, las dos unidades y el enable del timer.
+- **`pkgrel` 90 → 91 (24/12/2026)**: quita el symlink de enable del timer y añade
+  `ConditionPathExists=/etc/pocknix-decky-update.allow` al servicio; `_loaderver` sigue en
+  `v3.3.1`.
 - Para compilar/publicar: `tools/sync-to-os.sh && tools/check-sync.sh` y luego
   `cd ../pocknix-os && sudo DEVICE=sm8750 make packages PKG="pocknix-decky"` y
   `scripts/publish-repo.sh`. En el dispositivo: `pacman -Sy --needed pocknix-decky`.

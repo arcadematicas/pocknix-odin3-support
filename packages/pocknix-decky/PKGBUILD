@@ -4,6 +4,12 @@
 # The plugin frontend (dist/index.js) is prebuilt and committed — no node at package build time.
 pkgname=pocknix-decky
 pkgver=0.1.0
+# 91 (24/12/2026): NO habilitar pocknix-decky-update.timer por defecto. La ultima release
+#     estable (v4.0.0) rompe el frontend Steam arm64 (`TypeError ... reading 'jsx'`), y
+#     el timer volvia a instalarla al re-instalar/actualizar el paquete. Sin symlink en
+#     timers.target.wants/ y con ConditionPathExists=/etc/pocknix-decky-update.allow en
+#     el servicio: el usuario habilita el auto-update creando ese archivo y ejecutando
+#     `systemctl enable --now pocknix-decky-update.timer`. Bundle v3.3.1 intacto.
 # 90: quita el plugin oficial Mako (eugeniosegala v3.2.0, solo x86_64): en la Odin el unico
 #     MAKO es el Renderer arm64 5.0.0 de Ken5998 integrado en el Panel de Control.
 # 89: re-vendor Hooandee Panel de Control 0.118.1 (release 22/12); mako.py identico al
@@ -60,7 +66,7 @@ pkgver=0.1.0
 # -84 (12/12/2026): OLED care usa el helper oled-refresher-run y expone lastError/lastMode.
 # -86 (16/12/2026): re-vendor Hooandee Panel de Control v0.110.0 (Eclipse, Horizon FSR4, UI).
 # -88 (22/12/2026): re-vendor Hooandee Panel de Control v0.116.0 (LSFG4/shaders desactivados en ARM).
-pkgrel=90
+pkgrel=91
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -95,17 +101,18 @@ package() {
   ln -sf ../pocknix-decky-theme-eclipse.service \
     "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/pocknix-decky-theme-eclipse.service"
 
-  # --- Decky Loader self-updater (pkgrel 54) -----------------------------------
+  # --- Decky Loader self-updater (pkgrel 54, OPT-IN desde pkgrel 91) ------------
   # Keeps ~/homebrew's PluginLoader on the latest STABLE upstream release without touching the
   # Odin (Decky's QAM update button is broken on ARM). Binary in /usr/local/bin, units in
-  # /etc/systemd/system; the timer is enabled via the .wants symlink below so the PACKAGE owns
-  # the enable (removing the package removes the symlink). See docs/DECKY-AUTOUPDATE.md.
+  # /etc/systemd/system. The timer is NOT enabled by default: v4.x breaks Steam's frontend on
+  # ARM64, and the old .wants symlink kept re-installing it on every package upgrade. The
+  # service also requires /etc/pocknix-decky-update.allow (ConditionPathExists). To opt in:
+  #   touch /etc/pocknix-decky-update.allow
+  #   systemctl enable --now pocknix-decky-update.timer
+  # See docs/DECKY-AUTOUPDATE.md.
   install -Dm755 "${srcdir}/pocknix-decky-update"         "${pkgdir}/usr/local/bin/pocknix-decky-update"
   install -Dm644 "${srcdir}/pocknix-decky-update.service" "${pkgdir}/etc/systemd/system/pocknix-decky-update.service"
   install -Dm644 "${srcdir}/pocknix-decky-update.timer"   "${pkgdir}/etc/systemd/system/pocknix-decky-update.timer"
-  install -d "${pkgdir}/etc/systemd/system/timers.target.wants"
-  ln -sf "../pocknix-decky-update.timer" \
-    "${pkgdir}/etc/systemd/system/timers.target.wants/pocknix-decky-update.timer"
   # Decky's self-updater restarts plugin_loader.service; the symlink aliases it to ours.
   ln -s pocknix-decky-loader.service "${pkgdir}/usr/lib/systemd/system/plugin_loader.service"
   install -Dm644 "${srcdir}/PluginLoader.json"       "${pkgdir}/usr/share/fex-emu/AppConfig/PluginLoader.json"
