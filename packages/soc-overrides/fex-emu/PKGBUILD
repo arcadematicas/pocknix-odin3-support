@@ -3,9 +3,9 @@
 # GUEST thunks cross-compile with plain clang against a sysroot assembled from pinned
 # Arch x86_64 + lib32 packages, so the build stays inside the `make packages` chroot.
 pkgname=fex-emu
-# FEX-2611 tag commit (5/11/2026); the clang-23 thunkgen fix from 2610 is already included.
-_commit=4f9c1f1e36443d22d7655477e34f51b95b685bf1
-pkgver=2611.20261111.4f9c1f1
+# FEX-2612.1 tag commit (10/12/2026).
+_commit=89de358992ff7d14a789010f320d067866d9697d
+pkgver=2612.1.20261210.89de3589
 pkgrel=1
 pkgdesc="Fast usermode x86/x86-64 emulator for AArch64, built with host+guest thunks"
 arch=('aarch64')
@@ -89,6 +89,10 @@ build() {
   cd "${srcdir}/fex"
   # FEX requires clang as the host compiler; makepkg defaults to gcc, so force it.
   export CC=clang CXX=clang++
+  # FEX-2612 CRC intrinsics: some clang builds keep -march=armv8-a
+  # from makepkg.conf even with TUNE_CPU=+crc; force the feature.
+  export CFLAGS="${CFLAGS:-} -march=armv8.2-a+crc -Xclang -target-feature -Xclang +crc"
+  export CXXFLAGS="${CXXFLAGS:-} -march=armv8.2-a+crc -Xclang -target-feature -Xclang +crc"
   # TUNE_CPU tunes only FEX's own engine (the JIT output is tuned to the real CPU at runtime),
   # so the one shared build targets the weakest little core of any supported device (an A55,
   # armv8.2). Never an armv9 core: the build runs its own host tools and would SIGILL.
@@ -99,7 +103,8 @@ build() {
     -DCMAKE_BUILD_TYPE=Release
     -DCMAKE_INSTALL_PREFIX=/usr
     -DCMAKE_INSTALL_LIBDIR=lib
-    -DTUNE_CPU=cortex-a55
+    # FEX-2612 uses CRC intrinsics; the A55 implements +crc.
+    -DTUNE_CPU=cortex-a55+crc
     -DUSE_LINKER=lld
     -DENABLE_OFFLINE_TELEMETRY=OFF
     -DBUILD_TESTING=OFF
