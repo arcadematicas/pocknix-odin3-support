@@ -16,15 +16,120 @@ theme_name="Hooandee Eclipse"
 theme_dir="${themes_dir}/${theme_name}"
 steam_dir="${user_home}/.steam/steam"
 
-theme_version="0.3.5"   # version pineada = nuestro canal de actualizacion
+theme_version="0.3.7"   # version pineada = nuestro canal de actualizacion
 theme_url="https://hooandee.github.io/panel-de-control/themes/v1/hooandee-eclipse/${theme_version}/theme.zip"
-theme_sha256="c9304a21c855164c7aabdb3f9ca69f01a6b5e14f2394071d91a23e3cf26ee1ac"
+theme_sha256="305f4c8d68cfe57169885abf01fe4297c913b33257abd436164600c1ff8c9ebd"
 
 # Optional fallback of the deckthemes class mappings (the plugin downloads its own once
 # online; this is only used when it has none yet, e.g. a first boot while offline).
 snapshot_src="/usr/share/pocknix/css_translations.json"
 
 log() { printf '[pocknix-decky-theme-eclipse] %s\n' "$*"; }
+
+ensure_theme_receipt() {
+    [ -f "${theme_dir}/theme.json" ] && [ -f "${theme_dir}/panel-theme.json" ] || return 0
+    [ -f "${theme_dir}/panel-extension.js" ] || return 0
+
+    if ! command -v python3 >/dev/null 2>&1; then
+        log "python3 not available; skipping theme extension receipt"
+        return 0
+    fi
+
+    python3 - "${theme_dir}" "${user_home}/homebrew/settings/Panel de Control/theme-extension-receipts.json" "${user_name}" <<'PY' || true
+import hashlib
+import json
+import os
+import pwd
+import grp
+import sys
+
+theme_dir = sys.argv[1]
+receipts_file = sys.argv[2]
+user_name = sys.argv[3]
+
+theme_json_path = os.path.join(theme_dir, "theme.json")
+panel_json_path = os.path.join(theme_dir, "panel-theme.json")
+ext_js_path = os.path.join(theme_dir, "panel-extension.js")
+
+try:
+    theme = json.load(open(theme_json_path, encoding="utf-8"))
+    panel = json.load(open(panel_json_path, encoding="utf-8"))
+except Exception as e:
+    print(f"[pocknix-decky-theme-eclipse] cannot read theme metadata: {e}")
+    raise SystemExit(0)
+
+catalog_id = panel.get("catalogId")
+ext = panel.get("extension") or {}
+if catalog_id != "hooandee-eclipse":
+    raise SystemExit(0)
+if ext.get("entrypoint") != "panel-extension.js":
+    raise SystemExit(0)
+if not os.path.isfile(ext_js_path):
+    raise SystemExit(0)
+
+try:
+    declared_size = int(ext["size"])
+    declared_sha = str(ext["sha256"]).lower()
+    abi = int(ext["abiVersion"])
+except Exception:
+    print("[pocknix-decky-theme-eclipse] invalid extension metadata; skipping receipt")
+    raise SystemExit(0)
+
+data = open(ext_js_path, "rb").read()
+actual_size = len(data)
+actual_sha = hashlib.sha256(data).hexdigest()
+if actual_size != declared_size or actual_sha != declared_sha:
+    print("[pocknix-decky-theme-eclipse] panel-extension.js mismatch; skipping receipt")
+    raise SystemExit(0)
+
+version = str(theme.get("version") or "")
+if not version:
+    print("[pocknix-decky-theme-eclipse] theme version missing; skipping receipt")
+    raise SystemExit(0)
+
+receipt = {
+    "catalogId": "hooandee-eclipse",
+    "cssLoaderName": "Hooandee Eclipse",
+    "version": version,
+    "abiVersion": abi,
+    "entrypoint": "panel-extension.js",
+    "size": declared_size,
+    "sha256": declared_sha,
+}
+
+receipts = []
+if os.path.isfile(receipts_file):
+    try:
+        existing = json.load(open(receipts_file, encoding="utf-8"))
+        if isinstance(existing, dict) and isinstance(existing.get("receipts"), list):
+            for r in existing["receipts"]:
+                if isinstance(r, dict) and r.get("catalogId") != "hooandee-eclipse":
+                    receipts.append(r)
+    except Exception as e:
+        print(f"[pocknix-decky-theme-eclipse] cannot read existing receipts ({e}); recreating")
+
+receipts.append(receipt)
+receipts.sort(key=lambda r: str(r.get("catalogId", "")))
+out = {"schemaVersion": 1, "receipts": receipts}
+
+os.makedirs(os.path.dirname(receipts_file), exist_ok=True)
+tmp = receipts_file + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    f.write("\n")
+os.replace(tmp, receipts_file)
+
+try:
+    uid = pwd.getpwnam(user_name).pw_uid
+    gid = grp.getgrnam(user_name).gr_gid
+    os.chown(os.path.dirname(receipts_file), uid, gid)
+    os.chown(receipts_file, uid, gid)
+except Exception:
+    pass
+
+print("[pocknix-decky-theme-eclipse] theme extension receipt ensured for hooandee-eclipse " + version)
+PY
+}
 
 [ "$(id -u)" -eq 0 ] || { log "not root, skipping"; exit 0; }
 
@@ -52,6 +157,7 @@ fi
 if [ -f "${theme_dir}/theme.json" ]; then
     installed_version="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${theme_dir}/theme.json" | head -1)"
     log "theme '${theme_name}' ya instalado (${installed_version:-?}); lo gestiona el Panel de Control; nada que hacer"
+    ensure_theme_receipt
     exit 0
 fi
 
@@ -105,4 +211,5 @@ fi
 chown -R "${user_name}:${user_name}" "${theme_dir}" 2>/dev/null || true
 
 log "installed and activated '${theme_name}'"
+ensure_theme_receipt
 exit 0

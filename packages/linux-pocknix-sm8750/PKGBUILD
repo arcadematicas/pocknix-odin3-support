@@ -28,7 +28,19 @@ pkgver=7.2.15
 # del DTS el conector pmic-glink (try-power-role=sink) y mdss_dp0_out. Nada de ese lote se valido con
 # suspension y desde el la Odin reinicia al despertar (docs/SUSPEND-REGRESION-2026-11-25.md). Se
 # readmiten uno a uno, con prueba de suspension antes de publicar.
-pkgrel=8
+# pkgrel 14 (2/12): cap de auriculares (armada PR #834): con el compander del WCD939x la
+# ganancia de PA no manda y el volumen util es el digital del RX macro; 2606 lo limita a 84
+# (0 dB) en la Odin 3 / Portal, y el UCM lo expone como "HP Digital Playback Volume".
+# pkgrel 15 (4/12): cierre de audio por perfiles (HiFi-Headphones), SSP/class-H y 2114/2115/
+# 2161; base suspend-safe (0620-0624/2170/2171 fuera) y 0090/0091 pendientes de validar.
+# pkgrel 24 (13/12/2026): 0618 (drm/msm/dp: el prepare de audio DP no falla con
+# la pantalla apagada, para que PipeWire no descarte el perfil UCM "Dock") y 0007
+# (ASoC: qcom: audioreach: mascara de canales activos desde channel_map).
+# pkgrel 28: CDSP/HTP (Armada) + DMABUF_HEAPS_SYSTEM para FastRPC.
+# pkgrel 29 (20/12/2026): HBR3 en mdss_dp0_out (Armada #858) + 0627-0632 (DP-only/USB/xHCI) para Dock Portal USB3 + carga. 0623 queda solo UCSI.
+# pkgrel 30 (20/12/2026): fuera 0906 (invertia USB_CHARGE_ENABLE); el firmware stock Portal 9130mAh usa polaridad normal activa-alta.
+# pkgrel 31 (20/12/2026): 0907 permite escribir input_current_limit de qcom-battmgr-usb (para subir el limite SDP 1.5A con el dock).
+pkgrel=31
 pkgdesc="SM8750 kernel (stock ${pkgver} + ROCKNIX patch stack, SoC board dtbs) — packaged from 'make kernel' output"
 arch=('aarch64')
 url="https://github.com/shuuri-labs/pocknix-os"

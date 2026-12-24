@@ -125,3 +125,35 @@ so the charger drops back into TEST MODE with no error anywhere. Same trap
 * `build-image.sh` `install_local_packages()` checks the package is installed **and** that
   `qcom/sm8750/adsp_dtb.mbn` and `ath12k/WCN7860/hw2.0/amss.bin` exist under
   `/usr/lib/firmware/updates/`, and dies naming the fix otherwise.
+
+## 12/12/2026 — Portal firmware: Android set probed, reverted
+
+The Portal's Android 15 blobs (`adsp.mbn`, `adsp_dtb.mbn`, `aw883xx_acf.bin`, all from
+`eng.Odin3P.20261202`) were tried in Linux and **do not boot**: the ADSP got
+
+```
+qcom_q6v5_pas 6800000.remoteproc: error -22 initializing firmware .../ayn/odin3portal/adsp_dtb.mbn
+remoteproc remoteproc1: Failed to load program segments: -22
+```
+
+so ADSP stayed offline: no sound card and no battery/charger. The previous working Portal
+set was restored from the pre-update btrfs snapshot (and is what the package ships now):
+
+| file | size | sha256 |
+|---|---|---|
+| `ayn/odin3portal/adsp.mbn` | 21.875.080 | `67439236b296614ca64212a7a8d6d5bdffdd62cdb54a77877a7f695c8316b8af` |
+| `ayn/odin3portal/adsp_dtb.mbn` | 167.736 | `72af3f7054c93b158381a37f91ef24689ffd5b505d2649770b58f4be272bb624` |
+| `ayn/odin3portal/aw883xx_acf.bin` | 144.920 | `252428872f6faf5e555ec3c6a6fae7b609773dcac04a438f135ac9be0aa381f9` |
+| `ayn/odin3portal/soccp.mbn` | 565.192 | `9d34942b304045fc872b79baaec9b41876eefce528d7d2d33ed1983b6b2be8bb` |
+
+The Android blobs stay only in `/home/fransis/odin3-portal-android-dump` as reference;
+**do not install them on Linux**. `adsp.mbn` remains committed now because it is the matched
+Portal set, not the vendor duplicate.
+
+**CDSP:** the Android dump has no `cdsp`/`cdsp_dtb` firmware under `/vendor/firmware`
+(the Portal DTS node is still `disabled`). The only CDSP blob in the package is the
+Odin 3 one at `ayn/odin3/{cdsp,cdsp_dtb}.mbn`; Portal CDSP/NPU remains pending.
+
+The full, unmodified Android extraction (vendor, odm, firmware, modules, HALs, ACDB,
+display calibration, bootanimation) lives outside git in
+`/home/fransis/odin3-portal-android-dump` on the PC/laptop, with `SHA256SUMS`.
