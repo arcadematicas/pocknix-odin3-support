@@ -1,5 +1,11 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 24/12/2026 (cierre noche) — KVitals instalado en Portal + WiFi tras despertar arreglado
+
+- **KVitals en Portal**: `pacman -S kvitals pocknix-desktop-full` (3.4.0-1 / 0.1.0-8 desde R2); copia manual `~/.local/share/plasma/plasmoids/org.kde.plasma.kvitals` eliminada (era la misma versión 3.4.0) → queda la del paquete en `/usr/share/plasma/plasmoids/org.kde.plasma.kvitals/`.
+- **WiFi tras despertar (s2idle, kernel 7.3.11)**: causa = los hooks de sleep `zz-wifi` + `zzz-calvos-wifi-recover` se movieron a backup el 21/12 al pasar al 7.3 (el BSP 80 los lista en `pacman -Ql` pero los ficheros no estaban en `/usr/lib/systemd/system-sleep/`). En 7.3 el driver ath12k ya suspende/reanuda bien (mhi power on OK; no hace falta el truco de `zz-wifi` que quita el PCI antes de dormir) → restaurado SOLO el hook post `zzz-calvos-wifi-recover` desde el backup (`/home/deck/kernel-backup-20261221-7.2.15/`). Ciclo suspend→wake probado: wifi vuelve sola (CONNECTED_GLOBAL a los 43 s del resume vs 64 s antes; primer intento aún hace 4WAY_HANDSHAKE_TIMEOUT y se recupera en el reintento).
+- **Nota**: BSP 81 en fuente quita ambos hooks → reconsiderar (dejar un hook post de recuperación para 7.3+). El hook restaurado es fichero local; si se reinstala BSP 80 volvería también `zz-wifi` (truco PCI, innecesario en 7.3).
+
 ## 24/12/2026 (cierre) — KVitals empaquetado y publicado (shared) + pocknix-desktop-full 0.1.0-8
 
 - **kvitals 3.4.0-1** (applet de consumos, upstream github.com/yassine20011/kvitals, tag v3.4.0, sha256 86db4905…, GPL-3.0): paquete shared en el centro (commit 2720f53), instala solo `/usr/share/plasma/plasmoids/org.kde.plasma.kvitals/` (metadata.json + contents/), depends plasma-workspace + ksystemstats, arch any.
