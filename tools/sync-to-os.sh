@@ -309,6 +309,8 @@ overlay "packages/hexagonrpc"          "packages/shared/hexagonrpc"
 overlay "packages/msm-firmware-loader" "packages/shared/msm-firmware-loader"
 overlay "packages/pocknix-sensors-config" "packages/shared/pocknix-sensors-config"
 overlay "packages/pocknix-branding"          "packages/shared/pocknix-branding"          # fondo/wordmark/watermark de CalvOS
+# KVitals: applet QML/JS de Plasma 6 (puro arch=any, sin compilacion) en [pocknix-shared]
+overlay "packages/kvitals"                    "packages/shared/kvitals"
    # configs del ADSP (sensores Odin 3)
 
 # --- pocknix-steam-full: metapaquete de la capa de Steam ------------------------

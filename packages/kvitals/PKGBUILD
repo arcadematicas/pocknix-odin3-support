@@ -1,0 +1,30 @@
+# KVitals — applet de Plasma 6 con metricas en vivo (CPU, RAM, Temp, GPU,
+# Bateria, Red, Disco, Ventilador) para el panel.
+# Upstream: https://github.com/yassine20011/kvitals (Yassine Amjad), GPL-3.0.
+# Pinado a la release v3.4.0 (metadata.json Version 3.4.0), tarball de tag con
+# sha256 verificado. Es un applet QML/JS puro: no compila, solo instala files.
+# NO toca configuracion de usuario: el panel guarda su configuracion en
+# ~/.config/plasma-org.kde.plasma.applets-*/ ; aqui solo se siembra el applet
+# en /usr/share/plasma/plasmoids/ para que Plasma lo descubra en todos los devices.
+pkgname=kvitals
+pkgver=3.4.0
+pkgrel=1
+pkgdesc="Plasma 6 panel applet with live CPU, RAM, temperature, GPU, battery, network, disk and fan stats"
+arch=('any')
+url="https://github.com/yassine20011/kvitals"
+license=('GPL-3.0-only')
+# plasma-workspace aporta los modulos QML de Plasma/KCM/Kirigami/iconos;
+# ksystemstats expone los sensores que lee el applet.
+depends=('plasma-workspace' 'ksystemstats')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('86db4905d0a936aa77f63530b3a5091636b41ffbf4152eb1e31228e74b801a5e')
+
+package() {
+  local src="${srcdir}/${pkgname}-${pkgver}"
+  local dest="${pkgdir}/usr/share/plasma/plasmoids/org.kde.plasma.kvitals"
+
+  install -d "${dest}"
+  install -Dm644 "${src}/metadata.json" "${dest}/metadata.json"
+  cp -a "${src}/contents" "${dest}/contents"
+  install -Dm644 "${src}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
