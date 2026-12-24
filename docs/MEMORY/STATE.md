@@ -1,5 +1,12 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 24/12/2026 (cierre) — KVitals empaquetado y publicado (shared) + pocknix-desktop-full 0.1.0-8
+
+- **kvitals 3.4.0-1** (applet de consumos, upstream github.com/yassine20011/kvitals, tag v3.4.0, sha256 86db4905…, GPL-3.0): paquete shared en el centro (commit 2720f53), instala solo `/usr/share/plasma/plasmoids/org.kde.plasma.kvitals/` (metadata.json + contents/), depends plasma-workspace + ksystemstats, arch any.
+- **pocknix-desktop-full 0.1.0-8** (root del escritorio): depends += kvitals → todos los devices lo reciben en la próxima actualización y el gate lo ve alcanzable (commit en el centro). Rebuild + stage-shared (gate OK) + publish-shared.
+- **Publicado en R2** (shared): kvitals-3.4.0-1 + pocknix-desktop-full-0.1.0-8 (verificado).
+- **PENDIENTE**: instalar/validar kvitals en la Portal (la device se volvió a dormir/inaccesible al ir a instalarlo); quitar la copia manual `~/.local/share/plasma/plasmoids/org.kde.plasma.kvitals` (era del 14/12, puede ser posterior a v3.4.0) para usar la del paquete.
+
 ## 24/12/2026 (tarde) — PUBLICADO en R2 todo lo validado (gate desbloqueado)
 
 - **Gate desbloqueado**: FAILs iniciales = 1409 ruido de universos vacíos sm8250/sm8550 (POCKNIX_STAGE_CHECK_SOCS=sm8750) + 8 deps colgadas preexistentes. Solución: publish shared primero, luego sm8750; TEMP_DROP solo para deps Arch que el device resuelve vía [extra]/[alarm] (zenity qt6-wayland gst-plugins-base gst-plugin-pipewire xdotool libyaml) y, en el walk sm8750, fastrpc/calvos-control (caché offline del gate pre-publish).
