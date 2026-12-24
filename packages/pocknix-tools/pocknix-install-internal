@@ -64,7 +64,7 @@ die()  { echo -e "\033[1;31m[install] ERROR\033[0m $*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "must run as root"
 ROOT_FS="$(findmnt -no FSTYPE / 2>/dev/null || echo ext4)"
 case "$ROOT_FS" in btrfs|ext4) ;; *) die "unsupported root filesystem '$ROOT_FS'";; esac
-tools="parted partprobe blkid blockdev mkfs.vfat rsync findmnt awk"
+tools="parted partprobe blkid blockdev mkfs.vfat mkfs.f2fs rsync findmnt awk"
 [ "$ROOT_FS" = btrfs ] && tools="$tools mkfs.btrfs btrfs" || tools="$tools mkfs.ext4"
 for c in $tools; do
   command -v "$c" >/dev/null 2>&1 || die "missing required tool: $c"
@@ -214,6 +214,10 @@ if [ "$ASSUME_YES" != 1 ]; then
 fi
 
 UD_PART="$(partdev "$UD_NUM")"; BOOT_PART="$(partdev "$BOOT_NUM")"; ROOT_PART="$(partdev "$ROOT_NUM")"
+# Android keeps the FBE/keystore state on /metadata.  It must be reset together
+# with /data, or vold keeps the old keyblob and Android hangs before mounting /data.
+META_NUM="$(parted -m -s "$DEVICE" print 2>/dev/null | awk -F: '$6=="metadata"{print $1; exit}')"
+META_PART=""; [ -n "$META_NUM" ] && META_PART="$(partdev "$META_NUM")"
 
 DESTRUCTIVE=0
 on_err() {
@@ -244,7 +248,14 @@ partprobe "$DEVICE"; sleep 1
 
 say "Formatting boot ($BOOT_PART) + root ($ROOT_PART) ..."
 umount_quiet "$BOOT_PART"; umount_quiet "$ROOT_PART"
-dd if=/dev/zero of="$UD_PART" bs=1M count=8 status=none   # wipe stale Android fs signature
+# Android needs a real /data filesystem.  The installer shrinks userdata but
+# Android does not reliably auto-format it on first boot; format it explicitly.
+mkfs.f2fs -f -O encrypt,extra_attr,project_quota -l userdata "$UD_PART" >/dev/null
+if [ -n "$META_PART" ]; then
+  umount_quiet "$META_PART"
+  mkfs.f2fs -f -O encrypt,extra_attr -l metadata "$META_PART" >/dev/null
+  say "Reset Android metadata ($META_PART)"
+fi
 # The FAT must be made at the device's logical sector size (4096 on UFS, 512 on SD): the ABL
 # reads a default 512-sector FAT on 4K-sector UFS as corrupt. -s 1 maximises cluster count so
 # 512 MiB still clears the FAT32 minimum, which a fixed -s 4 would not.
