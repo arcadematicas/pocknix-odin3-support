@@ -5,10 +5,12 @@
 - **PC**: `ssh pc-local` (192.168.4.60, `fransis`). Sudo:
   `printf '%s\n' "$PC_SUDO" | sudo -S ...` con `PC_SUDO` de
   `~/.config/calvos-secrets.env` (600). No imprimir el valor.
-- **Odin**: `sshpass -p "$ODIN_PASS" ssh -o StrictHostKeyChecking=no \
-  -o UserKnownHostsFile=/tmp/opencode/ucm/kh_odin deck@192.168.4.22`
-  (o Tailscale `100.92.187.6`). `ODIN_PASS` del secret. La clave del PC no está
-  autorizada en la Odin; usar contraseña.
+- **Portal (ÚNICO device)**: `sshpass -p "$ODIN_PASS" ssh -o StrictHostKeyChecking=no \
+  -o UserKnownHostsFile=/tmp/opencode/ucm/kh_portal deck@192.168.4.26`
+  (o Tailscale `100.126.142.62`). `ODIN_PASS` del secret. La clave del PC no está
+  autorizada en la Portal; usar contraseña. Sudo en la Portal: `pocknix`.
+  **NO hay más device**: el antiguo "Odin" (192.168.4.22) ya no existe; solo está la
+  AYN Odin 3 Portal (SM8750). Ignorar referencias viejas a "la Odin".
 - **Odin display** (AppImage/UI): `XDG_RUNTIME_DIR=/run/user/1001 DISPLAY=:1
   DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus
   APPIMAGE_EXTRACT_AND_RUN=1 QT_QPA_PLATFORM=xcb`.

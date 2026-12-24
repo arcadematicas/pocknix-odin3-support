@@ -1,3 +1,5 @@
+- **DEVICE ÚNICO (24/12/2026)**: solo existe la AYN Odin 3 Portal (192.168.4.26, Tailscale 100.126.142.62). El antiguo "Odin" (192.168.4.22) ya no existe — ignora menciones viejas a "la Odin".
+
 > **24/12/2026 (cierres)**: KVitals instalado y validado en Portal; WiFi tras despertar arreglado (restaurado hook post zzz-calvos-wifi-recover de backup; 43 s hasta CONNECTED_GLOBAL). Pendientes: BSP 81 en fuente quita zz-wifi+recover → decidir si se deja un recover post para 7.3+; rebuild kernel-next con 2607/2608 (SoundWire); Odin -Syu al encenderse.
 
 > **24/12/2026 (cierre avanzado)**: KVitals 3.4.0-1 + pocknix-desktop-full 0.1.0-8 publicados en shared (R2). Pendiente: Portal dormida → al despertar `pacman -S kvitals pocknix-desktop-full` + quitar la copia manual `~/.local/share/plasma/plasmoids/org.kde.plasma.kvitals` (verificar versión, la manual del 14/12 puede ser más nueva que v3.4.0) + validar applet en el panel.

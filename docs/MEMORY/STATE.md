@@ -1,4 +1,6 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
+- **DEVICE ÚNICO (24/12/2026)**: solo existe la AYN Odin 3 Portal (192.168.4.26, Tailscale 100.126.142.62). El antiguo "Odin" (192.168.4.22) ya no existe — ignora menciones viejas a "la Odin".
+
 
 ## 24/12/2026 (cierre noche) — KVitals instalado en Portal + WiFi tras despertar arreglado
 
