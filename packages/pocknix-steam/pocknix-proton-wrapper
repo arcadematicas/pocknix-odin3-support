@@ -211,9 +211,9 @@ def apply_mesa_version(settings, real_proton):
             print(f"pocknix-proton: mesa {picked} is not embedded in the FEX rootfs image, using default driver", file=sys.stderr)
             return
     icd = base / picked / "icd.json"
-    if "VK_DRIVER_FILES" not in os.environ and "VK_ICD_FILENAMES" not in os.environ:
-        os.environ["VK_DRIVER_FILES"] = str(icd)
-        os.environ["VK_ICD_FILENAMES"] = str(icd)
+    # SLR/pressure-vessel pre-seeds these to its own ICD; an explicit per-game pick must win.
+    os.environ["VK_DRIVER_FILES"] = str(icd)
+    os.environ["VK_ICD_FILENAMES"] = str(icd)
 
 
 def apply_game_modes(settings):

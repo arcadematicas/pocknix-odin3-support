@@ -10,8 +10,8 @@
 #   - pocknix-lepton          fuera: arrastra android-tools, que no esta en nuestra base (no usamos Lepton)
 pkgname=pocknix-steam-full
 pkgver=0.1.0
-pkgrel=5
-pkgdesc="pocknix optional layer: Steam gamescope session, FEX x86 runtime, Decky, Lepton"
+pkgrel=6
+pkgdesc="pocknix optional layer: Steam gamescope session, FEX x86 runtime, Decky, DeckStation, WProton, Peanuts"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
@@ -21,6 +21,9 @@ depends=('pocknix-steam'
          'xorg-xwayland'
          'pocknix-steamos-shim'
          'pocknix-decky'
+         'deckstation-arm'      # emulación ARM + WProton (dependencia suya)
+         'wproton-arm'
+         'calvos-peanuts'      # Switch nativo aarch64 (AppImage)
          'fex-emu'
          'fex-rootfs'
          'pocknix-turnip-arm'

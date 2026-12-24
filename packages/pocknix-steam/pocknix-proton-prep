@@ -1,0 +1,144 @@
+#!/bin/bash
+# ORDER: system tools must be mirrored in before the client STARTS (pocknix-steam runs this
+# synchronously); the downloaded app's toolmanifest is read at game launch and re-fixed by --watch,
+# since Steam restores its own on every update.
+set -u
+
+STEAM="${HOME}/.local/share/Steam"
+RES=/usr/share/pocknix-steam
+
+# Subshell: device.conf sets many board vars; none may leak into this set -u script.
+DXVK2_DONOR="${RES}/dxvk2-donor"
+GPU_DXVK3="$(
+  set +u
+  for dc in /usr/lib/pocknix/device.conf /etc/pocknix/device.conf; do
+    [ -r "${dc}" ] && . "${dc}"
+  done
+  printf '%s' "${POCKNIX_GPU_DXVK3:-yes}"
+)"
+
+ARM_PROTONS=(
+  "Proton 11.0 (ARM64)"
+  "Proton Experimental (ARM64)"
+)
+
+# Dirs our old registration (<= 0.1.0-49) left behind; they duplicate Steam's own entries.
+LEGACY_TOOLDIRS=(proton-11-arm64 proton-experimental-arm64)
+
+# Only remove dirs WE wrote: "pocknix-steam" is the one marker both vdf eras carry.
+prune_legacy_tools() {
+  local dir
+  for dir in "${LEGACY_TOOLDIRS[@]}"; do
+    dir="${STEAM}/compatibilitytools.d/${dir}"
+    [ -d "${dir}" ] || continue
+    grep -q 'pocknix-steam' "${dir}/compatibilitytool.vdf" 2>/dev/null || continue
+    rm -rf "${dir}"
+  done
+  # A dangling mirror symlink is a broken dropdown entry, and the -e guard below would re-create it.
+  for dir in "${STEAM}"/compatibilitytools.d/*; do
+    [ -L "${dir}" ] && [ ! -e "${dir}" ] && rm -f "${dir}"
+  done
+}
+
+apply_proton() { # <steamapps/common dir>
+  local proton_dir="${STEAM}/steamapps/common/$1"
+  [ -d "${proton_dir}" ] || return 0
+
+  # Match the QUOTED key: ours names require_tool_appid in a comment, so an unquoted grep self-matches.
+  if grep -q '"require_tool_appid"' "${proton_dir}/toolmanifest.vdf" 2>/dev/null; then
+    install -Dm644 "${RES}/proton-toolmanifest.vdf" "${proton_dir}/toolmanifest.vdf"
+  fi
+
+  # The toolmanifest's commandline is relative to the tool dir, so the shim must sit next to `proton`.
+  cmp -s "${RES}/pocknix-proton" "${proton_dir}/pocknix-proton" 2>/dev/null \
+    || install -Dm755 "${RES}/pocknix-proton" "${proton_dir}/pocknix-proton"
+
+  # DXVK 3 rejects a6xx and account-listed Valve tools can't be hidden, so swap in the
+  # 2.7 donor (Valve's own dlls, same wine lineage). One-dll cmp = write-free loop
+  # (a DXVK bump changes every dll); tmp+mv so a mid-swap launch never sees a half dir.
+  local dxvk="${proton_dir}/files/lib/wine/dxvk" probe
+  if [ "${GPU_DXVK3}" = no ] && [ -d "${DXVK2_DONOR}" ] && [ -d "${dxvk}" ]; then
+    probe="$(cd "${DXVK2_DONOR}" && find . -type f -name '*.dll' | sort | head -1)"
+    if [ -n "${probe}" ] && ! cmp -s "${DXVK2_DONOR}/${probe}" "${dxvk}/${probe}"; then
+      rm -rf "${dxvk}.pocknix-tmp"
+      cp -a "${DXVK2_DONOR}" "${dxvk}.pocknix-tmp" \
+        && rm -rf "${dxvk}" \
+        && mv "${dxvk}.pocknix-tmp" "${dxvk}"
+    fi
+  fi
+}
+
+# Protons that declare a runtime dependency launch inside an SLR container (Valve's x86 builds, and
+# Proton 11 ARM). Wrap the runtime's entry point so the tweak wrapper runs BEFORE pressure-vessel,
+# where its env still reaches the graphics capture.
+apply_slr() {
+  local slr_dir manifest entry real
+  for slr_dir in "${STEAM}/steamapps/common/SteamLinuxRuntime"*/; do
+    [ -d "${slr_dir}" ] || continue
+    manifest="${slr_dir}toolmanifest.vdf"
+    [ -f "${manifest}" ] || continue
+    cmp -s "${RES}/pocknix-proton" "${slr_dir}pocknix-proton" 2>/dev/null \
+      || install -Dm755 "${RES}/pocknix-proton" "${slr_dir}pocknix-proton"
+    # Steam caches this manifest per client session, so after a tool update it launches Valve's
+    # "/_v2-entry-point" until restart: claim that NAME too. The marker grep decides whose bytes
+    # a file holds — never copy any version of our shim over .real.
+    entry="${slr_dir}_v2-entry-point"
+    real="${slr_dir}_v2-entry-point.real"
+    if [ -f "${entry}" ] && ! grep -q pocknix-proton-wrapper "${entry}"; then
+      cp -p "${entry}" "${real}"
+    fi
+    if [ -f "${real}" ] && ! grep -q pocknix-proton-wrapper "${real}"; then
+      # tmp+mv: Steam may exec this exact path mid-write, and mv keeps it always runnable.
+      cmp -s "${RES}/pocknix-proton" "${entry}" 2>/dev/null || {
+        install -m755 "${RES}/pocknix-proton" "${entry}.pocknix-tmp" \
+          && mv -f "${entry}.pocknix-tmp" "${entry}"
+      }
+    fi
+    if grep -q '"/_v2-entry-point ' "${manifest}"; then
+      sed -i 's|"/_v2-entry-point |"/pocknix-proton |' "${manifest}"
+    fi
+  done
+}
+
+
+# Steam writes a global CompatToolMapping "0" entry for old default Proton; it makes
+# Steam refuse to install/update compatible tools. Remove it only while Steam is not
+# running (pocknix-steam runs prep before launching; --watch skips while it is up).
+fix_compat_mapping() {
+  local cfg="${STEAM}/config/config.vdf"
+  [ -f "${cfg}" ] || return 0
+  if pgrep -x steam >/dev/null 2>&1 || pgrep -x steamwebhelper >/dev/null 2>&1; then
+    return 0
+  fi
+  if grep -q '"CompatToolMapping"' "${cfg}" 2>/dev/null; then
+    python3 "${RES}/fix-compat-mapping.py" "${cfg}" >/dev/null 2>&1 || true
+  fi
+}
+
+apply() {
+  fix_compat_mapping
+  prune_legacy_tools
+  local entry
+  for entry in "${ARM_PROTONS[@]}"; do
+    apply_proton "${entry}"
+  done
+  apply_slr
+
+  # One symlink to the constant tool dir, so pacman updates flow through without a re-link.
+  local sysd name
+  mkdir -p "${STEAM}/compatibilitytools.d"
+  for sysd in /usr/share/steam/compatibilitytools.d/*/; do
+    [ -d "${sysd}" ] || continue
+    name="$(basename "${sysd}")"
+    [ -e "${STEAM}/compatibilitytools.d/${name}" ] || ln -sfn "${sysd%/}" "${STEAM}/compatibilitytools.d/${name}"
+  done
+}
+
+case "${1:-}" in
+  --watch)
+    while :; do apply; sleep 20; done
+    ;;
+  *)
+    apply
+    ;;
+esac
