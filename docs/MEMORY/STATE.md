@@ -1,5 +1,15 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 24/12/2026 (tarde) — PUBLICADO en R2 todo lo validado (gate desbloqueado)
+
+- **Gate desbloqueado**: FAILs iniciales = 1409 ruido de universos vacíos sm8250/sm8550 (POCKNIX_STAGE_CHECK_SOCS=sm8750) + 8 deps colgadas preexistentes. Solución: publish shared primero, luego sm8750; TEMP_DROP solo para deps Arch que el device resuelve vía [extra]/[alarm] (zenity qt6-wayland gst-plugins-base gst-plugin-pipewire xdotool libyaml) y, en el walk sm8750, fastrpc/calvos-control (caché offline del gate pre-publish).
+- **Nuevo edge**: `pocknix-core 0.1.0-7` con `optdepends=('fastrpc…')` — el gate shared exige un root que llegue al nombre nuevo; bsp-common no es alcanzable → optdepends en core (commit fe55cd4b, árbol).
+- **Publicado shared**: fastrpc 1.0.10-1, calvos-control 0.1.0-4, pocknix-decky 0.1.0-91, hexagonrpc 0.5.0-3, libssc 0.4.4-2, pocknix-core 0.1.0-7 (verificado en R2).
+- **Publicado sm8750**: linux-pocknix-sm8750 7.3.11-1, pocknix-turnip-arm 20261224-1, pocknix-hexagon-dsp-sm8750 0.1.0-1, pocknix-firmware-sm8750 0.1.0-9, pocknix-bootloader-sm8750 1.2-3 (verificado en R2).
+- **Decky 0.1.0-91 instalado en Portal y validado** (timer disabled, loader v3.3.1); Portal: `pacman -Sy` + `-Su --print` resuelve OK (mesa/vkfd 26.3.2, core 7, etc.) → actualización limpia.
+- **No publicado (experimental/no validado)**: calvos-recomps, pocknix-desktop-plasma, pocknix-lepton, pocknix-mesa-android, pocknix-waydroid, proton-cachyos.
+- **KVitals** (widget de consumos, github.com/yassine20011/kvitals): el coder dejó `packages/kvitals/` en el centro (PKGBUILD + nodeps); **falta build + publish** (pendiente).
+
 ## 24/12/2026 — Portal: kernel 7.3.11 + turnip 20261224 + fex instalados y VALIDADOS; decky 91 buildeado; Armada 2607/2608 portado; publish R2 bloqueado por el gate
 
 - **Portal (encendida + dock por Fransis)**: cerrado Super Metroid Rebirth. Instalados vía pacman -U (PC→Portal): `linux-pocknix-sm8750 7.3.11-1` (hook regeneró /flash/KERNEL, KERNEL.bak guardado), `pocknix-turnip-arm 20261224-1` y `fex-emu 2612.1`. Reboot → **todo validado**: kernel 7.3.11, cero dmesg err/crit, audio SM8750AYNPortal OK, wlan0 UP, s2idle default, turnip carga (`turnip Mesa driver`, Adreno 830), FEX binfmt FEX-x86/FEX-x86_64 registrados.
