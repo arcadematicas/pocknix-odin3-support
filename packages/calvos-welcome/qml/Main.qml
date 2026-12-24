@@ -14,6 +14,7 @@ AppWindow {
     readonly property string sshCli: "/usr/bin/pocknix-ssh"
     readonly property string shareCli: "/usr/bin/pocknix-share"
     readonly property string syncthingCli: "/usr/bin/pocknix-syncthing"
+    readonly property string toolsCli: "/usr/bin/pocknix-tools"
     readonly property int servicesIndex: 3
     readonly property int padIndex: 4
 
@@ -34,6 +35,12 @@ AppWindow {
     property bool syncthingBusy: false
     property string syncthingId: ""
     property string syncthingMessage: ""
+
+    function openTools() {
+        if (toolsJob.running)
+            return
+        toolsJob.start([app.toolsCli])
+    }
 
     function finish() {
         if (finishJob.running)
@@ -301,6 +308,14 @@ AppWindow {
             app.wifiStatus = app.networks.length
                 ? qsTr("%1 redes disponibles").arg(app.networks.length)
                 : qsTr("No se encontraron redes Wi-Fi.")
+        }
+    }
+
+    Job {
+        id: toolsJob
+        onFinished: code => {
+            if (code !== 0)
+                app.notice(qsTr("CalvOS Tools"), error)
         }
     }
 
@@ -680,7 +695,7 @@ AppWindow {
         icon: "network-server-symbolic"
 
         function initialFocus() { sshRow.forceActiveFocus() }
-        function navTargets() { return [sshRow, shareRow, syncthingRow, syncthingOpenBtn, nextServicesBtn] }
+        function navTargets() { return [sshRow, shareRow, syncthingRow, syncthingOpenBtn, toolsBtn, nextServicesBtn] }
         onVisibleChanged: {
             if (visible)
                 app.refreshServices()
@@ -784,6 +799,12 @@ AppWindow {
                 : qsTr("Samba no está instalado: se instalará al activarlo.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
+        }
+        Button {
+            id: toolsBtn
+            text: qsTr("Herramientas: instalar DeckStation / configurar WProton...")
+            activeFocusOnTab: true
+            onClicked: app.openTools()
         }
         Button {
             id: nextServicesBtn

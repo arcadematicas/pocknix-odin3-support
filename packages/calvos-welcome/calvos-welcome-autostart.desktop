@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=CalvOS Welcome
+Comment=Asistente de primer arranque de CalvOS
+Exec=/usr/local/bin/calvos-welcome-autostart
+TryExec=/usr/local/bin/calvos-welcome-autostart
+Icon=preferences-system
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

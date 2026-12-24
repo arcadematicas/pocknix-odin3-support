@@ -2,7 +2,8 @@
 # Todo plain QML sobre pocknix-ui; la CLI solo gestiona el marcador y lanza la UI.
 pkgname=calvos-welcome
 pkgver=0.1.0
-pkgrel=3
+# pkgrel 5: autostart delega en calvos-control --welcome si existe.
+pkgrel=5
 pkgdesc="CalvOS Welcome: asistente de primer arranque (red, energia, servicios y mando)"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -14,4 +15,8 @@ package() {
   install -Dm644 -t "${pkgdir}/usr/share/calvos-welcome/qml" "${startdir}"/qml/*.qml
   install -Dm644 "${startdir}/calvos-welcome.desktop" \
     "${pkgdir}/usr/share/applications/calvos-welcome.desktop"
+  install -Dm755 "${startdir}/calvos-welcome-autostart" \
+    "${pkgdir}/usr/local/bin/calvos-welcome-autostart"
+  install -Dm644 "${startdir}/calvos-welcome-autostart.desktop" \
+    "${pkgdir}/etc/xdg/autostart/calvos-welcome.desktop"
 }
