@@ -31,13 +31,18 @@ Decky, daemons, etc. **KERNEL BUENO = 7.2** (el 7.1 NO funciona en esta Odin).
 - `/home/fransis/pocknix-odin3-project/pocknix-odin3-support/` — **NUESTRO repo** (git, remote = `arcadematicas/pocknix-odin3-support`). Todo el trabajo de la Odin 3 va aquí: `config/`, `kernel/` (parches), `RESEARCH-ARM-DISTROS.md`, `POCKNIX-EXPERIENCE.md`, `BATTERY-ISSUE.md`.
 - `/home/fransis/pocknix-odin3-project/pocknix-os/` — clon de trabajo del repo UPSTREAM de shuuri-labs (NO pushear a su remote `origin`). El kernel se compila desde aquí.
   - **Remotes**: `origin` = `shuuri-labs/pocknix-os` (upstream, solo fetch) · `arcadematicas` = **nuestro fork** (aquí sí se pushea).
-  - **`odin3-sm8750` es LA RAMA DEL PROYECTO** (ver "MODELO DE RAMAS" abajo): todas nuestras modificaciones + upstream mergeado encima.
+  - **La rama de trabajo actual es `gamescope-3.17`** (subsume `odin3-sm8750`, que quedó parada el 8/11 y es su ancestro; ver "MODELO DE RAMAS" abajo): todas nuestras modificaciones + upstream mergeado encima.
   - `odin3-pr` — rama limpia para el PR upstream (#81, **aparcado**). Solo lo que upstream puede aceptar.
 - **`stshunz/deckstation-arm`** — repo de **DeckStation ARM** (emulación portable para aarch64/armv7h). ⚠️ **DeckStation es un proyecto INDEPENDIENTE, de autoría de `stshunz`** (nuestro compañero, creador original). **NO está vinculado a Pocknix** (aunque en el futuro Fransis podrá integrarlo por su parte). Todo autocontenido en `/opt/deckstation/`: scripts de setup/launcher/update, configs de emuladores sanitizadas (rutas relativas), PKGBUILD (`deckstation-arm`). Los emuladores (AppImages) NO están en git: se descargan desde GitHub/PkgForge con `deckstation-setup`. Clon local: `/home/fransis/deckstation-arm/`. La versión x86_64 (original, más completa) está en `stshunz/deckstation-x86_64` — NO mezclar.
 - **`stshunz/deckstation-x86_64`** — repo de **DeckStation x86_64** (PC/Steam Deck, versión original). Misma autoría (`stshunz`) e independencia. Clon local: `/home/fransis/deckstation-x86_64/`.
 - **arcadematicas = nosotros** (confirmado). Todo commit a `pocknix-odin3-support` va a arcadematicas.
 
 ## 🔀 MODELO DE RAMAS (15/09/2026) — LEER ANTES DE COMPILAR
+
+> **ACTUALIZACIÓN 24/12/2026**: la rama de trabajo actual de `pocknix-os` es **`gamescope-3.17`**.
+> Contiene todo el historial de `odin3-sm8750` (que quedó parada el 8/11 y es su ancestro)
+> más el trabajo del 22-24/12 (gamescope 3.17.1, peanuts, decky, turnip, core). Las referencias a
+> `odin3-sm8750` que quedan abajo son del modelo de septiembre (históricas).
 
 - **`odin3-sm8750` = LA RAMA DEL PROYECTO.** Todo nuestro trabajo vive aquí: DeckStation + WProton
   (nuestra capa de emulación), MAKO, kernel 7.2.4 + parches, fixes de arranque/apagado/OOBE,
@@ -61,7 +66,7 @@ Decky, daemons, etc. **KERNEL BUENO = 7.2** (el 7.1 NO funciona en esta Odin).
 
 | Repo / rama | Papel |
 |---|---|
-| **`arcadematicas/pocknix-os`** rama **`odin3-sm8750`** | **NUESTRO SISTEMA.** Fork de `shuuri-labs/pocknix-os`. Upstream mergeado + soporte del Odin 3 + nuestro desarrollo (DeckStation, MAKO, daemons, parches). **Aquí se compila.** Sigue recibiendo actualizaciones de pocknix. |
+| **`arcadematicas/pocknix-os`** rama **`gamescope-3.17`** | **NUESTRO SISTEMA.** Fork de `shuuri-labs/pocknix-os`. Upstream mergeado + soporte del Odin 3 + nuestro desarrollo (DeckStation, MAKO, daemons, parches). **Aquí se compila.** Sigue recibiendo actualizaciones de pocknix. |
 | **`arcadematicas/pocknix-odin3-support`** (`master`) | **EL CENTRO.** Fuente de verdad de lo nuestro: parches de kernel/gamescope, paquetes propios, `overlay/`, `tools/`, docs. |
 | `shuuri-labs/pocknix-os` (remote `origin`) | **Upstream.** Solo `git fetch`. |
 | **`odin3-pr`** | 🔒 **CONGELADA.** Rama limpia del **PR upstream #81** (soporte del Odin 3). **NO se toca** salvo para rebasear/responder al mantenedor. **Nada de DeckStation/MAKO va aquí.** |
@@ -79,7 +84,7 @@ Decky, daemons, etc. **KERNEL BUENO = 7.2** (el 7.1 NO funciona en esta Odin).
    commits limpios. **Nuestro desarrollo** (DeckStation, MAKO…) se queda en `odin3-sm8750`.
 4. **`DEVICE=sm8750` es OBLIGATORIO** en `make build` / `make kernel` (por defecto compilan sm8550).
 5. Los parches de kernel se aplican **siempre** (todo `kernel/sm8750/patches/*/` en orden numérico:
-   `05-speedup` → `10-mainline` → `20-sm8750` → `30-version`). `build-kernel.sh` **re-extrae el fuente**
+   `05-speedup` → `10-mainline` → `20-sm8750` → `25-armada-sleep` → `26-audio` → `30-version` → `90-disabled`). `build-kernel.sh` **re-extrae el fuente**
    en cada compilación, así que un parche añadido después de compilar NO está en el kernel hasta que
    se recompile.
 
@@ -527,8 +532,8 @@ tiene completo en `packages/shared/deckstation-arm/`.
     (**DeckStation BIOS**).
 - **Cores**: Suyu (Switch) necesita las claves en `<retroarch>/system/suyu/keys/`, y tanto
   Suyu como GooseStation (PSX) necesitan su `<command>` en `es_systems.xml`.
-- **⚠️ Gap**: el paquete `suyu-libretro` **no está en `devices/sm8750/packages.list`** →
-  el core de Switch no entra en la imagen. Pendiente.
+- **Suyu (Switch)**: `suyu-libretro` NO va en `devices/sm8750/packages.list` a propósito:
+  se entrega vía el catálogo de la Store (`packages/pocknix-store/catalogue.d/suyu.conf`). No es un gap.
 - **Ojo con el sync**: `tools/sync-to-os.sh` usa `rsync` **sin `--delete`** → los ficheros
   editados a mano en el árbol sobreviven; los ficheros nuevos del centro se añaden.
 - **📋 PORTABILIDAD A OTRAS DISTROS: analizado, documentado y NO implementado** (decidido el
@@ -867,8 +872,8 @@ Qué va al centro (solo lo NUESTRO; es un `overlay`, así que no borra nada del 
 - `config/packages/base.list`, `config/packages/base-extras.list`, `config/pocknix.conf`, `config/tuning/sm8750.conf`
 - `devices/sm8750/profile.conf` (el cmdline), `devices/sm8750/packages.list`, `devices/sm8750/firmware/README.md`
 
-⚠️ **Los blobs de firmware (`.mbn`) NO van a git** (se bajan de ROCKNIX/extra-firmware): al centro solo
-sube el *cómo* (el README). Y la subcarpeta `devices/sm8750/packages/` la trae su propio `mirror`.
+⚠️ **Los blobs de firmware (`.mbn`) SÍ van a git** (desde el 3/10/2026, package `pocknix-firmware-sm8750`):
+`devices/sm8750/firmware/` los incluye (adsp.mbn, adsp_dtb.mbn, soccp.mbn de la Portal); el README da el origen.
 
 ## ✅ SCHEDULERS CPU + I/O — IMPLEMENTADO (24/09/2026)
 
