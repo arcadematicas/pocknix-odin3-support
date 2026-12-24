@@ -1,3 +1,5 @@
+> **24/12/2026 — GTA Stories Recompiled (LCS/VCS) castellano**: posible vía mod `replace disc=TEXT/ENGLISH.GXT file=...` (el loader lo soporta; probado en docs/LCS.md) + `tools/gxt_edit.py` para editar cadenas. Fuentes del GXT español: disco Europe SLES extraído aparte, o traducción manual. Pendiente: confirmar los .GXT dentro de `GTA_VCS.iso` (está en la carpeta source) y montar el mod si Fransis lo pide.
+
 - **DEVICE ÚNICO (24/12/2026)**: solo existe la AYN Odin 3 Portal (192.168.4.26, Tailscale 100.126.142.62). El antiguo "Odin" (192.168.4.22) ya no existe — ignora menciones viejas a "la Odin".
 
 > **24/12/2026 (cierres)**: KVitals instalado y validado en Portal; WiFi tras despertar arreglado (restaurado hook post zzz-calvos-wifi-recover de backup; 43 s hasta CONNECTED_GLOBAL). Pendientes: BSP 81 en fuente quita zz-wifi+recover → decidir si se deja un recover post para 7.3+; rebuild kernel-next con 2607/2608 (SoundWire); Odin -Syu al encenderse.
