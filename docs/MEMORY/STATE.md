@@ -2,6 +2,12 @@
 - **DEVICE ÚNICO (24/12/2026)**: solo existe la AYN Odin 3 Portal (192.168.4.26, Tailscale 100.126.142.62). El antiguo "Odin" (192.168.4.22) ya no existe — ignora menciones viejas a "la Odin".
 
 
+## 24/12/2026 (noche) — gate debt RESUELTA: el gate modela repos externos vía base-extras.list
+
+- **Repos externos modelados en el gate**: `scripts/stage-check.sh` (árbol) añadió `es_external()`, que lee `config/packages/base-extras.list` (el registro del proyecto de extras ALARM hosteados para pocknix) y cuenta una dep listada ahí como proveída por ALARM externo (nota, no FAIL). Se hostean las 6 deps ALARM que arrastran los paquetes pocknix y no están en la base congelada: `zenity`, `qt6-wayland`, `gst-plugins-base`, `gst-plugin-pipewire`, `xdotool` (calvos-peanuts/rustdesk) y `libyaml` (fastrpc).
+- **Verificado**: `make stage-check-shared` pasa limpio (exit 0) SIN `TEMP_DROP` ni `NOCHECK` (con `POCKNIX_STAGE_CHECK_SOCS=sm8750`, el workaround aparte del ruido de universos vacíos). Las 6 deps salen como NOTE `external`. Commits: árbol `pocknix-os` `b48a3afc`, centro `pocknix-odin3-support` `c03f326`.
+- **Pendiente (pesado, no hecho)**: el próximo `make snapshot` hosteará esas 6 deps en la base pinada `[pocknix-base]` para que los devices las resuelvan del snapshot y no del ALARM en vivo. El gate ya pasa; falta que la base live las porte.
+
 ## 24/12/2026 (consolidación de ramas + publish verificado) — `odin3-sm8750` es la rama del proyecto; el publish R2 está COMPLETO
 
 - **Ramas `pocknix-os` consolidadas**: la temporal `gamescope-3.17` se fusionó en `odin3-sm8750` (la rama del proyecto del AGENTS.md del centro) por fast-forward y se borró (local + remote). El `odin3-sm8750` viejo del remote era un fósil con 5 commits ya superados → force-push con backup tag `backup-fossil-odin3-sm8750` creado. `lepton` queda como predecessor. HEAD del árbol = `odin3-sm8750`. AGENTS.md del centro (`3523a53`) y del árbol (`2411d1ab`) actualizados a `odin3-sm8750`.
