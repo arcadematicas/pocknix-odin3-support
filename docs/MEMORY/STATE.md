@@ -2,6 +2,13 @@
 - **DEVICE ÚNICO (24/12/2026)**: solo existe la AYN Odin 3 Portal (192.168.4.26, Tailscale 100.126.142.62). El antiguo "Odin" (192.168.4.22) ya no existe — ignora menciones viejas a "la Odin".
 
 
+## 24/12/2026 (repo al día) — centro y árbol commiteados + pusheados; fixes de review
+
+- **Centro `pocknix-odin3-support`** (rama `master`): los ~134 cambios sin commitear desde el 13/12 se commitearon por bloques y se pusheados a `arcadematicas`: gamescope 3.17.1 (rebase del stack de parches), portal (audio DP + dock + splash + perfil Lua), pocknix-steam, pocknix-tools, calvos-welcome, fex-emu, config/firmware/decky. Los artefactos generados (rootfs/ de system-overlay, *.pkg.tar.zst, PluginLoader local) quedaron en `.gitignore`.
+- **Árbol `pocknix-os`** (rama `gamescope-3.17`): pusheada a `arcadematicas`; es la rama de trabajo actual (subsume `odin3-sm8750`, parada desde el 8/11).
+- **Scripts deploy** (`tools/`): `push-file.sh`, `deploy-schedulers.sh` y `deploy-to-device.sh` apuntan a la Portal (`192.168.4.26`); fuera las IPs de devices que ya no existen (.22 Odin vieja, .29 ArmadaOS). El `~/.ssh/config` del PC se actualizó (odin-local→.26; odin/pocknix-1→Tailscale 100.126.142.62).
+- **Docs**: `AGENTS.md` corregido (rama gamescope-3.17; los `.mbn` de firmware sí van a git desde el 3/10; suyu-libretro se entrega vía el catálogo de la Store; orden de parches 05/10/20/25/26/30/90). `tools/preparar-release.sh` no requería fix: ya hereda `set -euo pipefail` al fuchar `lib.sh`.
+
 ## 24/12/2026 (cierre noche) — KVitals instalado en Portal + WiFi tras despertar arreglado
 
 - **KVitals en Portal**: `pacman -S kvitals pocknix-desktop-full` (3.4.0-1 / 0.1.0-8 desde R2); copia manual `~/.local/share/plasma/plasmoids/org.kde.plasma.kvitals` eliminada (era la misma versión 3.4.0) → queda la del paquete en `/usr/share/plasma/plasmoids/org.kde.plasma.kvitals/`.
