@@ -133,7 +133,7 @@ overlay "packages/pocknix-bsp-common" "packages/shared/pocknix-bsp-common"
 
 # --- kernel patches + DTS ----------------------------------------------------
 # kernel/patches/ mirrors the build's kernel/sm8750/patches/ layout (05-speedup, 10-mainline,
-# 20-sm8750, 30-version). Those dirs also hold ROCKNIX's patches, so these are overlays, not
+# 20-sm8750, 25-armada-sleep, 26-audio, 30-version). Those dirs also hold ROCKNIX's patches, so these are overlays, not
 # mirrors. 05-speedup is the Lorenzo Stoakes "kbuild: significantly speed up kernel builds" series
 # (22 of 23; #15 needs a manual port) — it is what makes the kernel build take ~5 min instead of
 # ~40 on this machine, so it lives in the centre rather than only in the build tree.
@@ -141,12 +141,14 @@ overlay "kernel/patches/05-speedup"  "kernel/sm8750/patches/05-speedup"
 overlay "kernel/patches/10-mainline" "kernel/sm8750/patches/10-mainline"
 overlay "kernel/patches/20-sm8750"   "kernel/sm8750/patches/20-sm8750"
 overlay "kernel/patches/25-armada-sleep" "kernel/sm8750/patches/25-armada-sleep"
+overlay "kernel/patches/26-audio" "kernel/sm8750/patches/26-audio"
 overlay "kernel/patches/30-version"  "kernel/sm8750/patches/30-version"
 # y quitar del arbol los parches retirados en el centro (*.patch.disabled)
 overlay_disabled "kernel/patches/05-speedup"       "kernel/sm8750/patches/05-speedup"
 overlay_disabled "kernel/patches/10-mainline"      "kernel/sm8750/patches/10-mainline"
 overlay_disabled "kernel/patches/20-sm8750"        "kernel/sm8750/patches/20-sm8750"
 overlay_disabled "kernel/patches/25-armada-sleep"  "kernel/sm8750/patches/25-armada-sleep"
+overlay_disabled "kernel/patches/26-audio"       "kernel/sm8750/patches/26-audio"
 overlay_disabled "kernel/patches/30-version"       "kernel/sm8750/patches/30-version"
 overlay "kernel/dts"                 "kernel/sm8750/dts/qcom"
 overlay "kernel/sm8750"               "kernel/sm8750"   # kernel.conf (version + sha256 del tarball)

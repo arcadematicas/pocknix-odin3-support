@@ -68,6 +68,7 @@ cmp_tree "${HERE}/kernel/patches/05-speedup"       "${OS}/kernel/sm8750/patches/
 cmp_tree "${HERE}/kernel/patches/10-mainline"      "${OS}/kernel/sm8750/patches/10-mainline"
 cmp_tree "${HERE}/kernel/patches/20-sm8750"        "${OS}/kernel/sm8750/patches/20-sm8750"
 cmp_tree "${HERE}/kernel/patches/25-armada-sleep" "${OS}/kernel/sm8750/patches/25-armada-sleep"
+cmp_tree "${HERE}/kernel/patches/26-audio" "${OS}/kernel/sm8750/patches/26-audio"
 cmp_tree "${HERE}/kernel/patches/30-version"       "${OS}/kernel/sm8750/patches/30-version"
 
 # Un parche RETIRADO en el centro (.patch.disabled) no debe seguir como .patch en el arbol:

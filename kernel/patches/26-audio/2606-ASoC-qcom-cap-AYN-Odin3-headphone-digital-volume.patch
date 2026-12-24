@@ -1,0 +1,40 @@
+ASoC: qcom: cap AYN Odin 3 headphone digital volume at 0 dB
+
+The WCD939x compander sits in the headphone path, so the PA gain no longer
+sets the playback level: the useful volume is the RX macro digital control.
+Its maximum (124) is +40 dB and clips hard, so cap RX_RX0/RX_RX1 Digital
+Volume at 84 (0 dB) on the AYN Odin 3 and Odin 3 Portal.
+
+Same rationale as armada PR #834 (Pocket S2 caps at 59 for its own codec).
+
+--- a/sound/soc/qcom/sc8280xp.c
++++ b/sound/soc/qcom/sc8280xp.c
+@@ -12,6 +12,7 @@
+ #include <linux/soundwire/sdw.h>
+ #include <sound/jack.h>
+ #include <linux/input-event-codes.h>
++#include <linux/of.h>
+ #include "qdsp6/q6afe.h"
+ #include "common.h"
+ #include "sdw.h"
+@@ -53,6 +54,20 @@
+ 		snd_soc_limit_volume(card, "SpkrLeft PA Volume", 17);
+ 		snd_soc_limit_volume(card, "SpkrRight PA Volume", 17);
+ 		break;
++	case RX_CODEC_DMA_RX_0:
++	case RX_CODEC_DMA_RX_1:
++		/*
++		 * AYN Odin 3: cap the RX macro digital volume at 84 (0 dB).
++		 * With the WCD939x compander in the path the PA gain no
++		 * longer sets the level; the useful volume is this digital
++		 * control, and full scale (124, +40 dB) clips hard.
++		 */
++		if (of_machine_is_compatible("ayn,odin3") ||
++		    of_machine_is_compatible("ayn,odin3portal")) {
++			snd_soc_limit_volume(card, "RX_RX0 Digital Volume", 84);
++			snd_soc_limit_volume(card, "RX_RX1 Digital Volume", 84);
++		}
++		break;
+ 	case DISPLAY_PORT_RX_0:
+ 		/* DISPLAY_PORT dai ids are not contiguous */
+ 		dp_pcm_id = 0;
