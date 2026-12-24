@@ -26,3 +26,10 @@ packages/pocknix-decky/pocknix-control/dist/*.map
 reference/**/*.AppImage
 reference/backups-kernel/
 packages/**/dist/*.map
+
+# artefactos de build y copias generadas — no van a git (24/12/2026)
+*.pkg.tar.zst
+*.pkg.tar.xz
+# copias generadas / descargas de releases (no van a git)
+packages/pocknix-system-overlay/rootfs/
+packages/pocknix-decky/PluginLoader-arm64-*

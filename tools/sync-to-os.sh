@@ -320,6 +320,9 @@ overlay "packages/kvitals"                    "packages/shared/kvitals"
 # paquete llegue a las imagenes nuevas y a los dispositivos con -Syu.
 overlay "packages/pocknix-steam-full" "packages/shared/pocknix-steam-full"
 
+# --- pocknix-desktop-full: metapaquete de la capa de escritorio --------------
+overlay "packages/pocknix-desktop-full" "packages/shared/pocknix-desktop-full"
+
 # --- pocknix-system-overlay: nuestro overlay/ como PAQUETE (llega por -Syu) ---
 overlay "packages/pocknix-system-overlay" "packages/shared/pocknix-system-overlay"
 overlay_prune "overlay" "packages/shared/pocknix-system-overlay/rootfs"
