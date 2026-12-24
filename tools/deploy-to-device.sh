@@ -27,11 +27,11 @@
 #   PC_SUDO_PASS=... tools/deploy-to-device.sh ...   # sudo del PC para `make packages`
 #
 # ENTORNO
-#   DEVICE_HOST      Odin. Default `odin-local` (192.168.4.22, la de casa). El alias
+#   DEVICE_HOST      La Portal. Default `odin-local` (192.168.4.26, la de casa). El alias
 #                    `odin` de ~/.ssh/config es la de Tailscale (cambia de IP); también
 #                    se acepta ODIN_HOST, el nombre que usa tools/flash-kernel.sh.
 #   DEVICE           placa del build tree. Default sm8750.
-#   DEVICE_SUDO_PASS sudo de 'deck' en la Odin. Default `pocknix` (la de la imagen).
+#   DEVICE_SUDO_PASS sudo de 'deck' en la Portal. Default `pocknix` (la de la imagen).
 #   PC_SUDO_PASS     sudo del PC, solo para el `make packages` (monta un chroot aarch64).
 #
 # 🔑 SUDO: askpass, NUNCA la contraseña en la línea de órdenes
@@ -53,7 +53,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OS="${POCKNIX_OS_DIR:-${HERE}/../pocknix-os}"
 DEVICE="${DEVICE:-sm8750}"
-# La Odin de casa. `odin-local` = 192.168.4.22 (alias de ~/.ssh/config). El 192.168.4.29
+# La Portal de casa. `odin-local` = 192.168.4.26 (alias de ~/.ssh/config). El 192.168.4.29
 # que tenía antes era la IP Tailscale de OTRA máquina (ArmadaOS), no la Odin: deploy fallaba.
 HOST="${DEVICE_HOST:-${ODIN_HOST:-odin-local}}"
 DEVICE_SUDO_PASS="${DEVICE_SUDO_PASS:-pocknix}"

@@ -9,7 +9,7 @@
 #   tools/push-file.sh overlay/etc/systemd/system/pocknix-diag.timer /etc/systemd/system/pocknix-diag.timer
 #
 # Opciones por entorno:
-#   DEVICE_HOST=deck@192.168.4.29   (por defecto)
+#   DEVICE_HOST=deck@192.168.4.26   (por defecto)
 #   MODE=755|644                    permisos en destino (por defecto: los del origen)
 #   RELOAD="systemctl daemon-reload; systemctl try-restart foo.service"
 #                                   comando a ejecutar después (por defecto: nada)
@@ -20,7 +20,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HOST="${DEVICE_HOST:-deck@192.168.4.29}"
+HOST="${DEVICE_HOST:-deck@192.168.4.26}"
 
 [ "$#" -eq 2 ] || { echo "uso: $0 <fichero-del-centro> <ruta-destino>" >&2; exit 1; }
 SRC="${HERE}/$1"

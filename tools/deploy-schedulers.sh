@@ -7,14 +7,14 @@
 #   tools/deploy-schedulers.sh --bsp      # solo bsp-common + power-profile
 #   tools/deploy-schedulers.sh --plugin   # solo el plugin Decky
 #
-# Env: DEVICE_HOST (default deck@192.168.4.22) · SUDO_PASS (default pocknix)
+# Env: DEVICE_HOST (default deck@192.168.4.26) · SUDO_PASS (default pocknix)
 #
 # ⚠️  El loader de Decky SOLO se reinicia si Steam NO está en modo juego (crash de
 #     steamwebhelper si se reinicia en caliente). Si está en modo juego, avisa.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-HOST="${DEVICE_HOST:-deck@192.168.4.22}"
+HOST="${DEVICE_HOST:-deck@192.168.4.26}"
 SUDO_PASS="${SUDO_PASS:-pocknix}"
 SUDO="echo ${SUDO_PASS} | sudo -S"
 
