@@ -1,8 +1,8 @@
 diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
-index bb4359a..6563e67 100644
+index 6dbfb8e..a030f56 100644
 --- a/src/Backends/DRMBackend.cpp
 +++ b/src/Backends/DRMBackend.cpp
-@@ -2671,6 +2671,46 @@ static int drm_set_plane_luts( struct drm_t *drm, const FrameInfo_t *frameInfo )
+@@ -2315,6 +2315,46 @@ static int drm_set_plane_luts( struct drm_t *drm, const FrameInfo_t *frameInfo )
  		( drm->flags & ~DRM_MODE_PAGE_FLIP_EVENT ) | DRM_MODE_ATOMIC_TEST_ONLY, nullptr );
  }
  
@@ -49,7 +49,7 @@ index bb4359a..6563e67 100644
  LiftoffStateCacheEntry FrameInfoToLiftoffStateCacheEntry( struct drm_t *drm, const FrameInfo_t *frameInfo )
  {
  	LiftoffStateCacheEntry entry{};
-@@ -2698,6 +2738,17 @@ LiftoffStateCacheEntry FrameInfoToLiftoffStateCacheEntry( struct drm_t *drm, con
+@@ -2342,6 +2382,17 @@ LiftoffStateCacheEntry FrameInfoToLiftoffStateCacheEntry( struct drm_t *drm, con
  			crtcH = w;
  		}
  
@@ -67,7 +67,7 @@ index bb4359a..6563e67 100644
  		entry.layerState[i].zpos  = frameInfo->layers.get( i ).zpos;
  		entry.layerState[i].srcW  = srcWidth  << 16;
  		entry.layerState[i].srcH  = srcHeight << 16;
-@@ -4474,6 +4525,37 @@ bool drm_set_mode( struct drm_t *drm, const drmModeModeInfo *mode )
+@@ -4072,6 +4123,37 @@ bool drm_set_mode( struct drm_t *drm, const drmModeModeInfo *mode )
  			g_uOutputRotation = uStep;
  	}
  
@@ -105,7 +105,7 @@ index bb4359a..6563e67 100644
  	return true;
  }
  
-@@ -4487,6 +4569,15 @@ bool drm_set_refresh( struct drm_t *drm, int refresh )
+@@ -4085,6 +4167,15 @@ bool drm_set_refresh( struct drm_t *drm, int refresh )
  		width = height;
  		height = tmp;
  	}
@@ -122,10 +122,10 @@ index bb4359a..6563e67 100644
  		return false;
  
 diff --git a/src/main.cpp b/src/main.cpp
-index 9790975..a80754f 100644
+index 9824bb2..cc66ab0 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -138,6 +138,7 @@ const struct option *gamescope_options = (struct option[]){
+@@ -133,6 +133,7 @@ const struct option *gamescope_options = (struct option[]){
  	{ "debug-focus", no_argument, nullptr, 0 },
  	{ "synchronous-x11", no_argument, nullptr, 0 },
  	{ "debug-hud", no_argument, nullptr, 'v' },
@@ -133,7 +133,7 @@ index 9790975..a80754f 100644
  	{ "debug-events", no_argument, nullptr, 0 },
  	{ "steam", no_argument, nullptr, 'e' },
  	{ "force-composition", no_argument, nullptr, 'c' },
-@@ -204,6 +205,9 @@ const char usage[] =
+@@ -196,6 +197,9 @@ const char usage[] =
  	"                                     sdl => use SDL backend\n"
  #endif
  #if HAVE_OPENVR
@@ -143,7 +143,7 @@ index 9790975..a80754f 100644
  	"                                     openvr => use OpenVR backend (outputs as a VR overlay)\n"
  #endif
  	"                                     headless => use headless backend (no window, no DRM output)\n"
-@@ -398,6 +402,7 @@ static gamescope::GamescopeModeGeneration parse_gamescope_mode_generation( const
+@@ -378,6 +382,7 @@ static gamescope::GamescopeModeGeneration parse_gamescope_mode_generation( const
  
  bool g_bForceCompositionRotation = false;
  uint32_t g_uOutputRotation = 0;
@@ -151,7 +151,7 @@ index 9790975..a80754f 100644
  
  GamescopePanelOrientation g_DesiredInternalOrientation = GAMESCOPE_PANEL_ORIENTATION_AUTO;
  static GamescopePanelOrientation force_orientation(const char *str)
-@@ -835,6 +840,8 @@ int main(int argc, char **argv)
+@@ -755,6 +760,8 @@ int main(int argc, char **argv)
  				if ( g_nNestedRefresh < 0 )
  				{
  					fprintf( stderr, "gamescope: invalid value for --nested-refresh, must be >= 0\n" );
@@ -161,10 +161,10 @@ index 9790975..a80754f 100644
  				}
  				break;
 diff --git a/src/main.hpp b/src/main.hpp
-index feb358c..62b9477 100644
+index 0de56dd..356aba6 100644
 --- a/src/main.hpp
 +++ b/src/main.hpp
-@@ -31,6 +31,7 @@ extern bool g_bForceInternal;
+@@ -30,6 +30,7 @@ extern bool g_bForceInternal;
  
  extern bool g_bForceCompositionRotation;
  extern uint32_t g_uOutputRotation;

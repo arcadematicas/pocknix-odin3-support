@@ -1,4 +1,6 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: virtudude <virtudude@protonmail.com>
+Date: Sun, 25 Oct 2026 00:00:00 +0000
 Subject: [PATCH] drm: SDR color management through the DPU output LUTs
 
 Without per-plane color management gamescope only applies its color
@@ -9,12 +11,23 @@ shaper and 3D LUT, so an SDR gamma 2.2 output can carry that chain in
 hardware. Enabling them changes which display blocks the CRTC owns, so
 that transition needs a modeset; being post-blend, a translucent overlay
 is corrected as the blended pixel. Per-plane offload is the follow-up.
+
+With the output LUTs, scanned-out frames get the shader's pipeline too,
+so the backend reports scanout color management and SDR content keeps
+Steam's gamut wideness.
 ---
+ src/Backends/DRMBackend.cpp    | 130 +++++++++++++++++++++++++++++++--
+ src/Backends/DeferredBackend.h |  10 +++
+ src/backend.h                  |   5 ++
+ src/rendervulkan.hpp           |   3 +
+ src/steamcompmgr.cpp           |  27 +++++++
+ 5 files changed, 167 insertions(+), 8 deletions(-)
+
 diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
-index a432b861..e32eafd2 100644
+index e5d9e7b7..99db4b72 100644
 --- a/src/Backends/DRMBackend.cpp
 +++ b/src/Backends/DRMBackend.cpp
-@@ -76,6 +76,7 @@ gamescope::ConVar<bool> cv_drm_debug_disable_regamma_tf( "drm_debug_disable_rega
+@@ -71,6 +71,7 @@ gamescope::ConVar<bool> cv_drm_debug_disable_regamma_tf( "drm_debug_disable_rega
  gamescope::ConVar<bool> cv_drm_debug_disable_output_tf( "drm_debug_disable_output_tf", false, "Force default (identity) output TF, affects other logic. Not a property directly." );
  gamescope::ConVar<bool> cv_drm_debug_disable_blend_tf( "drm_debug_disable_blend_tf", false, "Blending chicken bit. (Forces BLEND_TF to DEFAULT, does not affect other logic)" );
  gamescope::ConVar<bool> cv_drm_debug_disable_ctm( "drm_debug_disable_ctm", false, "CTM chicken bit. (Forces CTM off, does not affect other logic)" );
@@ -22,7 +35,7 @@ index a432b861..e32eafd2 100644
  gamescope::ConVar<bool> cv_drm_debug_disable_color_encoding( "drm_debug_disable_color_encoding", false, "YUV Color Encoding chicken bit. (Forces COLOR_ENCODING to DEFAULT, does not affect other logic)" );
  gamescope::ConVar<bool> cv_drm_debug_disable_color_range( "drm_debug_disable_color_range", false, "YUV Color Range chicken bit. (Forces COLOR_RANGE to DEFAULT, does not affect other logic)" );
  gamescope::ConVar<bool> cv_drm_debug_disable_explicit_sync( "drm_debug_disable_explicit_sync", false, "Force disable explicit sync on the DRM backend." );
-@@ -141,6 +142,10 @@ struct drm_t {
+@@ -136,6 +137,10 @@ struct drm_t {
  	struct drm_state_t {
  		std::shared_ptr<gamescope::BackendBlob> mode_id;
  		uint32_t color_mgmt_serial;
@@ -33,7 +46,7 @@ index a432b861..e32eafd2 100644
  		std::shared_ptr<gamescope::BackendBlob> lut3d_id[ EOTF_Count ];
  		std::shared_ptr<gamescope::BackendBlob> shaperlut_id[ EOTF_Count ];
  		amdgpu_transfer_function output_tf = AMDGPU_TRANSFER_FUNCTION_DEFAULT;
-@@ -380,6 +385,7 @@ namespace gamescope
+@@ -358,6 +363,7 @@ namespace gamescope
  			std::optional<CDRMAtomicProperty> GAMMA_LUT;
  			std::optional<CDRMAtomicProperty> DEGAMMA_LUT;
  			std::optional<CDRMAtomicProperty> CTM;
@@ -41,7 +54,7 @@ index a432b861..e32eafd2 100644
  			std::optional<CDRMAtomicProperty> VRR_ENABLED;
  			std::optional<CDRMAtomicProperty> OUT_FENCE_PTR;
  			std::optional<CDRMAtomicProperty> AMD_CRTC_REGAMMA_TF;
-@@ -2174,6 +2180,9 @@ void finish_drm(struct drm_t *drm)
+@@ -1815,6 +1821,9 @@ void finish_drm(struct drm_t *drm)
  		if ( pCRTC->GetProperties().DEGAMMA_LUT )
  			pCRTC->GetProperties().DEGAMMA_LUT->SetPendingValue( req, 0, true );
  
@@ -51,7 +64,7 @@ index a432b861..e32eafd2 100644
  		if ( pCRTC->GetProperties().CTM )
  			pCRTC->GetProperties().CTM->SetPendingValue( req, 0, true );
  
-@@ -2802,6 +2811,7 @@ namespace gamescope
+@@ -2443,6 +2452,7 @@ namespace gamescope
  			m_Props.GAMMA_LUT           = CDRMAtomicProperty::Instantiate( "GAMMA_LUT",           this, *rawProperties );
  			m_Props.DEGAMMA_LUT         = CDRMAtomicProperty::Instantiate( "DEGAMMA_LUT",         this, *rawProperties );
  			m_Props.CTM                 = CDRMAtomicProperty::Instantiate( "CTM",                 this, *rawProperties );
@@ -59,7 +72,7 @@ index a432b861..e32eafd2 100644
  			m_Props.VRR_ENABLED         = CDRMAtomicProperty::Instantiate( "VRR_ENABLED",         this, *rawProperties );
  			m_Props.OUT_FENCE_PTR       = CDRMAtomicProperty::Instantiate( "OUT_FENCE_PTR",       this, *rawProperties );
  			m_Props.AMD_CRTC_REGAMMA_TF = CDRMAtomicProperty::Instantiate( "AMD_CRTC_REGAMMA_TF", this, *rawProperties );
-@@ -3737,6 +3747,29 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
+@@ -3281,6 +3291,29 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
  			drm->needs_modeset = true;
  	}
  
@@ -89,7 +102,7 @@ index a432b861..e32eafd2 100644
  	drm->m_FbIdsInRequest.clear();
  
  	bool needs_modeset = drm->needs_modeset.exchange(false);
-@@ -3768,15 +3801,14 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
+@@ -3312,11 +3345,8 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
  
  	// We do internal refcounting with these events
  
@@ -101,13 +114,16 @@ index a432b861..e32eafd2 100644
  		bool bCurrentlyAsleep = drm->pConnector->GetProperties().CRTC_ID->GetCurrentValue() == 0;
  
  		if ( bCurrentlyAsleep != bSleep )
- 			needs_modeset = true;
+@@ -3325,6 +3355,8 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
+ 		// Make screen sleep commits synchronous so we can easily wait for them
+ 		if ( bSleep && bCurrentlyAsleep != bSleep )
+ 			flags &= ~DRM_MODE_ATOMIC_NONBLOCK;
 +		if ( bSleep )
 +			drm->pending.output_luts_applied = false;
  	}
  
  	if ( !bSleep )
-@@ -3784,7 +3816,7 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
+@@ -3332,7 +3364,7 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
  		if ( drm->pCRTC != nullptr )
  			flags |= DRM_MODE_PAGE_FLIP_EVENT;
  
@@ -116,7 +132,7 @@ index a432b861..e32eafd2 100644
  			flags |= DRM_MODE_PAGE_FLIP_ASYNC;
  	}
  
-@@ -3839,6 +3871,9 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
+@@ -3383,6 +3415,9 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
  			if ( pCRTC->GetProperties().DEGAMMA_LUT )
  				pCRTC->GetProperties().DEGAMMA_LUT->SetPendingValue( drm->req, 0, bForceInRequest );
  
@@ -126,7 +142,7 @@ index a432b861..e32eafd2 100644
  			if ( pCRTC->GetProperties().CTM )
  				pCRTC->GetProperties().CTM->SetPendingValue( drm->req, 0, bForceInRequest );
  
-@@ -3872,7 +3907,7 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
+@@ -3416,7 +3451,7 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
  			if ( drm->pCRTC->GetProperties().GAMMA_LUT )
  				drm->pCRTC->GetProperties().GAMMA_LUT->SetPendingValue( drm->req, 0, true );
  
@@ -135,7 +151,7 @@ index a432b861..e32eafd2 100644
  				drm->pCRTC->GetProperties().DEGAMMA_LUT->SetPendingValue( drm->req, 0, true );
  
  			if ( drm->pCRTC->GetProperties().CTM )
-@@ -3901,6 +3936,14 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
+@@ -3445,6 +3480,14 @@ int drm_prepare( struct drm_t *drm, bool async, const struct FrameInfo_t *frameI
  
  	if ( drm->pCRTC && !bSleep )
  	{
@@ -150,7 +166,7 @@ index a432b861..e32eafd2 100644
  		if ( drm->pCRTC->GetProperties().AMD_CRTC_REGAMMA_TF )
  		{
  			if ( !cv_drm_debug_disable_regamma_tf )
-@@ -4038,14 +4081,61 @@ gamescope::GamescopeScreenType drm_get_screen_type(struct drm_t *drm)
+@@ -3582,14 +3625,61 @@ gamescope::GamescopeScreenType drm_get_screen_type(struct drm_t *drm)
  	return drm->pConnector->GetScreenType();
  }
  
@@ -214,17 +230,7 @@ index a432b861..e32eafd2 100644
  	drm->pending.color_mgmt_serial = g_ColorMgmt.serial;
  
  	for ( uint32_t i = 0; i < EOTF_Count; i++ )
-@@ -4538,7 +4628,8 @@ namespace gamescope
- 					bSupportsHardwareColorManagement,
- 					pFrameInfo->outputEncodingEOTF,
- 					pFrameInfo->layers.count(),
--					pFrameInfo->layers.get( 0 ).colorspace == GAMESCOPE_APP_TEXTURE_COLORSPACE_HDR10_PQ );
-+					pFrameInfo->layers.get( 0 ).colorspace == GAMESCOPE_APP_TEXTURE_COLORSPACE_HDR10_PQ,
-+					pFrameInfo->outputLuts );
- 				if ( !bSupportsHardwareColorManagement )
- 				{
- 					// Scanout can't apply the LUT-baked backlight dim here.
-@@ -4553,6 +4644,13 @@ namespace gamescope
+@@ -3998,6 +4088,13 @@ namespace gamescope
  
  			bNeedsFullComposite |= !!(g_uCompositeDebug & CompositeDebugFlag::Heatmap);
  			bNeedsFullComposite |= g_uOutputRotation != 0; // can't rotate planes at scanout
@@ -238,7 +244,7 @@ index a432b861..e32eafd2 100644
  
  			bool bDoComposite = true;
  			if ( !bNeedsFullComposite && !bWantsPartialComposite )
-@@ -4666,6 +4764,8 @@ namespace gamescope
+@@ -4118,6 +4215,8 @@ namespace gamescope
  			FrameInfo_t presentCompFrameInfo = {};
  			presentCompFrameInfo.allowVRR = pFrameInfo->allowVRR;
  			presentCompFrameInfo.outputEncodingEOTF = pFrameInfo->outputEncodingEOTF;
@@ -247,10 +253,14 @@ index a432b861..e32eafd2 100644
  
  			if ( bNeedsFullComposite )
  			{
-@@ -4955,6 +5055,21 @@ namespace gamescope
- 			return drm_supports_color_mgmt( &g_DRM );
- 		}
+@@ -4437,7 +4536,22 @@ namespace gamescope
  
+ 		virtual bool SupportsScanoutColorManagement() const override
+ 		{
+-			return SupportsColorManagement();
++			return SupportsColorManagement() || SupportsOutputLUTs();
++		}
++
 +		// A pair built for the previous color state is still applied for the one
 +		// frame before the backend rebuilds it, as the AMD plane LUTs are.
 +		virtual bool OutputLUTsReady() const override
@@ -264,43 +274,35 @@ index a432b861..e32eafd2 100644
 +			return cv_drm_output_luts && !g_bForceDisableColorMgmt && !drm_supports_color_mgmt( &g_DRM ) &&
 +				g_DRM.pCRTC && g_DRM.pCRTC->GetProperties().DEGAMMA_LUT.has_value() &&
 +				g_DRM.pCRTC->GetProperties().DPU_3D_LUT.has_value();
+ 		}
+ 
+ 		int Commit( const FrameInfo_t *pFrameInfo )
+diff --git a/src/Backends/DeferredBackend.h b/src/Backends/DeferredBackend.h
+index 3f3895ed..0d4fbe74 100644
+--- a/src/Backends/DeferredBackend.h
++++ b/src/Backends/DeferredBackend.h
+@@ -215,6 +215,16 @@ namespace gamescope
+ 			return m_pChild->SupportsScanoutColorManagement();
+ 		}
+ 
++		virtual bool SupportsOutputLUTs() const override
++		{
++			return m_pChild->SupportsOutputLUTs();
 +		}
 +
- 		int Commit( const FrameInfo_t *pFrameInfo )
++		virtual bool OutputLUTsReady() const override
++		{
++			return m_pChild->OutputLUTsReady();
++		}
++
+ 		virtual bool SupportsTearing() const override
  		{
- 			drm_t *drm = &g_DRM;
-diff --git a/src/Backends/DRMComposition.h b/src/Backends/DRMComposition.h
-index 1210f78c..84d7cd9c 100644
---- a/src/Backends/DRMComposition.h
-+++ b/src/Backends/DRMComposition.h
-@@ -6,18 +6,16 @@
- 
- namespace gamescope
- {
--    // Without DRM hardware color management, direct scanout is only safe for
--    // one PQ layer targeting a PQ output. In particular, a Gamma 2.2 HDR panel
--    // needs the Vulkan color pipeline to map even a single PQ layer into the
--    // panel's native encoding.
-+    // Output LUT eligibility guarantees that every layer is SDR.
-     constexpr bool DrmHdrOutputRequiresVulkanComposition(
-         bool bOutputHDREnabled,
-         bool bSupportsHardwareColorManagement,
-         EOTF eOutputEncodingEOTF,
-         uint32_t uLayerCount,
--        bool bBaseLayerIsHDR10PQ )
-+        bool bBaseLayerIsHDR10PQ,
-+        bool bOutputLuts )
-     {
--        if ( !bOutputHDREnabled || bSupportsHardwareColorManagement )
-+        if ( !bOutputHDREnabled || bSupportsHardwareColorManagement || bOutputLuts )
-             return false;
- 
-         return eOutputEncodingEOTF != EOTF_PQ ||
+             {
 diff --git a/src/backend.h b/src/backend.h
-index 834e9fd4..814b4586 100644
+index e5cc4b8e..bde27839 100644
 --- a/src/backend.h
 +++ b/src/backend.h
-@@ -347,6 +347,11 @@ namespace gamescope
+@@ -344,6 +344,11 @@ namespace gamescope
          virtual OwningRc<IBackendFb> ImportDmabufToBackend( wlr_dmabuf_attributes *pDmaBuf ) = 0;
  
          virtual bool UsesModifiers() const = 0;
@@ -313,24 +315,24 @@ index 834e9fd4..814b4586 100644
  		inline bool SupportsFormat( uint32_t uDrmFormat ) const
  		{
 diff --git a/src/rendervulkan.hpp b/src/rendervulkan.hpp
-index 0545a7a6..e0fe28d2 100644
+index 8ac81246..55b2a92c 100644
 --- a/src/rendervulkan.hpp
 +++ b/src/rendervulkan.hpp
-@@ -300,6 +300,9 @@ struct FrameInfo_t
- 	bool allowVRR;
+@@ -306,6 +306,9 @@ struct FrameInfo_t
+ 	bool bRepeatFrame;
  	bool applyOutputColorMgmt; // drm only
  	EOTF outputEncodingEOTF;
 +	// The SDR shaper + 3D LUT are left to the output (msm DPU): set only when every
 +	// layer is SDR and the shader skips its gamma 2.2 LUTs.
 +	bool outputLuts;
  
- 	// Maps output space onto the focused window's own space for absolute input.
- 	// Not the base layer's transform, whose texture may already be upscaled.
+ 	int nReservedLayers = 0;
+ 
 diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
-index 1ea8073d..3b6f78b1 100644
+index fdfa917f..6ebaa8f6 100644
 --- a/src/steamcompmgr.cpp
 +++ b/src/steamcompmgr.cpp
-@@ -3518,8 +3518,24 @@ paint_all( global_focus_t *pFocus, bool async )
+@@ -3668,8 +3668,24 @@ paint_all( global_focus_t *pFocus, bool async, bool bRepeatFrame )
  		frameInfo.applyOutputColorMgmt = false;
  	}
  
@@ -352,10 +354,10 @@ index 1ea8073d..3b6f78b1 100644
 +		if ( bOutputLUTs && i == EOTF_Gamma22 )
 +			continue;
 +
- 		if ( g_ColorMgmtLuts[i].HasLuts() )
- 		{
- 			frameInfo.shaperLut[i] = g_ColorMgmtLuts[i].vk_lut1d;
-@@ -3623,6 +3639,17 @@ paint_all( global_focus_t *pFocus, bool async )
+ 		// With output colour mgmt off the shader skips the final encode too, so only an
+ 		// identity LUT pair that still ends in the output transfer function can go unbound.
+ 		if ( g_ColorMgmtLuts[i].HasLuts() && !( cv_color_mgmt_skip_identity_luts && frameInfo.applyOutputColorMgmt && g_ColorMgmtLuts[i].bIdentity ) )
+@@ -3788,6 +3804,17 @@ paint_all( global_focus_t *pFocus, bool async, bool bRepeatFrame )
  
  			frameInfo.outputEncodingEOTF = bHDRScreenshot ? EOTF_PQ : EOTF_Gamma22;
  
@@ -373,36 +375,3 @@ index 1ea8073d..3b6f78b1 100644
  			uint32_t uCompositeDebugBackup = g_uCompositeDebug;
  
  			if ( oScreenshotInfo->eScreenshotType != GAMESCOPE_CONTROL_SCREENSHOT_TYPE_SCREEN_BUFFER )
-diff --git a/tests/test_drm_composition.cpp b/tests/test_drm_composition.cpp
-index a08d192a..71da8503 100644
---- a/tests/test_drm_composition.cpp
-+++ b/tests/test_drm_composition.cpp
-@@ -13,14 +13,22 @@ TEST_CASE("Gamma 2.2 HDR cannot direct scan without hardware color management",
- {
-     // Regression: the old DRM path allowed this exact single-PQ-layer case to
-     // direct scan, bypassing the PQ-to-native-Gamma-2.2 Vulkan transform.
--    REQUIRE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_Gamma22, 1, true ) );
-+    REQUIRE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_Gamma22, 1, true, false ) );
- 
--    REQUIRE_FALSE( DrmHdrOutputRequiresVulkanComposition( true, true, EOTF_Gamma22, 1, true ) );
--    REQUIRE_FALSE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_PQ, 1, true ) );
--    REQUIRE_FALSE( DrmHdrOutputRequiresVulkanComposition( false, false, EOTF_Gamma22, 1, true ) );
-+    REQUIRE_FALSE( DrmHdrOutputRequiresVulkanComposition( true, true, EOTF_Gamma22, 1, true, false ) );
-+    REQUIRE_FALSE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_PQ, 1, true, false ) );
-+    REQUIRE_FALSE( DrmHdrOutputRequiresVulkanComposition( false, false, EOTF_Gamma22, 1, true, false ) );
- 
--    REQUIRE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_PQ, 2, true ) );
--    REQUIRE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_PQ, 1, false ) );
-+    REQUIRE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_PQ, 2, true, false ) );
-+    REQUIRE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_PQ, 1, false, false ) );
-+}
-+
-+TEST_CASE("SDR output LUTs allow scanout while HDR output is enabled", "[drm][hdr]")
-+{
-+    REQUIRE_FALSE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_Gamma22, 1, false, true ) );
-+    REQUIRE_FALSE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_Gamma22, 2, false, true ) );
-+    REQUIRE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_Gamma22, 1, false, false ) );
-+    REQUIRE( DrmHdrOutputRequiresVulkanComposition( true, false, EOTF_Gamma22, 1, true, false ) );
- }
- 
- TEST_CASE("Gamma 2.2 HDR scales SDR white against panel peak", "[color][hdr]")

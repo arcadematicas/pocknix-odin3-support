@@ -1,22 +1,8 @@
-From: virtudude <virtudude@protonmail.com>
-Subject: [PATCH] drm: per-plane color management through msm plane color pipelines
-
-The msm DPU can expose a per-plane color pipeline of a 257-entry 1D LUT
-followed by a 17^3 3D LUT, the same shape as gamescope's per-EOTF shaper
-and 3D LUT. When the planes offer it, each directly scanned-out layer
-gets the tables of its own EOTF, so an HDR10 game with SDR overlays on a
-gamma 2.2 HDR panel no longer needs composition, and the post-blend
-output LUTs are not used. libliftoff cannot place the per-plane colorop
-properties, so they are added after it picks the planes and the finished
-request is tested once more; a failure composites as before. scRGB,
-YCbCr and layers with a CTM still composite. The client cap hides the
-legacy plane color properties, so it is only requested on msm.
----
 diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
-index e32eafd2..bb4359ab 100644
+index a291a17..d302ee0 100644
 --- a/src/Backends/DRMBackend.cpp
 +++ b/src/Backends/DRMBackend.cpp
-@@ -76,6 +76,7 @@ gamescope::ConVar<bool> cv_drm_debug_disable_regamma_tf( "drm_debug_disable_rega
+@@ -72,6 +72,7 @@ gamescope::ConVar<bool> cv_drm_debug_disable_regamma_tf( "drm_debug_disable_rega
  gamescope::ConVar<bool> cv_drm_debug_disable_output_tf( "drm_debug_disable_output_tf", false, "Force default (identity) output TF, affects other logic. Not a property directly." );
  gamescope::ConVar<bool> cv_drm_debug_disable_blend_tf( "drm_debug_disable_blend_tf", false, "Blending chicken bit. (Forces BLEND_TF to DEFAULT, does not affect other logic)" );
  gamescope::ConVar<bool> cv_drm_debug_disable_ctm( "drm_debug_disable_ctm", false, "CTM chicken bit. (Forces CTM off, does not affect other logic)" );
@@ -24,7 +10,7 @@ index e32eafd2..bb4359ab 100644
  gamescope::ConVar<bool> cv_drm_output_luts( "drm_output_luts", true, "Apply SDR color management through the CRTC degamma and 3D LUT when planes lack color management. Off keeps it in the composite shader." );
  gamescope::ConVar<bool> cv_drm_debug_disable_color_encoding( "drm_debug_disable_color_encoding", false, "YUV Color Encoding chicken bit. (Forces COLOR_ENCODING to DEFAULT, does not affect other logic)" );
  gamescope::ConVar<bool> cv_drm_debug_disable_color_range( "drm_debug_disable_color_range", false, "YUV Color Range chicken bit. (Forces COLOR_RANGE to DEFAULT, does not affect other logic)" );
-@@ -111,6 +112,7 @@ namespace gamescope
+@@ -107,6 +108,7 @@ namespace gamescope
  
  struct drm_t {
  	bool bUseLiftoff;
@@ -32,7 +18,7 @@ index e32eafd2..bb4359ab 100644
  
  	int fd = -1;
  
-@@ -146,6 +148,7 @@ struct drm_t {
+@@ -142,6 +144,7 @@ struct drm_t {
  		std::shared_ptr<gamescope::BackendBlob> output_degamma;
  		std::shared_ptr<gamescope::BackendBlob> output_lut3d;
  		bool output_luts_applied = false;
@@ -40,7 +26,7 @@ index e32eafd2..bb4359ab 100644
  		std::shared_ptr<gamescope::BackendBlob> lut3d_id[ EOTF_Count ];
  		std::shared_ptr<gamescope::BackendBlob> shaperlut_id[ EOTF_Count ];
  		amdgpu_transfer_function output_tf = AMDGPU_TRANSFER_FUNCTION_DEFAULT;
-@@ -314,6 +317,13 @@ namespace gamescope
+@@ -293,6 +296,13 @@ namespace gamescope
  		uint64_t m_ulInitialValue = 0ul;
  	};
  
@@ -54,7 +40,7 @@ index e32eafd2..bb4359ab 100644
  	class CDRMPlane final : public CDRMAtomicTypedObject<DRM_MODE_OBJECT_PLANE>
  	{
  	public:
-@@ -357,13 +367,26 @@ namespace gamescope
+@@ -336,13 +346,26 @@ namespace gamescope
  			std::optional<CDRMAtomicProperty> AMD_PLANE_LUT3D;
  			std::optional<CDRMAtomicProperty> AMD_PLANE_BLEND_TF;
  			std::optional<CDRMAtomicProperty> AMD_PLANE_BLEND_LUT;
@@ -81,7 +67,7 @@ index e32eafd2..bb4359ab 100644
  	};
  
  	class CDRMCRTC final : public CDRMAtomicTypedObject<DRM_MODE_OBJECT_CRTC>
-@@ -1086,6 +1109,11 @@ static bool get_resources(struct drm_t *drm)
+@@ -1003,6 +1026,11 @@ static bool get_resources(struct drm_t *drm)
  		}
  	}
  
@@ -93,7 +79,7 @@ index e32eafd2..bb4359ab 100644
  	return refresh_state( drm );
  }
  
-@@ -1682,6 +1710,15 @@ bool init_drm(struct drm_t *drm, int width, int height, int refresh)
+@@ -1579,6 +1607,15 @@ bool init_drm(struct drm_t *drm, int width, int height, int refresh)
  		return false;
  	}
  
@@ -109,7 +95,7 @@ index e32eafd2..bb4359ab 100644
  	if (drmGetCap(drm->fd, DRM_CAP_CURSOR_WIDTH, &drm->cursor_width) != 0) {
  		drm->cursor_width = 64;
  	}
-@@ -2245,6 +2282,9 @@ void finish_drm(struct drm_t *drm)
+@@ -1889,6 +1926,9 @@ void finish_drm(struct drm_t *drm)
  
  		if ( pPlane->GetProperties().AMD_PLANE_BLEND_LUT )
  			pPlane->GetProperties().AMD_PLANE_BLEND_LUT->SetPendingValue( req, 0, true );
@@ -119,7 +105,7 @@ index e32eafd2..bb4359ab 100644
  	}
  
  	// We can't do a non-blocking commit here or else risk EBUSY in case the
-@@ -2465,6 +2505,7 @@ struct LiftoffStateCacheEntry
+@@ -2109,6 +2149,7 @@ struct LiftoffStateCacheEntry
  		drm_color_range    colorRange;
  		GamescopeAppTextureColorspace colorspace;
  		AlphaBlendingMode_t eAlphaBlendingMode;
@@ -127,7 +113,7 @@ index e32eafd2..bb4359ab 100644
  	} layerState[ k_nMaxLayers ];
  
  	bool operator == (const LiftoffStateCacheEntry& entry) const
-@@ -2593,6 +2634,43 @@ static inline uint32_t ColorSpaceToEOTFIndex( GamescopeAppTextureColorspace colo
+@@ -2237,6 +2278,43 @@ static inline uint32_t ColorSpaceToEOTFIndex( GamescopeAppTextureColorspace colo
  }
  
  
@@ -171,7 +157,7 @@ index e32eafd2..bb4359ab 100644
  LiftoffStateCacheEntry FrameInfoToLiftoffStateCacheEntry( struct drm_t *drm, const FrameInfo_t *frameInfo )
  {
  	LiftoffStateCacheEntry entry{};
-@@ -2640,6 +2718,7 @@ LiftoffStateCacheEntry FrameInfoToLiftoffStateCacheEntry( struct drm_t *drm, con
+@@ -2284,6 +2362,7 @@ LiftoffStateCacheEntry FrameInfoToLiftoffStateCacheEntry( struct drm_t *drm, con
  			entry.layerState[i].colorspace = frameInfo->layers.get( i ).colorspace;
  		}
  		entry.layerState[i].eAlphaBlendingMode = frameInfo->layers.get( i ).eAlphaBlendingMode;
@@ -179,7 +165,7 @@ index e32eafd2..bb4359ab 100644
  	}
  
  	return entry;
-@@ -2787,6 +2866,61 @@ namespace gamescope
+@@ -2431,6 +2510,61 @@ namespace gamescope
  			m_Props.AMD_PLANE_LUT3D          = CDRMAtomicProperty::Instantiate( "AMD_PLANE_LUT3D",          this, *rawProperties );
  			m_Props.AMD_PLANE_BLEND_TF       = CDRMAtomicProperty::Instantiate( "AMD_PLANE_BLEND_TF",       this, *rawProperties );
  			m_Props.AMD_PLANE_BLEND_LUT      = CDRMAtomicProperty::Instantiate( "AMD_PLANE_BLEND_LUT",      this, *rawProperties );
@@ -241,7 +227,7 @@ index e32eafd2..bb4359ab 100644
  		}
  	}
  
-@@ -3564,6 +3698,14 @@ drm_prepare_liftoff( struct drm_t *drm, const struct FrameInfo_t *frameInfo, boo
+@@ -3159,6 +3293,14 @@ drm_prepare_liftoff( struct drm_t *drm, const struct FrameInfo_t *frameInfo, boo
  		}
  	}
  
@@ -256,7 +242,7 @@ index e32eafd2..bb4359ab 100644
  	struct liftoff_output_apply_options lo_options = {
  		.timeout_ns = std::numeric_limits<int64_t>::max()
  	};
-@@ -3602,6 +3744,9 @@ drm_prepare_liftoff( struct drm_t *drm, const struct FrameInfo_t *frameInfo, boo
+@@ -3197,6 +3339,9 @@ drm_prepare_liftoff( struct drm_t *drm, const struct FrameInfo_t *frameInfo, boo
  			ret = -EINVAL;
  	}
  
@@ -266,7 +252,7 @@ index e32eafd2..bb4359ab 100644
  	// If we aren't modesetting and we got -EINVAL, that means that we
  	// probably can't do this layout, so add it to our state cache so we don't
  	// try it again.
-@@ -4123,11 +4268,63 @@ static bool drm_update_output_luts(struct drm_t *drm)
+@@ -3718,11 +3863,63 @@ static bool drm_update_output_luts(struct drm_t *drm)
  	return true;
  }
  
@@ -330,7 +316,7 @@ index e32eafd2..bb4359ab 100644
  	if ( !drm_supports_color_mgmt( drm ) )
  	{
  		// A failed blob keeps the old serial so the next frame retries.
-@@ -4619,10 +4816,25 @@ namespace gamescope
+@@ -4121,10 +4318,25 @@ namespace gamescope
  			bNeedsFullComposite |= pFrameInfo->bFadingOut;
  			bNeedsFullComposite |= !g_reshade_effect.empty();
  
@@ -357,7 +343,7 @@ index e32eafd2..bb4359ab 100644
  				bNeedsFullComposite |= DrmHdrOutputRequiresVulkanComposition(
  					g_bOutputHDREnabled,
  					bSupportsHardwareColorManagement,
-@@ -4638,14 +4850,14 @@ namespace gamescope
+@@ -4139,14 +4351,14 @@ namespace gamescope
  			}
  			else
  			{
@@ -374,7 +360,7 @@ index e32eafd2..bb4359ab 100644
  			     pFrameInfo->shaperLut[EOTF_Gamma22] )
  			{
  				for ( uint32_t i = 0; i < pFrameInfo->layers.count(); i++ )
-@@ -5066,6 +5278,7 @@ namespace gamescope
+@@ -4607,6 +4819,7 @@ namespace gamescope
  		{
  			// The kernel exposes DPU_3D_LUT only where the DSPP LUT blocks are driven.
  			return cv_drm_output_luts && !g_bForceDisableColorMgmt && !drm_supports_color_mgmt( &g_DRM ) &&

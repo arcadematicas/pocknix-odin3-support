@@ -1,23 +1,8 @@
-From: virtudude <virtudude@protonmail.com>
-Subject: [PATCH] steamcompmgr: recover the virtual white y on ARM64
-
-Steam's color temperature slider sets GAMESCOPE_DISPLAY_VIRTUAL_WHITE
-to a white point (x, y). The ARM64 client passes the two floats as one
-64-bit property element, so gamescope reads x and a zero y, and a white
-point with y = 0 is ignored: the slider did nothing on ARM64. The same
-packing fault is behind the night mode workaround.
-
-Steam derives the pair from the CIE daylight locus (its 6500 K x is
-D65's), so when y is missing recover it from x with the locus quadratic,
-within 0.002 of the true value across the slider's range; outside that
-range the point is left invalid as before.
-
----
 diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
-index e54194b..4131467 100644
+index 71c6aed..0f6d64b 100644
 --- a/src/steamcompmgr.cpp
 +++ b/src/steamcompmgr.cpp
-@@ -6940,6 +6940,14 @@ handle_property_notify(xwayland_ctx_t *ctx, XPropertyEvent *ev)
+@@ -7952,6 +7952,14 @@ handle_property_notify(xwayland_ctx_t *ctx, XPropertyEvent *ev)
  		{
  			g_ColorMgmt.pending.outputVirtualWhite.x = santitize_float( bit_cast<float>( user_vec[0] ) );
  			g_ColorMgmt.pending.outputVirtualWhite.y = santitize_float( bit_cast<float>( user_vec[1] ) );

@@ -1,0 +1,38 @@
+diff --git a/src/color_helpers.h b/src/color_helpers.h
+index c48bfa1..7600414 100644
+--- a/src/color_helpers.h
++++ b/src/color_helpers.h
+@@ -127,7 +127,7 @@ struct eetf_2390_t
+ 		m_invSourcePQScale = m_sourcePQScale > 0.f ? 1.f / m_sourcePQScale : 0.f;
+     	m_minLumPQ = ( targetBlackPQ - sourceBlackPQ ) * m_invSourcePQScale;
+     	m_maxLumPQ = ( targetWhitePQ - sourceBlackPQ ) * m_invSourcePQScale;
+-		m_ks = 1.5 * m_maxLumPQ - 0.5;  // TODO : return false if ks == 1.f?
++		m_ks = 1.5 * m_maxLumPQ - 0.5;
+ 	}
+ 
+ 	inline float apply( float inputNits ) const
+@@ -138,11 +138,11 @@ struct eetf_2390_t
+ 	// Raw PQ transfer function
+ 	inline float apply_pq( float valuePQ ) const
+ 	{
+-		// normalize PQ based on the mastering (source) display (E1)
+-		float e1 = ( valuePQ - m_sourceBlackPQ ) * m_invSourcePQScale;
++		// normalize PQ based on the mastering (source) display (E1); the spline diverges outside 0-1
++		float e1 = std::clamp( ( valuePQ - m_sourceBlackPQ ) * m_invSourcePQScale, 0.f, 1.f );
+ 
+-		// Apply high end rolloff
+-		float e2 = e1 < m_ks ? e1 : _eetf_2390_spline( e1, m_ks, m_maxLumPQ );
++		// Apply high end rolloff; at or below ks there is none, which keeps ks == 1 out of the spline
++		float e2 = e1 <= m_ks ? e1 : _eetf_2390_spline( e1, m_ks, m_maxLumPQ );
+ 
+ 		// Apply low end pedestal
+ 		float one_min_e2 = 1.f - e2;
+@@ -189,7 +189,7 @@ struct eetf_2390_t
+ 
+ 	inline float _eetf_2390_spline( float value, float ks, float maxLum ) const
+ 	{
+-		float t = ( value - ks ) / ( 1.f - ks ); // TODO : guard against ks == 1.f?
++		float t = ( value - ks ) / ( 1.f - ks );
+ 		float t_sq = t*t;
+ 		float t_cub = t_sq*t;
+ 		float v1 = ( 2.f * t_cub - 3.f * t_sq + 1.f ) * ks;

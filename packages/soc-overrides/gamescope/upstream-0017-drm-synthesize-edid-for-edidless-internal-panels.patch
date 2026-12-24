@@ -1,4 +1,6 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: virtudude <virtudude@protonmail.com>
+Date: Wed, 11 Nov 2026 00:00:00 +0000
 Subject: [PATCH] drm: synthesize a client EDID for EDID-less internal panels
 
 Internal DSI panels often expose no EDID, leaving gamescope without display
@@ -6,12 +8,17 @@ identity, colorimetry defaults, or a client-facing EDID. Generate a valid
 baseline EDID from the connector preferred kernel mode (sRGB chromaticity,
 no HDR) and feed it through the existing parser. Physical EDIDs stay
 preferred and unchanged; the synthetic EDID is never committed to KMS.
+---
+ src/Backends/DRMBackend.cpp |  60 ++++++++++++++++----
+ src/edid.cpp                | 107 ++++++++++++++++++++++++++++++++++++
+ src/edid.h                  |  18 ++++++
+ 3 files changed, 173 insertions(+), 12 deletions(-)
 
 diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
-index 12b7bb07..7f40db0f 100644
+index 99db4b72..b2f28df8 100644
 --- a/src/Backends/DRMBackend.cpp
 +++ b/src/Backends/DRMBackend.cpp
-@@ -418,6 +418,7 @@ namespace gamescope
+@@ -412,6 +412,7 @@ namespace gamescope
  		const displaycolorimetry_t& GetDisplayColorimetry() const { return m_Mutable.DisplayColorimetry; }
  
  		std::span<const uint8_t> GetRawEDID() const override { return std::span<const uint8_t>{ m_Mutable.EdidData.begin(), m_Mutable.EdidData.end() }; }
@@ -19,7 +26,7 @@ index 12b7bb07..7f40db0f 100644
  		bool HandleEdidChange()
  		{
  			bool bChanged = m_Mutable.bEdidChanged;
-@@ -550,7 +551,8 @@ namespace gamescope
+@@ -533,7 +534,8 @@ namespace gamescope
  			const char *pszMake = ""; // Not owned, no free. This is a pointer to pnp db or szMakePNP.
  			DRMModeGenerator fnDynamicModeGenerator;
  			std::vector<uint32_t> ValidDynamicRefreshRates{};
@@ -29,7 +36,7 @@ index 12b7bb07..7f40db0f 100644
  			std::vector<BackendMode> BackendModes;
  			
  			displaycolorimetry_t DisplayColorimetry = displaycolorimetry_709;
-@@ -3032,20 +3034,54 @@ namespace gamescope
+@@ -2605,20 +2607,54 @@ namespace gamescope
  
  	void CDRMConnector::ParseEDID()
  	{
@@ -252,210 +259,3 @@ index 137350ca..397a089d 100644
      const char *EnsureVirtualEdid();
  
      std::optional<std::vector<uint8_t>> PatchEdid( std::span<const uint8_t> pEdid, const BackendConnectorHDRInfo &hdrInfo, bool bRotate );
-diff --git a/tests/meson.build b/tests/meson.build
-index 89fca19a..4808a5c4 100644
---- a/tests/meson.build
-+++ b/tests/meson.build
-@@ -2,15 +2,15 @@ catch2_dep = dependency('catch2-with-main', required: true)
- 
- srcdir = '../src'
- unittest_src = []
--foreach src : gamescope_core_src + ['Script/Script.cpp', 'convar_script.cpp']
-+foreach src : gamescope_core_src + ['Script/Script.cpp', 'convar_script.cpp', 'edid.cpp']
- 	unittest_src += srcdir / src
- endforeach
- 
- gamescope_tests = executable(
- 	'gamescope_tests',
--	unittest_src + ['test_convar.cpp', 'test_focus_placement.cpp', 'test_mangoapp_config.cpp', 'test_mangoapp_control.cpp', 'test_mode_list.cpp', 'test_process.cpp', 'test_upscale.cpp', 'test_utils_parsers.cpp', 'test_utils_string.cpp', 'test_vrclient_detect.cpp'],
-+	unittest_src + ['test_convar.cpp', 'test_focus_placement.cpp', 'test_mangoapp_config.cpp', 'test_mangoapp_control.cpp', 'test_mode_list.cpp', 'test_process.cpp', 'test_upscale.cpp', 'test_utils_parsers.cpp', 'test_utils_string.cpp', 'test_vrclient_detect.cpp', 'test_edid.cpp'],
- 	include_directories: [srcdir, sol2_include],
--	dependencies: [catch2_dep, luajit_dep, cap_dep, drm_dep, glm_dep, wlroots_dep],
-+	dependencies: [catch2_dep, luajit_dep, cap_dep, displayinfo_dep, drm_dep, glm_dep, wlroots_dep],
- 	cpp_args: gamescope_cpp_args,
- )
- 
-diff --git a/tests/test_edid.cpp b/tests/test_edid.cpp
-new file mode 100644
-index 00000000..379c33d4
---- /dev/null
-+++ b/tests/test_edid.cpp
-@@ -0,0 +1,178 @@
-+#include <catch2/catch_test_macros.hpp>
-+
-+#include "edid.h"
-+
-+#include <cmath>
-+#include <cstdint>
-+
-+extern "C"
-+{
-+#include "libdisplay-info/edid.h"
-+#include "libdisplay-info/info.h"
-+}
-+
-+using namespace gamescope;
-+
-+static const EdidModeInfo k_Odin3Mode
-+{
-+    .clockKHz = 267843,
-+    .hdisplay = 1080,
-+    .hsyncStart = 1104,
-+    .hsyncEnd = 1105,
-+    .htotal = 1129,
-+    .vdisplay = 1920,
-+    .vsyncStart = 1948,
-+    .vsyncEnd = 1949,
-+    .vtotal = 1977,
-+    .physicalWidthMm = 136,
-+    .physicalHeightMm = 68,
-+    .hsyncPositive = true,
-+    .vsyncPositive = true,
-+};
-+
-+TEST_CASE("Synthetic EDID represents the complete DRM mode", "[edid]")
-+{
-+    const EdidModeInfo expected = k_Odin3Mode;
-+
-+    const std::vector<uint8_t> edid = GenerateSimpleEdid( expected );
-+    REQUIRE( edid.size() == 256 );
-+
-+    for ( size_t block = 0; block < edid.size() / 128; block++ )
-+    {
-+        uint8_t checksum = 0;
-+        for ( size_t i = 0; i < 128; i++ )
-+            checksum += edid[block * 128 + i];
-+        REQUIRE( checksum == 0 );
-+    }
-+
-+    const uint8_t *dtd = &edid[0x36];
-+    const uint32_t pixelClockKHz = ( dtd[0] | ( dtd[1] << 8 ) ) * 10;
-+    const uint32_t hactive = dtd[2] | ( ( dtd[4] >> 4 ) << 8 );
-+    const uint32_t hblank = dtd[3] | ( ( dtd[4] & 0xf ) << 8 );
-+    const uint32_t vactive = dtd[5] | ( ( dtd[7] >> 4 ) << 8 );
-+    const uint32_t vblank = dtd[6] | ( ( dtd[7] & 0xf ) << 8 );
-+    const double refreshHz = ( pixelClockKHz * 1000.0 ) /
-+        ( ( hactive + hblank ) * ( vactive + vblank ) );
-+
-+    CHECK( hactive == expected.hdisplay );
-+    CHECK( vactive == expected.vdisplay );
-+    CHECK( std::abs( static_cast<int64_t>( pixelClockKHz ) - expected.clockKHz ) <= 5 );
-+    CHECK( std::fabs( refreshHz - 120.0 ) < 0.01 );
-+    CHECK( edid[0x15] == 14 );
-+    CHECK( edid[0x16] == 7 );
-+    CHECK( ( edid[0x18] & 0x01 ) == 0 );
-+    CHECK( edid[128] == 0x02 );
-+    CHECK( edid[130] == 4 );
-+
-+    di_info *info = di_info_parse_edid( edid.data(), edid.size() );
-+    REQUIRE( info != nullptr );
-+    di_info_destroy( info );
-+}
-+
-+TEST_CASE("Synthetic EDID advertises sRGB chromaticity", "[edid]")
-+{
-+    const std::vector<uint8_t> edid = GenerateSimpleEdid( k_Odin3Mode );
-+    REQUIRE( !edid.empty() );
-+
-+    di_info *info = di_info_parse_edid( edid.data(), edid.size() );
-+    REQUIRE( info != nullptr );
-+
-+    const di_edid_chromaticity_coords *chroma =
-+        di_edid_get_chromaticity_coords( di_info_get_edid( info ) );
-+    REQUIRE( chroma != nullptr );
-+    CHECK( std::fabs( chroma->red_x - 0.640f ) < 0.002f );
-+    CHECK( std::fabs( chroma->red_y - 0.330f ) < 0.002f );
-+    CHECK( std::fabs( chroma->green_x - 0.300f ) < 0.002f );
-+    CHECK( std::fabs( chroma->green_y - 0.600f ) < 0.002f );
-+    CHECK( std::fabs( chroma->blue_x - 0.150f ) < 0.002f );
-+    CHECK( std::fabs( chroma->blue_y - 0.060f ) < 0.002f );
-+    CHECK( std::fabs( chroma->white_x - 0.3127f ) < 0.002f );
-+    CHECK( std::fabs( chroma->white_y - 0.3290f ) < 0.002f );
-+
-+    di_info_destroy( info );
-+}
-+
-+TEST_CASE("Synthetic EDID treats unencodable physical size as unknown", "[edid]")
-+{
-+    EdidModeInfo mode = k_Odin3Mode;
-+    mode.physicalWidthMm = 5000;
-+
-+    const std::vector<uint8_t> edid = GenerateSimpleEdid( mode );
-+    REQUIRE( !edid.empty() );
-+
-+    const uint8_t *dtd = &edid[0x36];
-+    CHECK( edid[0x15] == 0 );
-+    CHECK( edid[0x16] == 0 );
-+    CHECK( dtd[12] == 0 );
-+    CHECK( dtd[13] == 0 );
-+    CHECK( dtd[14] == 0 );
-+}
-+
-+TEST_CASE("Synthetic EDID rejects timings EDID cannot encode", "[edid]")
-+{
-+    EdidModeInfo mode = k_Odin3Mode;
-+    REQUIRE( !GenerateSimpleEdid( mode ).empty() );
-+
-+    mode = k_Odin3Mode;
-+    mode.hdisplay = 4096;
-+    REQUIRE( GenerateSimpleEdid( mode ).empty() );
-+
-+    mode = k_Odin3Mode;
-+    mode.clockKHz = 0;
-+    REQUIRE( GenerateSimpleEdid( mode ).empty() );
-+
-+    mode = k_Odin3Mode;
-+    mode.hsyncStart = mode.hdisplay - 1;
-+    REQUIRE( GenerateSimpleEdid( mode ).empty() );
-+
-+    mode = k_Odin3Mode;
-+    mode.htotal = mode.hdisplay;
-+    REQUIRE( GenerateSimpleEdid( mode ).empty() );
-+}
-+
-+TEST_CASE("Synthetic EDID clamps sync porches it cannot describe", "[edid]")
-+{
-+    EdidModeInfo mode = k_Odin3Mode;
-+    mode.vsyncStart = mode.vdisplay + 412;
-+    mode.vsyncEnd = mode.vsyncStart + 4;
-+    mode.vtotal = mode.vsyncEnd + 8;
-+
-+    std::vector<uint8_t> edid = GenerateSimpleEdid( mode );
-+    REQUIRE( edid.size() == 256 );
-+
-+    const uint8_t *dtd = &edid[0x36];
-+    uint32_t vsyncOffset = ( ( dtd[10] >> 4 ) & 0xf ) | ( ( ( dtd[11] >> 2 ) & 0x3 ) << 4 );
-+    uint32_t vsyncWidth  = ( dtd[10] & 0xf ) | ( ( dtd[11] & 0x3 ) << 4 );
-+    CHECK( vsyncOffset == 63 );
-+    CHECK( vsyncWidth == 4 );
-+
-+    di_info *info = di_info_parse_edid( edid.data(), edid.size() );
-+    REQUIRE( info != nullptr );
-+    di_info_destroy( info );
-+
-+    mode = k_Odin3Mode;
-+    mode.vsyncEnd = mode.vsyncStart + 64;
-+    mode.vtotal = mode.vsyncEnd + 1;
-+    edid = GenerateSimpleEdid( mode );
-+    REQUIRE( edid.size() == 256 );
-+    dtd = &edid[0x36];
-+    vsyncWidth = ( dtd[10] & 0xf ) | ( ( dtd[11] & 0x3 ) << 4 );
-+    CHECK( vsyncWidth == 63 );
-+}
-+
-+TEST_CASE("Synthetic EDID encodes sync timings in the correct DTD bytes", "[edid]")
-+{
-+    const std::vector<uint8_t> edid = GenerateSimpleEdid( k_Odin3Mode );
-+    REQUIRE( edid.size() == 256 );
-+
-+    const uint8_t *dtd = &edid[0x36];
-+    const uint32_t hsyncOffset = dtd[8] | ( ( dtd[11] >> 6 ) << 8 );
-+    const uint32_t hsyncWidth  = dtd[9] | ( ( ( dtd[11] >> 4 ) & 0x3 ) << 8 );
-+    const uint32_t vsyncOffset = ( ( dtd[10] >> 4 ) & 0xf ) | ( ( ( dtd[11] >> 2 ) & 0x3 ) << 4 );
-+    const uint32_t vsyncWidth  = ( dtd[10] & 0xf ) | ( ( dtd[11] & 0x3 ) << 4 );
-+
-+    CHECK( hsyncOffset == k_Odin3Mode.hsyncStart - k_Odin3Mode.hdisplay );
-+    CHECK( hsyncWidth  == k_Odin3Mode.hsyncEnd - k_Odin3Mode.hsyncStart );
-+    CHECK( vsyncOffset == k_Odin3Mode.vsyncStart - k_Odin3Mode.vdisplay );
-+    CHECK( vsyncWidth  == k_Odin3Mode.vsyncEnd - k_Odin3Mode.vsyncStart );
-+}

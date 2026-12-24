@@ -1,15 +1,6 @@
-From: enjihn <150061999+enjihn@users.noreply.github.com>
-Subject: [PATCH] main: add opt-in --expose-client-sampleable-formats
-
-Let the inner Wayland server advertise DMA-BUF formats and modifiers that
-Vulkan can import and sample even when KMS planes cannot scan them out,
-via the option or the GAMESCOPE_EXPOSE_CLIENT_SAMPLEABLE_FORMATS
-environment variable. The default backend intersection is unchanged;
-direct scanout stays protected by the DRM framebuffer import check.
-
 diff --git a/src/ClientFormatPolicy.h b/src/ClientFormatPolicy.h
 new file mode 100644
-index 00000000..914b00d1
+index 0000000..914b00d
 --- /dev/null
 +++ b/src/ClientFormatPolicy.h
 @@ -0,0 +1,19 @@
@@ -33,7 +24,7 @@ index 00000000..914b00d1
 +    }
 +}
 diff --git a/src/main.cpp b/src/main.cpp
-index 7859cae3..f6dbc4bc 100644
+index 0db40f2..6c17bed 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
 @@ -54,6 +54,7 @@ const char *g_pOriginalDisplay = nullptr;
@@ -44,7 +35,7 @@ index 7859cae3..f6dbc4bc 100644
  
  int g_nCursorScaleHeight = -1;
  
-@@ -165,6 +166,7 @@ const struct option *gamescope_options = (struct option[]){
+@@ -159,6 +160,7 @@ const struct option *gamescope_options = (struct option[]){
  	{ "mura-map", required_argument, nullptr, 0 },
  
  	{ "allow-deferred-backend", no_argument, nullptr, 0 },
@@ -52,7 +43,7 @@ index 7859cae3..f6dbc4bc 100644
  	{ "keep-alive", no_argument, nullptr, 0 },
  
  	{} // keep last
-@@ -292,6 +294,8 @@ const char usage[] =
+@@ -279,6 +281,8 @@ const char usage[] =
  	"\n"
  	"Platform options:\n"
  	"  --allow-deferred-backend       Allows initting the backend in a deferred way, if it doesn't work immediately. (Note: This has some very minor correctness compromises that you should consider wrt. your platform with modifiers, etc).\n"
@@ -61,7 +52,7 @@ index 7859cae3..f6dbc4bc 100644
  	"  --keep-alive                   Keep Gamescope alive even when the primary process has died.\n"
  	"\n"
  	"Keyboard shortcuts:\n"
-@@ -938,6 +942,8 @@ int main(int argc, char **argv)
+@@ -852,6 +856,8 @@ int main(int argc, char **argv)
  					g_bLaunchMangoapp = true;
  				} else if (strcmp(opt_name, "allow-deferred-backend") == 0) {
  					g_bAllowDeferredBackend = true;
@@ -69,9 +60,9 @@ index 7859cae3..f6dbc4bc 100644
 +					g_bExposeClientSampleableFormats = true;
  				} else if (strcmp(opt_name, "keep-alive") == 0) {
  					cv_shutdown_on_primary_child_death = false;
- 				} else if (strcmp(opt_name, "lease-connector") == 0) {
+ 				} else if (strcmp(opt_name, "virtual-connector-strategy") == 0) {
 diff --git a/src/rendervulkan.cpp b/src/rendervulkan.cpp
-index 54e4efc3..37c51e0d 100644
+index d411417..ab1d0bb 100644
 --- a/src/rendervulkan.cpp
 +++ b/src/rendervulkan.cpp
 @@ -33,6 +33,7 @@
@@ -82,7 +73,7 @@ index 54e4efc3..37c51e0d 100644
  #include "main.hpp"
  #include "steamcompmgr.hpp"
  #include "log.hpp"
-@@ -59,6 +60,7 @@
+@@ -61,6 +62,7 @@
  
  extern bool g_bWasPartialComposite;
  extern bool g_bAllowDeferredBackend;
@@ -90,7 +81,7 @@ index 54e4efc3..37c51e0d 100644
  
  static constexpr mat3x4 g_rgb2yuv_srgb_to_bt601_limited = {{
    { 0.257f, 0.504f, 0.098f, 0.0625f },
-@@ -2928,11 +2930,16 @@ bool vulkan_init_format(VkFormat format, uint32_t drmFormat)
+@@ -3000,11 +3002,16 @@ bool vulkan_init_format(VkFormat format, uint32_t drmFormat)
  				continue;
  			}
  
@@ -111,7 +102,7 @@ index 54e4efc3..37c51e0d 100644
  			}
  
  			wlr_drm_format_set_add( &sampledDRMFormats, drmFormat, modifier );
-@@ -2944,8 +2951,17 @@ bool vulkan_init_format(VkFormat format, uint32_t drmFormat)
+@@ -3016,8 +3023,17 @@ bool vulkan_init_format(VkFormat format, uint32_t drmFormat)
  	}
  	else
  	{
@@ -130,7 +121,7 @@ index 54e4efc3..37c51e0d 100644
  
  		wlr_drm_format_set_add( &sampledDRMFormats, drmFormat, DRM_FORMAT_MOD_INVALID );
  		return false;
-@@ -2954,6 +2970,16 @@ bool vulkan_init_format(VkFormat format, uint32_t drmFormat)
+@@ -3026,6 +3042,16 @@ bool vulkan_init_format(VkFormat format, uint32_t drmFormat)
  
  bool vulkan_init_formats()
  {
@@ -148,21 +139,21 @@ index 54e4efc3..37c51e0d 100644
  	{
  		if (s_DRMVKFormatTable[i].internal)
 diff --git a/tests/meson.build b/tests/meson.build
-index a417ab39..4e3bdd97 100644
+index 43a1c46..2950b0e 100644
 --- a/tests/meson.build
 +++ b/tests/meson.build
 @@ -8,7 +8,7 @@ endforeach
  
  gamescope_tests = executable(
  	'gamescope_tests',
--	unittest_src + ['test_convar.cpp', 'test_focus_placement.cpp', 'test_mangoapp_config.cpp', 'test_mangoapp_control.cpp', 'test_mode_list.cpp', 'test_process.cpp', 'test_upscale.cpp', 'test_utils_parsers.cpp', 'test_utils_string.cpp', 'test_vrclient_detect.cpp', 'test_display_lookup.cpp', 'test_drm_composition.cpp', 'test_edid.cpp'],
-+	unittest_src + ['test_convar.cpp', 'test_focus_placement.cpp', 'test_mangoapp_config.cpp', 'test_mangoapp_control.cpp', 'test_mode_list.cpp', 'test_process.cpp', 'test_upscale.cpp', 'test_utils_parsers.cpp', 'test_utils_string.cpp', 'test_vrclient_detect.cpp', 'test_display_lookup.cpp', 'test_drm_composition.cpp', 'test_client_format_policy.cpp', 'test_edid.cpp'],
+-	unittest_src + ['../src/color_helpers.cpp', 'test_color_helpers.cpp', 'test_convar.cpp', 'test_drm_composition.cpp', 'test_focus_placement.cpp', 'test_mangoapp_config.cpp', 'test_mangoapp_control.cpp', 'test_mode_list.cpp', 'test_present_timing_schedule.cpp', 'test_process.cpp', 'test_swapchain_wire.cpp', 'test_upscale.cpp', 'test_utils_commit_queue.cpp', 'test_utils_parsers.cpp', 'test_utils_string.cpp', 'test_utils_vblank_schedule.cpp', 'test_vrclient_detect.cpp'] + swapchain_client_src + limiter_client_src + [swapchain_server_header],
++	unittest_src + ['../src/color_helpers.cpp', 'test_color_helpers.cpp', 'test_client_format_policy.cpp', 'test_convar.cpp', 'test_drm_composition.cpp', 'test_focus_placement.cpp', 'test_mangoapp_config.cpp', 'test_mangoapp_control.cpp', 'test_mode_list.cpp', 'test_present_timing_schedule.cpp', 'test_process.cpp', 'test_swapchain_wire.cpp', 'test_upscale.cpp', 'test_utils_commit_queue.cpp', 'test_utils_parsers.cpp', 'test_utils_string.cpp', 'test_utils_vblank_schedule.cpp', 'test_vrclient_detect.cpp'] + swapchain_client_src + limiter_client_src + [swapchain_server_header],
  	include_directories: [srcdir, sol2_include],
- 	dependencies: [catch2_dep, luajit_dep, cap_dep, displayinfo_dep, drm_dep, glm_dep, wlroots_dep],
+ 	dependencies: [catch2_dep, luajit_dep, cap_dep, drm_dep, glm_dep, vulkan_dep, wlroots_dep, dep_wayland, wayland_server],
  	cpp_args: gamescope_cpp_args,
 diff --git a/tests/test_client_format_policy.cpp b/tests/test_client_format_policy.cpp
 new file mode 100644
-index 00000000..bf1557fa
+index 0000000..bf1557f
 --- /dev/null
 +++ b/tests/test_client_format_policy.cpp
 @@ -0,0 +1,18 @@
