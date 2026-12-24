@@ -1,5 +1,13 @@
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 
+## 24/12/2026 — Pack matinal: kernel 7.3.11 (built+paquetado), Turnip refresh (en build), Armada revisado, FEX listo
+
+- **Kernel 7.3.11 (Portal/kernel-next)**: compilado en worktree `pocknix-os-next` (rama `kernel-next`; parches 35-nextfix/36-kettle aplicados limpios); `kernel.conf` 7.3.10→7.3.11 + sha256 oficial. Paquete `linux-pocknix-sm8750 7.3.11-1` generado en `pocknix-os-next/build/localrepo/sm8750/`. El worktree no tenía chroot y el rootfs base de R2 daba 404 → symlink de `ArchLinuxARM-aarch64-20260826.tar.gz` desde la caché del main. Commits `f378ab89` (kernel-next). El `Error 2` del log es benigno (el `ls` final incluye el glob vacío `shared/*.pkg.tar.*`).
+- **Turnip**: `pocknix-turnip-arm` 20261224-1 — refresh `_develcommit` be1c9063→`37685b9c3e31` (mesa main HEAD) + sha256 `fd71c64e…`, `_versions` multi-rama intacta. Commit `8ef59ae5` (gamescope-3.17). Rebuild pesado en background en el PC (`/tmp/pkg-turnip.log`, chroot qemu, horas).
+- **Armada (revisado)**: los 13 "FALTAN" del informe son mayormente falsos positivos por nombre (0038*/0049* GPU/A830 activos; 0087/0088/0089 ya están como 2114/2115/2605). Realmente pendientes: **0090/0091** (SoundWire resume/re-enum) → aún no portados.
+- **FEX 2612.1 + mesa/vulkan-freedreno 26.3.2**: ya compilados en `pocknix-os/build/localrepo/sm8750/`; falta validar en dispositivo y publicar.
+- **Devices apagados**: Odin (.22) y Portal (.26) sin ruta (LAN y Tailscale); Fransis encenderá la Portal más tarde.
+
 ## 23/12/2026 — Super Metroid Rebirth (AppImage nuevo): arreglo de arranque + Syncthing PC↔Portal
 
 - **AppImage no abría**: `SuperMetroidRebirthAssets` quedó sin `+x` (644) porque el `AppRun` copia `game/` con `cp -Rf` sobre un `SuperMetroidRebirth/` previo (resto x86_64) y `cp` conserva los permisos del destino; el juego moría en `InstalledAssets.get_IsNeeded()` con `Win32Exception(13) Permission denied`. Fix en Portal: `chmod +x` (755). Restos x86_64 (`SuperMetroidRebirth.x86_64`, `data_Engine_linuxbsd_x86_64`) inofensivos.
