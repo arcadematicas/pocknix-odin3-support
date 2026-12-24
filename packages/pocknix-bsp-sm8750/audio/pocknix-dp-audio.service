@@ -1,0 +1,13 @@
+[Unit]
+Description=Route AYN Odin 3 Portal audio to USB-C DisplayPort when docked
+After=pipewire.service wireplumber.service
+Wants=pipewire.service wireplumber.service
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=2
+ExecStart=/usr/local/bin/pocknix-dp-audio
+
+[Install]
+WantedBy=default.target

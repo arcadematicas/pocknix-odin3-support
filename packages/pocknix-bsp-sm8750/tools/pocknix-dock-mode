@@ -1,0 +1,41 @@
+#!/bin/bash
+# AYN Odin 3 Portal: dock mode.
+# - Deja que el firmware/altmode negocie el Pin Assignment estandar (C: 4
+#   carriles DP + USB2). Con HBR3 en mdss_dp0_out el enlace DP va sobrado.
+# - NO se fuerza force_dp ni se desactiva el puerto SuperSpeed del xHCI.
+# - El firmware ADSP stock de la Portal (9130 mAh / 4.5 V) mantiene el
+#   contrato PD/carga rapida; solo aseguramos USB role host y autosuspend off.
+# - Solo actua en la Portal; la Odin 3 queda intacta.
+set -u
+
+grep -qa Portal /proc/device-tree/model 2>/dev/null || exit 0
+
+PORT=/sys/class/typec/port0
+ROLE=/sys/class/usb_role/a600000.usb-role-switch/role
+AUTO=/sys/module/usbcore/parameters/autosuspend
+
+log() { echo "pocknix-dock-mode: $*"; }
+
+while true; do
+    if [ ! -e "$PORT/data_role" ] || [ ! -e "$PORT/port0-partner" ]; then
+        sleep 2
+        continue
+    fi
+
+    data_role=$(cat "$PORT/data_role" 2>/dev/null || true)
+    # typec data_role is "[host] device" when host is active.
+    case "$data_role" in
+        *host*) ;;
+        *) sleep 2; continue ;;
+    esac
+
+    if [ "$(cat "$AUTO" 2>/dev/null || echo 0)" != "-1" ]; then
+        echo -1 > "$AUTO" 2>/dev/null && log "autosuspend=-1"
+    fi
+
+    if [ "$(cat "$ROLE" 2>/dev/null || echo unknown)" != "host" ]; then
+        echo host > "$ROLE" 2>/dev/null && log "usb_role=host"
+    fi
+
+    sleep 2
+done

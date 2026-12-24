@@ -18,7 +18,13 @@
 # Parte 2: mantiene el último frame (el logo) hasta que kwin/gamescope toma el display.
 
 FB=/dev/fb0
-STREAM=/usr/share/odin3-splash/frames.raw.zst
+# El splash es distinto por modelo: Odin 3 y Odin 3 Portal usan animaciones
+# propias (mismo tamano/rotacion; solo cambia el stream).
+MODEL="$(cat /proc/device-tree/model 2>/dev/null | tr -d '\000' || true)"
+case "${MODEL}" in
+    *Portal*) STREAM=/usr/share/odin3-splash/frames-odin3portal.raw.zst ;;
+    *)        STREAM=/usr/share/odin3-splash/frames.raw.zst ;;
+esac
 TMP=/tmp/odin3-splash-last.raw
 
 # Cada frame es 1080x1920 BGRX con stride 4352 (1080*4 + 32 de padding), tal y como los

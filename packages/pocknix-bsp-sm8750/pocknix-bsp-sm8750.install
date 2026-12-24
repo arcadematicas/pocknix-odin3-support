@@ -11,5 +11,22 @@ _rebuild_bootimg() {
     [ -x /usr/local/bin/pocknix-kernel-pair ] && /usr/local/bin/pocknix-kernel-pair || true
 }
 
-post_install() { _rebuild_bootimg; systemctl enable --now pocknix-deckstation-guard.timer >/dev/null 2>&1 || true; systemctl enable odin3-charge-led.service >/dev/null 2>&1 || true; systemctl enable pocknix-fake-suspend.service >/dev/null 2>&1 || true;}
-post_upgrade() { _rebuild_bootimg; systemctl enable --now pocknix-deckstation-guard.timer >/dev/null 2>&1 || true; systemctl enable odin3-charge-led.service >/dev/null 2>&1 || true; systemctl enable pocknix-fake-suspend.service >/dev/null 2>&1 || true;}
+
+# La Portal va 180° al revés que la Odin 3 (DTS 270 vs 90). Al pasar a
+# POCKNIX_DESKTOP_ROTATE=left hay que re-sembrar la rotación de KScreen una vez;
+# si no, el stamp ~/.config/pocknix/desktop-seeded deja el "right" viejo.
+_reset_portal_rotation_seed() {
+    local model h
+    model="$(tr -d '\000' < /proc/device-tree/model 2>/dev/null || true)"
+    case "${model}" in
+        *Portal*)
+            [ -e /etc/pocknix/.portal-rotate-left ] && return 0
+            for h in /home/*; do rm -f "${h}/.config/pocknix/desktop-seeded"; done
+            mkdir -p /etc/pocknix
+            : > /etc/pocknix/.portal-rotate-left
+            ;;
+    esac
+}
+
+post_install() { _rebuild_bootimg; _reset_portal_rotation_seed; systemctl enable --now pocknix-deckstation-guard.timer >/dev/null 2>&1 || true; systemctl enable odin3-charge-led.service >/dev/null 2>&1 || true; systemctl enable pocknix-fake-suspend.service >/dev/null 2>&1 || true;}
+post_upgrade() { _rebuild_bootimg; _reset_portal_rotation_seed; systemctl enable --now pocknix-deckstation-guard.timer >/dev/null 2>&1 || true; systemctl enable odin3-charge-led.service >/dev/null 2>&1 || true; systemctl enable pocknix-fake-suspend.service >/dev/null 2>&1 || true;}

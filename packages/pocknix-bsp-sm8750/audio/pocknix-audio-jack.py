@@ -286,7 +286,20 @@ def watch_events(stop):
         time.sleep(1)
 
 
+def dock_active():
+    try:
+        with open("/proc/device-tree/model", "r") as f:
+            if "Portal" not in f.read():
+                return False
+        with open("/sys/class/drm/card1-DP-1/status", "r") as f:
+            return f.read().strip() == "connected"
+    except Exception:
+        return False
+
+
 def main():
+    while dock_active():
+        time.sleep(2)
     apply_all()                      # estado inicial
     # Sondeo propio en vez de `pactl subscribe`: el hijo de pactl podia morir y el servicio
     # se quedaba solo con el tick (de ahi los 2-10 s). Un `amixer cget` cada segundo cuesta
@@ -294,6 +307,9 @@ def main():
     try:
         while True:
             time.sleep(POLL)
+            if dock_active():
+                LAST_JACK["plugged"] = None
+                continue
             if jack_plugged() != LAST_JACK["plugged"]:
                 now = jack_plugged()
                 apply_all(reason="poll", hard=(now and LAST_JACK["plugged"] is False))

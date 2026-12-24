@@ -102,3 +102,13 @@ GitHub; ver `.gitignore`). Su `desc.txt`: `1920 1080 30` — `p 1 1 part0`
   `amosjerbi/rocknix-splash`.
 - Mecanismo de ArmadaOS: `armada-os/armada-packages/armada-splash` (C + libdrm,
   módulo dracut `91armada-splash`, desinstala Plymouth).
+
+## Odin 3 Portal stream (12/12/2026)
+
+The player now picks the stream by `/proc/device-tree/model`: `*Portal*` uses
+`frames-odin3portal.raw.zst`, everything else keeps the Odin 3 stream. The Portal
+stream was generated from the Android 15 `eng.Odin3P.20261202` bootanimation
+(`/product/media/bootanimation.zip`, 1920x1080 60 fps): 240 frames spread over
+part0 plus the final part1, 960x540 -> 1920x1080, same BGRX/stride/rotation as
+the Odin 3 stream. Regenerate with the same transform in `convert_frames.py` if
+the panel orientation ever changes.

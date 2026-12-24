@@ -175,7 +175,10 @@ export SteamDeck=1
 # Identifica el panel interno (edidless) para que gamescope enganche el perfil de color/HDR de
 # /usr/share/gamescope/scripts/10-armada/ayn.icna3520.oled.lua (650 nits, gamma 2.2). Sin esto el
 # panel de la Odin no reporta HDR. (portado de armada-os, ya en uso con pocknix-steam)
-export GAMESCOPE_INTERNAL_DEVICE_ID=ayn-odin-3
+case "$(cat /proc/device-tree/model 2>/dev/null)" in
+  *Portal*) export GAMESCOPE_INTERNAL_DEVICE_ID=ayn-odin-3-portal ;;
+  *)        export GAMESCOPE_INTERNAL_DEVICE_ID=ayn-odin-3 ;;
+esac
 # El panel no tiene EDID: gamescope usa este appid para el perfil de display sintetico.
 export GAMESCOPE_FALLBACK_APPID=0x41524d41
 

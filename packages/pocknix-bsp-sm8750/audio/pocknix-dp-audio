@@ -1,0 +1,53 @@
+#!/bin/sh
+# Route the Portal to DP audio when the dock is present.
+# Do not move sink-inputs every second: gamescope/Steam reattach their streams
+# to the speaker, and the old loop moved them back forever. That was heard as
+# audio alternating TV <-> console. Move only once on the dock transition.
+set -u
+
+DP=/sys/class/drm/card1-DP-1/status
+last_dp=0
+
+panel_eq_enabled() {
+    pactl list short sinks 2>/dev/null | grep -qiE 'AYN Odin 3 Portal EQ|AYN Odin 3 EQ' && return 0
+    [ -s /home/deck/.config/pipewire/filter-chain.conf.d/pdc-eq.conf ] && return 0
+    return 1
+}
+
+move_speaker_inputs() {
+    spk=$(pactl list short sinks 2>/dev/null | awk '/HiFi__Speaker__sink/ {print $1; exit}')
+    [ -n "${spk:-}" ] || return 0
+    for id in $(pactl list short sink-inputs 2>/dev/null | awk -v s="$spk" '$2 == s {print $1}'); do
+        pactl move-sink-input "$id" dp_audio >/dev/null 2>&1 || true
+    done
+}
+
+while :; do
+    if panel_eq_enabled; then
+        last_dp=0
+        sleep 2
+        continue
+    fi
+    if [ "$(cat "$DP" 2>/dev/null)" = "connected" ]; then
+        amixer -c0 cset numid=124 on,on >/dev/null 2>&1 || true
+        if ! pactl list short modules 2>/dev/null | grep -q 'device=hw:0,3'; then
+            pactl load-module module-alsa-sink device=hw:0,3 sink_name=dp_audio \
+                rate=48000 channels=2 format=s16le \
+                api.alsa.period-size=512 api.alsa.period-num=4 >/dev/null 2>&1 || true
+        fi
+        cur=$(pactl get-default-sink 2>/dev/null || true)
+        if [ "$cur" != "dp_audio" ]; then
+            pactl set-default-sink dp_audio >/dev/null 2>&1 || true
+        fi
+        if [ "$last_dp" = "0" ]; then
+            move_speaker_inputs
+            last_dp=1
+        fi
+    else
+        last_dp=0
+        for id in $(pactl list short modules 2>/dev/null | awk '/module-alsa-sink/ && /hw:0,3/ {print $1}'); do
+            pactl unload-module "$id" >/dev/null 2>&1 || true
+        done
+    fi
+    sleep 2
+done
