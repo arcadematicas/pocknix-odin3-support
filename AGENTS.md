@@ -31,7 +31,7 @@ Decky, daemons, etc. **KERNEL BUENO = 7.2** (el 7.1 NO funciona en esta Odin).
 - `/home/fransis/pocknix-odin3-project/pocknix-odin3-support/` — **NUESTRO repo** (git, remote = `arcadematicas/pocknix-odin3-support`). Todo el trabajo de la Odin 3 va aquí: `config/`, `kernel/` (parches), `RESEARCH-ARM-DISTROS.md`, `POCKNIX-EXPERIENCE.md`, `BATTERY-ISSUE.md`.
 - `/home/fransis/pocknix-odin3-project/pocknix-os/` — clon de trabajo del repo UPSTREAM de shuuri-labs (NO pushear a su remote `origin`). El kernel se compila desde aquí.
   - **Remotes**: `origin` = `shuuri-labs/pocknix-os` (upstream, solo fetch) · `arcadematicas` = **nuestro fork** (aquí sí se pushea).
-  - **La rama de trabajo actual es `gamescope-3.17`** (subsume `odin3-sm8750`, que quedó parada el 8/11 y es su ancestro; ver "MODELO DE RAMAS" abajo): todas nuestras modificaciones + upstream mergeado encima.
+  - **`odin3-sm8750` es LA RAMA DEL PROYECTO** (actualizada hasta el 24/12; la rama temporal `gamescope-3.17` se consolidó en ella por fast-forward y se borró; ver "MODELO DE RAMAS" abajo): todas nuestras modificaciones + upstream mergeado encima.
   - `odin3-pr` — rama limpia para el PR upstream (#81, **aparcado**). Solo lo que upstream puede aceptar.
 - **`stshunz/deckstation-arm`** — repo de **DeckStation ARM** (emulación portable para aarch64/armv7h). ⚠️ **DeckStation es un proyecto INDEPENDIENTE, de autoría de `stshunz`** (nuestro compañero, creador original). **NO está vinculado a Pocknix** (aunque en el futuro Fransis podrá integrarlo por su parte). Todo autocontenido en `/opt/deckstation/`: scripts de setup/launcher/update, configs de emuladores sanitizadas (rutas relativas), PKGBUILD (`deckstation-arm`). Los emuladores (AppImages) NO están en git: se descargan desde GitHub/PkgForge con `deckstation-setup`. Clon local: `/home/fransis/deckstation-arm/`. La versión x86_64 (original, más completa) está en `stshunz/deckstation-x86_64` — NO mezclar.
 - **`stshunz/deckstation-x86_64`** — repo de **DeckStation x86_64** (PC/Steam Deck, versión original). Misma autoría (`stshunz`) e independencia. Clon local: `/home/fransis/deckstation-x86_64/`.
@@ -39,10 +39,10 @@ Decky, daemons, etc. **KERNEL BUENO = 7.2** (el 7.1 NO funciona en esta Odin).
 
 ## 🔀 MODELO DE RAMAS (15/09/2026) — LEER ANTES DE COMPILAR
 
-> **ACTUALIZACIÓN 24/12/2026**: la rama de trabajo actual de `pocknix-os` es **`gamescope-3.17`**.
-> Contiene todo el historial de `odin3-sm8750` (que quedó parada el 8/11 y es su ancestro)
-> más el trabajo del 22-24/12 (gamescope 3.17.1, peanuts, decky, turnip, core). Las referencias a
-> `odin3-sm8750` que quedan abajo son del modelo de septiembre (históricas).
+> **ACTUALIZACIÓN 24/12/2026**: la rama del proyecto **`odin3-sm8750`** está actualizada hasta el 24/12.
+> La rama temporal `gamescope-3.17` (que acumuló el trabajo del 22-24/12: gamescope 3.17.1, peanuts,
+> decky, turnip, core) se consolidó en `odin3-sm8750` por fast-forward y se borró; `lepton` queda como
+> predecessor. Las referencias históricas de abajo son del modelo de septiembre.
 
 - **`odin3-sm8750` = LA RAMA DEL PROYECTO.** Todo nuestro trabajo vive aquí: DeckStation + WProton
   (nuestra capa de emulación), MAKO, kernel 7.2.4 + parches, fixes de arranque/apagado/OOBE,
@@ -66,7 +66,7 @@ Decky, daemons, etc. **KERNEL BUENO = 7.2** (el 7.1 NO funciona en esta Odin).
 
 | Repo / rama | Papel |
 |---|---|
-| **`arcadematicas/pocknix-os`** rama **`gamescope-3.17`** | **NUESTRO SISTEMA.** Fork de `shuuri-labs/pocknix-os`. Upstream mergeado + soporte del Odin 3 + nuestro desarrollo (DeckStation, MAKO, daemons, parches). **Aquí se compila.** Sigue recibiendo actualizaciones de pocknix. |
+| **`arcadematicas/pocknix-os`** rama **`odin3-sm8750`** | **NUESTRO SISTEMA.** Fork de `shuuri-labs/pocknix-os`. Upstream mergeado + soporte del Odin 3 + nuestro desarrollo (DeckStation, MAKO, daemons, parches). **Aquí se compila.** Sigue recibiendo actualizaciones de pocknix. |
 | **`arcadematicas/pocknix-odin3-support`** (`master`) | **EL CENTRO.** Fuente de verdad de lo nuestro: parches de kernel/gamescope, paquetes propios, `overlay/`, `tools/`, docs. |
 | `shuuri-labs/pocknix-os` (remote `origin`) | **Upstream.** Solo `git fetch`. |
 | **`odin3-pr`** | 🔒 **CONGELADA.** Rama limpia del **PR upstream #81** (soporte del Odin 3). **NO se toca** salvo para rebasear/responder al mantenedor. **Nada de DeckStation/MAKO va aquí.** |
