@@ -101,3 +101,10 @@ Los árboles de prueba están en `/home/fransis/kernel-next-spike/` (`linux-7.3.
 - Pruebas 7.3.10-2: arranque limpio, guard OK 7.3.10, 0 errores UFS, 0 timeouts APM, crypto/WSA/TNOC disabled en DT vivo; GPU Adreno 830 119.8 fps/Vulkan; altavoz interno rc=0; CDSP healthcheck Online/FastRPC; InputPlumber/CDSP/hexagonrpcd activos.
 - Suspensión: **s2idle** 2 ciclos RTC (60 s y 30 s): mismo boot_id, uptime continuo, success=2 fail=0, pantalla/KWin/Plasma, WiFi y SSH de vuelta, sin errores DPU/APM/UFS. **Deep**: 2 ciclos cortos (30/45 s) resumen bien (mismo boot_id y pantalla), pero luego ath12k pierde la conexión y repite `failed to flush transmit queue, data pkts pending 1` / reconnect; el sistema no se cuelga pero la WiFi queda inestable. Se deja s2idle por defecto; deep pendiente de revisar ath12k.
 - Pendiente 23/12: dock+monitor/TV+cargador (DP/EDID/audio DP/Ethernet/PD/carga), arranque en frío con dock, un ciclo s2idle con dock; construir/publicar BSP 81 y decidir si se recupera deep tras revisar ath12k.
+
+## 25/12/2026 — kernel 7.3.11-2 (SoundWire 2607/2608 + ARMADA) validado y publicado
+
+- Se añadieron los parches Armada 0090/0091 (SoundWire resume/re-enum) como `2607`/`2608` en `26-audio` y 3 fixes ARMADA upstream (`40-armada-upstream`, commit `8d828573`). pkgrel 1→2 (`fd221cd0` en `kernel-next`) para upgrade limpio.
+- `make kernel DEVICE=sm8750` → `Image` md5 `d16984eb34789830afe46794fa27ded4`, 306 `.ko`, `kernelrelease` 7.3.11; paquete `linux-pocknix-sm8750-7.3.11-2-aarch64.pkg.tar.xz` md5 `24b2c048100f370733ae529f9138895e`.
+- Instalado en Portal (`pacman -U`) y validado: 3 ciclos s2idle RTC (mismo boot_id, `s2idle` default), sin `SWR bus clsh`, `sdw-master-2/3` + codecs presentes, `aplay -l` y `pw-play` OK tras despertar, WiFi reasociándose sola. Deep sigue sin retestar (ath12k flapea); no se cambia el default.
+- Publicado en `r2:pocknix/sm8750` (`make stage PKG="linux-pocknix-sm8750"` + `make publish`, gate limpio con `POCKNIX_STAGE_CHECK_SOCS=sm8750`). `kernel-next` pusheado (`fd221cd0`, `8f368b0d` cherry-pick del fix `base-extras`); `odin3-sm8750` permanece en 7.2.15-31.
