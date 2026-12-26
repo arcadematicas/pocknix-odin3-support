@@ -2,6 +2,13 @@
 - **DEVICE ÚNICO (24/12/2026)**: solo existe la AYN Odin 3 Portal (192.168.4.26, Tailscale 100.126.142.62). El antiguo "Odin" (192.168.4.22) ya no existe — ignora menciones viejas a "la Odin".
 
 
+## 26/12/2026 (cierre 2) — blocker lpass sm8250 resuelto, push a arcadematicas y veredicto de retenidos
+
+- **Blocker sm8250 RESUELTO**: verificado sobre el tarball `linux-7.2` que solo los 5 parches lpass `1140`-`1144` (rx/tx/va/wsa macro runtime PM + Kconfig PM_CLK) daban `Reversed (previously applied)` (5 de 78); el resto de la pila (1145-1150 incluidos) aplicaba limpio. Quitados del stack `kernel/sm8250/patches/20-sm8250/` en commit `26ae7ce2c` (encima de `a2144342`, sin reescribir historia). **Verificado en extraccion fresca: 73 ok, 0 fallos.** NO se toco `build-kernel.sh` (ya no hay parche que de Reversed).
+- **Push a `arcadematicas`**: `pocknix-os` rama `odin3-sm8750` `b48a3afc..26a7ce2c` (11 commits: los 10 del bloque + el de quitar los lpass). Fast-forward limpio verificado (11/0 antes, 0/0 despues). `pocknix-odin3-support` master iba 5 adelante de origin; se pushea con este cierre.
+- **Retenidos staged (sin commitear; veredicto)**: los 3 son reversiones obsoletas -> NO commitear: (a) DTS x3 sm8750 revierte `7268c15e` (mueve el NB7 a common.dtsi y en Portal quita `status="okay"` de `&remoteproc_adsp` y deja cdsp disabled = regresion音频 audio/CDSP Portal); (b) `0620`-`0624` -> `.disabled` es WIP viejo (02/12) que se reactivaron el 13/12 para el dock/altmode; (c) `build-sd-image.sh` revierte el branding `CALVOS_IMAGE_BASENAME` (`5c8cf200`). Quedan staged para decision de Fransis.
+- **Suelto**: `pocknix-decky 92` sigue sin publicar en R2 (cosmetico); el build/test de la pila sm8250 en RP5 lo hace el companero.
+
 ## 26/12/2026 (cierre) — SM8250 (RP5): 0060b y 0208 rebasados y traídos; commits del bloque en árbol y centro
 
 - **Task 1 CERRADA**: los 2 pendientes de rebase se traen ADAPTADOS (no dispensados):
