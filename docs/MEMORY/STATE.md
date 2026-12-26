@@ -2,6 +2,14 @@
 - **DEVICE ÚNICO (24/12/2026)**: solo existe la AYN Odin 3 Portal (192.168.4.26, Tailscale 100.126.142.62). El antiguo "Odin" (192.168.4.22) ya no existe — ignora menciones viejas a "la Odin".
 
 
+## 26/12/2026 — PC (sobremesa): swap en NVMe SHARE + diagnostico de strata (Qwen4)
+
+- **Sintoma**: RAM 29/31 GiB y swap 30/31 GiB llenas; el motor strata (`strata-host`, Qwen4-35B-A3B Compact 256K, API 127.0.0.1:8090) volco core a las 14:49 y ya no cargaba ("native dense upload ... out of memory").
+- **Causas**: (1) `/tmp` es tmpfs y tenia **8,9 GiB** en `/tmp/opencode` (extracciones de kernel de las verificaciones del dia: sm8250-close 3,5G, sm8250-review 1,9G, kernchk 1,8G, sm8250-verify 1,8G -> borradas, quedan 125M); (2) la **unica swap era zram0** (31,2G zstd, prio 100, sin swap en disco) y llena; (3) tras el crash quedaron ~18 GiB de swap huerfano en zram (cgroup `app.slice`, sin proceso vivo: VmSwap real sumado 4,4G).
+- **Hecho**: `btrfs filesystem mkswapfile -s 32G /run/media/fransis/SHARE/swapfile` (NVMe `nvme0n1p2` WD Blue SN570 2TB; subvol top-level id 5, sin snapshots; flag C=nocow) + fstab (backup `/etc/fstab.bak-20261226`): montaje SHARE (`UUID=d63c983a-1ff5-4651-b4e1-9e9dd9662de7`, nofail) y swapfile `pri=10` (zram sigue prio 100). Activado y verificado (`swapon --show`: zram 100 + swapfile 32G prio 10; unidad `run-media-fransis-SHARE-swapfile.swap` desde fstab). El montaje del SHARE antes era transitorio (udisks), ahora persiste en fstab.
+- **Pendiente**: `strata-qwen.path`/`.service` parados (estaban en bucle de fallo). Los ~21,7 GiB de swap huerfano en zram siguen ahi -> **hace falta reboot del PC** para limpiarlo y que strata vuelva a cargar (con 32G RAM libre + swapfile de 32G).
+- **Aviso preexistente**: `findmnt --verify` da error en la entrada fstab de 8TB (UUID 18b44e55 no coincide con sdb1 actual c4ec0ac6); no tocado.
+
 ## 26/12/2026 (cierre 2) — blocker lpass sm8250 resuelto, push a arcadematicas y veredicto de retenidos
 
 - **Blocker sm8250 RESUELTO**: verificado sobre el tarball `linux-7.2` que solo los 5 parches lpass `1140`-`1144` (rx/tx/va/wsa macro runtime PM + Kconfig PM_CLK) daban `Reversed (previously applied)` (5 de 78); el resto de la pila (1145-1150 incluidos) aplicaba limpio. Quitados del stack `kernel/sm8250/patches/20-sm8250/` en commit `26ae7ce2c` (encima de `a2144342`, sin reescribir historia). **Verificado en extraccion fresca: 73 ok, 0 fallos.** NO se toco `build-kernel.sh` (ya no hay parche que de Reversed).
