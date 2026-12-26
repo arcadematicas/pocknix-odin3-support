@@ -55,9 +55,8 @@ armada|0535-misc-fastrpc-fix-use-after-free-of-fastrpc_user-in-dma-buf-ops.patch
 
 # --- SM8250 (RP5): revisados el 26/12 contra linux-7.2 + nuestra pila ---
 # Falsos positivos armada: el contenido ya esta en otro parche nuestro con otro nombre.
+# 0060b (mangmi triggers) y 0208 (qseed params) traídos el 26/12 REBASEADOS sobre nuestra
+# base (ver STATE.md); ya no necesitan waiver.
 armada|0014-sm8250-ath11k-fix-wifi-mac.patch|hunk de ath11k/mac.c ya en nuestro 0014-fix-wifi-and-bt-mac.patch
 armada|9998-sm8250-gpu-tuning.patch|identico a nuestro 9998-gpu-tuning.patch (diff vacio)
 armada|9999-sm8250-disable-coresight-stm.patch|su unico hunk ya esta en nuestro 9999-remove-log-spam.patch
-# Pendientes de rebase (no aplican limpio sobre 7.2; se traen cuando se resuelva el rebase):
-armada|0060b-input-mangmi-pocket-max-keep-trigger-conversion-independent-of-calibration.patch|pendiente rebase: nuestro 0060_Mangmi-Pocket-Max-SPI-joypad trae un driver mas antigo (hunk 2 falla en 459)
-ROCKNIX|0208-drm-msm-dpu-qseed-detail-enhancer-module-params.patch|pendiente: contexto de ROCKNIX (base 7.1.2) ausente en 7.2; solo anade module params sobre 0205
