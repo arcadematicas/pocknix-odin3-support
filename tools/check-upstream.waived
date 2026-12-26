@@ -35,3 +35,29 @@ armada|0038a-arm64-dts-qcom-sm8750-map-A8xx-RSCC-registers|se salta: nuestro DTS
 armada|1022-wifi-ath12k-split-WCN7860-scans-by-firmware-ranges|pendiente: hay que rebasar 1022+1023 juntos (1023 solo rompe mac.c)
 armada|1023-wifi-ath12k-protect-TX-during-associated-range-scans|idem (va con 1022)
 armada|0037-arm64-dts-qcom-sm8750-add-CPU-thermal-cooling|en nuestro arbol como 0075-...add-CPU-thermal-cooling
+
+# --- falsos positivos armada SM8750: mismos parches con otro nombre en nuestro arbol (26/12) ---
+# Mapeo de nombres de armada -> nuestro arbol / kernel-next; 0533/0534/0535 ya viven en
+# kernel-next (40-armada-upstream) y no estan en la rama odin3-sm8750.
+armada|0038b-arm64-dts-qcom-sm8750-keep-the-A830-chip-id-0x44050000.patch|en nuestro arbol como 0038-arm64-dts-qcom-sm8750-add-GPU-nodes.patch
+armada|0049c-drm-msm-a8xx-accept-the-A830-chip-id-0x44050000.patch|en nuestro arbol como 0049-drm-msm-a8xx-add-adreno-830-catalog.patch
+armada|0081-ASoC-wcd939x-fix-headphone-analog-volume-controls.patch|en nuestro arbol como 2109-ASoC-wcd939x-fix-headphone-analog-volume-controls-armada.patch
+armada|0082-ASoC-wcd939x-sdw-program-the-class-H-port-window.patch|en nuestro arbol como 2603-ASoC-wcd939x-sdw-program-the-class-H-port-window.patch
+armada|0083-ASoC-wcd-clsh-run-the-class-H-start-up-only-once.patch|en nuestro arbol como 2604-ASoC-wcd-clsh-run-the-class-H-start-up-only-once.patch
+armada|0084-ASoC-wcd-common-skip-the-interrupt-loop-without-a-regmap.patch|en nuestro arbol como 2600-ASoC-wcd-common-skip-the-interrupt-loop-without-a-regmap.patch
+armada|0086-soundwire-qcom-add-an-optional-SSP-period.patch|en nuestro arbol como 2602-soundwire-qcom-add-an-optional-SSP-period.patch
+armada|0087-ASoC-wcd939x-read-the-codec-version-once-it-is-on-the-bus.patch|en nuestro arbol como 2114-ASoC-wcd939x-read-the-codec-version-once-armada.patch
+armada|0088-ASoC-wcd939x-fix-the-first-impedance-ramp-on-HPH_L.patch|en nuestro arbol como 2115-ASoC-wcd939x-fix-the-first-impedance-ramp-on-HPH_L-armada.patch
+armada|0089-ASoC-wcd939x-reset-an-untrimmed-codec-once-the-SoundWire-bus-runs.patch|en nuestro arbol como 2605-ASoC-wcd939x-reset-an-untrimmed-codec-once-the-SoundWire-bus-runs.patch
+armada|0533-soc-qcom-apr-publish-the-GPR-callback-before-client-probe.patch|ya en kernel-next (40-armada-upstream)
+armada|0534-ASoC-qdsp6-q6apm-ask-for-the-spf-state-again-until-the-dsp-answers.patch|ya en kernel-next (40-armada-upstream)
+armada|0535-misc-fastrpc-fix-use-after-free-of-fastrpc_user-in-dma-buf-ops.patch|ya en kernel-next (40-armada-upstream)
+
+# --- SM8250 (RP5): revisados el 26/12 contra linux-7.2 + nuestra pila ---
+# Falsos positivos armada: el contenido ya esta en otro parche nuestro con otro nombre.
+armada|0014-sm8250-ath11k-fix-wifi-mac.patch|hunk de ath11k/mac.c ya en nuestro 0014-fix-wifi-and-bt-mac.patch
+armada|9998-sm8250-gpu-tuning.patch|identico a nuestro 9998-gpu-tuning.patch (diff vacio)
+armada|9999-sm8250-disable-coresight-stm.patch|su unico hunk ya esta en nuestro 9999-remove-log-spam.patch
+# Pendientes de rebase (no aplican limpio sobre 7.2; se traen cuando se resuelva el rebase):
+armada|0060b-input-mangmi-pocket-max-keep-trigger-conversion-independent-of-calibration.patch|pendiente rebase: nuestro 0060_Mangmi-Pocket-Max-SPI-joypad trae un driver mas antigo (hunk 2 falla en 459)
+ROCKNIX|0208-drm-msm-dpu-qseed-detail-enhancer-module-params.patch|pendiente: contexto de ROCKNIX (base 7.1.2) ausente en 7.2; solo anade module params sobre 0205
