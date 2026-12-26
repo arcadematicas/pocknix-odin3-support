@@ -125,6 +125,44 @@ PY
 
 NOVADECK_LINE="$(novadeck_line)"
 
+# --- Zaviya: SteamOS para ARM (ex "Unofficial SteamOS-ARM-Port") ----------------
+# Soporta SM8750 (Odin 3) y SM8250 (Retroid Pocket 5), entre otros handhelds.
+# Seguimos releases, issues abiertos y ultimo commit; cualquier novedad que toque
+# SM8750/SM8250 debe avisar (ver tambien check-upstream.sh secciones 3/5).
+zaviya_line() {
+  timeout 60 python3 - <<'PY' 2>/dev/null || echo "ZAVIYA: sin datos (red)"
+import json, os, re, urllib.request
+UA = {"User-Agent": "pocknix-upstream-check", "Accept": "application/vnd.github+json"}
+if os.environ.get("GITHUB_TOKEN"):
+    UA["Authorization"] = "token " + os.environ["GITHUB_TOKEN"]
+def get(u):
+    req = urllib.request.Request(u, headers=UA)
+    return json.load(urllib.request.urlopen(req, timeout=25))
+base = "https://api.github.com/repos/hashtagbasit/Zaviya"
+try:
+    rel = get(base + "/releases?per_page=5")
+    iss = get(base + "/issues?state=open&per_page=100&sort=updated&direction=desc")
+    com = get(base + "/commits?sha=main&per_page=30")
+except Exception:
+    print("ZAVIYA: sin datos (API)"); raise SystemExit
+r = rel[0] if rel else {}
+issues = [i for i in iss if "pull_request" not in i]
+last = com[0]["commit"]["author"]["date"][:10] if com else "?"
+chip = re.compile(r"sm8750|cq8725|odin\s?3|odin3|odin-portal|sm8250|\brp5\b|retroid|pocket\s?5", re.I)
+chips = []
+for c in com:
+    msg = c["commit"]["message"].splitlines()[0]
+    if chip.search(msg):
+        chips.append("%s %s" % (c["sha"][:7], msg[:70]))
+extra = " | ultimo: #%s %s (%s)" % (issues[0]["number"], issues[0]["title"][:60], issues[0]["updated_at"][:10]) if issues else ""
+chip_msg = " | commits chip: %s" % ("; ".join(chips[:3]) if chips else "ninguno en los ultimos 30")
+print("ZAVIYA: release %s (%s) | issues abiertos=%d | ultimo commit %s%s%s" % (
+    r.get("tag_name", "?"), (r.get("published_at") or "")[:10], len(issues), last, extra, chip_msg))
+PY
+}
+
+ZAVIYA_LINE="$(zaviya_line)"
+
 # --- Lepton: fork de Waydroid de Valve (Deckard/Steam Frame) -------------------------
 # Solo hay publicado el "pegamento" (lepton-compat). Vigilamos el repo de Deckard por si
 # aparecen mas paquetes lepton-* o la imagen de Android. Ver docs/LEPTON-EVALUACION.md.
@@ -227,7 +265,7 @@ RAW="$(mktemp)"
 
 # Huella: solo las lineas que implican una decision (versiones marcadas, parches que
 # faltan, resumen). Asi "novedad" = algo que merece mirarse, no ruido de commits.
-fp_now="$( { grep -aE '(<<<|ACTUALIZAR|FALTAN|^ +- |Resumen:)' "${RAW}"; printf '%s\n' "${HOOANDEE_LINES}"; printf '%s\n' "${MAKO_LINE}"; printf '%s\n' "${HOLODOR_LINE}"; printf '%s\n' "${NOVADECK_LINE}"; printf '%s\n' "${LEPTON_LINE}"; printf '%s\n' "${FEX_LINE}"; printf '%s\n' "${BATOCERA_LINE}"; } | sed -E 's/[[:space:]]+/ /g' | sort -u )"
+fp_now="$( { grep -aE '(<<<|ACTUALIZAR|FALTAN|^ +- |Resumen:)' "${RAW}"; printf '%s\n' "${HOOANDEE_LINES}"; printf '%s\n' "${MAKO_LINE}"; printf '%s\n' "${HOLODOR_LINE}"; printf '%s\n' "${NOVADECK_LINE}"; printf '%s\n' "${ZAVIYA_LINE}"; printf '%s\n' "${LEPTON_LINE}"; printf '%s\n' "${FEX_LINE}"; printf '%s\n' "${BATOCERA_LINE}"; } | sed -E 's/[[:space:]]+/ /g' | sort -u )"
 
 day="$(date +%F)"
 if [ -f "${OUTDIR}/last-fingerprint.txt" ]; then
@@ -256,6 +294,10 @@ fi
   echo "## Nova-Deck (SteamOS para Snapdragon; referencia de DTS/parches)"
   printf '%s\n' "${NOVADECK_LINE}"
   echo "  (ver docs/NOVA-DECK-HALLAZGOS.md: audio DP, display, GPU)"
+  echo
+  echo "## Zaviya (SteamOS ARM; SM8750 Odin 3 + SM8250 RP5)"
+  printf '%s\n' "${ZAVIYA_LINE}"
+  echo "  (releases/issues/commits; cualquier cambio de SM8750 o SM8250 avisa)"
   echo
   echo "## Lepton (fork de Waydroid de Valve; buscar paquetes nuevos)"
   printf '%s\n' "${LEPTON_LINE}"

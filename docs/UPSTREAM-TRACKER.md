@@ -64,6 +64,21 @@ lo que es acción nuestra; así no se confunde "abierto" con "pendiente de nosot
 - **CodeLinaro**: `clo/la/kernel/msm-5.15` (ramas nuevas/relevantes) y grupo `clo/la/kernel` (proyectos nuevos).
 - Detalle y criterios: `docs/QUALCOMM-WATCH.md`.
 
+## Vigilancia de chips SM8750 (Odin 3) / SM8250 (RP5) y Zaviya (26/12/2026)
+
+- **Zaviya** (`hashtagbasit/Zaviya`, ex *Unofficial SteamOS-ARM-Port*): SteamOS para ARM con
+  soporte de **SM8750 (Odin 3)** y **SM8250 (Retroid Pocket 5)**. Se siguen releases, issues
+  abiertos y commits en `tools/check-upstream-daily.sh` (`zaviya_line`) y en
+  `tools/check-upstream.sh` (sección 4 + sección 5 de vigilancia de chips).
+- **Chivato SM8750 + SM8250**: `tools/check-upstream.sh` compara parches de ambos SoC contra
+  ROCKNIX `next` (`devices/SM8750` y `devices/SM8250`) y los bloques `SM8750` / `SM8250` del
+  `series` de armada; además lista **cualquier commit** de pocknix, ROCKNIX, armada o Zaviya que
+  mencione SM8750/Odin 3/CQ8725S o SM8250/RP5/Retroid/Pocket 5 (kernel, paquetes, board/dts).
+- **Waivers**: `tools/check-upstream.waived` incluye los 13 falsos positivos de armada SM8750
+  (renombrados en nuestro árbol: 0038b→0038, 0049c→0049, 0081→2109, 0082→2603, 0083→2604,
+  0084→2600, 0086→2602, 0087→2114-…-armada, 0088→2115-…-armada, 0089→2605; y 0533/0534/0535
+  ya presentes en `kernel-next`).
+
 ## Novedades de distribuciones (11/12/2026)
 
 - **ArmadaOS 20261109** — soporte de AYN Odin 3 Portal: pantalla OLED 60/120 Hz, táctil, audio,

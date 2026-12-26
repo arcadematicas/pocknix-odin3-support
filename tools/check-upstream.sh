@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 #
 # check-upstream.sh — informa (nunca falla) del estado de nuestro árbol
-# pocknix para AYN Odin 3 (SM8750) frente a los upstream que seguimos:
+# pocknix para AYN Odin 3 (SM8750) y Retroid Pocket 5 (SM8250) frente a los
+# upstream que seguimos:
 #   pocknix (shuuri-labs/pocknix-os), ROCKNIX/distribution,
-#   armada-os/armada, kernel.org y holo-packages Deckard.
+#   armada-os/armada, hashtagbasit/Zaviya (SteamOS ARM), kernel.org y Deckard.
+# Vigila cualquier cambio que afecte a SM8750 o SM8250 (kernel, paquetes, board/dts).
 #
 # Salida en español. Sólo INFORMA: siempre termina con exit 0.
 
@@ -107,7 +109,13 @@ grep -m1 '^: "${KERNEL_VERSION:=' "$kver_file" 2>/dev/null \
   | sed 's/^.*KERNEL_VERSION:=//; s/}".*$//' > "$TMP/our_kernel.txt"
 [ -s "$TMP/our_kernel.txt" ] || echo "?" > "$TMP/our_kernel.txt"
 
-# recuento de parches por subdirectorio + total
+kver_file_8250="${CENTRO:-$(dirname "$0")/../}/kernel/sm8250/kernel.conf"
+[ -r "$kver_file_8250" ] || kver_file_8250="$REPO/kernel/sm8250/kernel.conf"
+grep -m1 '^: "${KERNEL_VERSION:=' "$kver_file_8250" 2>/dev/null \
+  | sed 's/^.*KERNEL_VERSION:=//; s/}".*$//' > "$TMP/our_kernel_sm8250.txt"
+[ -s "$TMP/our_kernel_sm8250.txt" ] || echo "?" > "$TMP/our_kernel_sm8250.txt"
+
+# recuento de parches por subdirectorio + total (SM8750 y SM8250)
 : > "$TMP/patch_counts.txt"
 total=0
 for d in "$REPO"/kernel/sm8750/patches/*/; do
@@ -118,11 +126,25 @@ for d in "$REPO"/kernel/sm8750/patches/*/; do
 done
 printf '%s\t%s\n' "TOTAL" "$total" >> "$TMP/patch_counts.txt"
 
-# basenames de nuestros parches (activos y deshabilitados)
+: > "$TMP/patch_counts_sm8250.txt"
+total_8250=0
+for d in "$REPO"/kernel/sm8250/patches/*/; do
+  [ -d "$d" ] || continue
+  n=$(ls "$d"*.patch 2>/dev/null | wc -l)
+  printf '%s\t%s\n' "$(basename "$d")" "$n" >> "$TMP/patch_counts_sm8250.txt"
+  total_8250=$((total_8250 + n))
+done
+printf '%s\t%s\n' "TOTAL" "$total_8250" >> "$TMP/patch_counts_sm8250.txt"
+
+# basenames de nuestros parches (activos y deshabilitados), por SoC
 ( cd "$REPO/kernel/sm8750/patches" 2>/dev/null && ls */*.patch 2>/dev/null ) \
   | xargs -r -n1 basename | sort > "$TMP/our_patches.txt"
 ( cd "$REPO/kernel/sm8750/patches" 2>/dev/null && ls */*.patch.disabled 2>/dev/null ) \
   | xargs -r -n1 basename | sed 's/\.disabled$//' | sort > "$TMP/our_patches_disabled.txt"
+( cd "$REPO/kernel/sm8250/patches" 2>/dev/null && ls */*.patch 2>/dev/null ) \
+  | xargs -r -n1 basename | sort > "$TMP/our_patches_sm8250.txt"
+( cd "$REPO/kernel/sm8250/patches" 2>/dev/null && ls */*.patch.disabled 2>/dev/null ) \
+  | xargs -r -n1 basename | sed 's/\.disabled$//' | sort > "$TMP/our_patches_sm8250_disabled.txt"
 
 # pkgver de nuestros PKGBUILD
 : > "$TMP/our_pkg.txt"
@@ -201,6 +223,8 @@ done
 # ---------------------------------------------------------------------------
 curl_gh "https://api.github.com/repos/ROCKNIX/distribution/contents/projects/ROCKNIX/devices/SM8750/patches/linux?ref=next" \
   "$TMP/rocknix_patches.json" >/dev/null
+curl_gh "https://api.github.com/repos/ROCKNIX/distribution/contents/projects/ROCKNIX/devices/SM8250/patches/linux?ref=next" \
+  "$TMP/rocknix_patches_sm8250.json" >/dev/null
 # armada: usamos su fichero series (y nos limitamos al bloque SM8750) para no
 # comparar contra el árbol multi-SoC entero; el listado del directorio queda
 # como respaldo por si no encontramos el bloque.
@@ -218,6 +242,13 @@ curl_gh "https://api.github.com/repos/ROCKNIX/distribution/commits?sha=next&per_
   "$TMP/commits_rocknix.json" >/dev/null
 curl_gh "https://api.github.com/repos/armada-os/armada/commits?sha=main&per_page=100" \
   "$TMP/commits_armada.json" >/dev/null
+# Zaviya (ex "Unofficial SteamOS-ARM-Port"): SteamOS para ARM, soporta SM8750 y SM8250
+curl_gh "https://api.github.com/repos/hashtagbasit/Zaviya/commits?sha=main&per_page=100" \
+  "$TMP/commits_zaviya.json" >/dev/null
+curl_gh "https://api.github.com/repos/hashtagbasit/Zaviya/releases?per_page=5" \
+  "$TMP/releases_zaviya.json" >/dev/null
+curl_gh "https://api.github.com/repos/hashtagbasit/Zaviya/issues?state=open&per_page=100&sort=updated&direction=desc" \
+  "$TMP/issues_zaviya.json" >/dev/null
 
 # ---------------------------------------------------------------------------
 # Red: Deckard (holo-packages)
@@ -319,8 +350,8 @@ def is_waived(repo, name):
             return True
     return False
 
-def parse_armada_series(name):
-    # devuelve la lista de parches del bloque "# ===== SM8750" o None si no está.
+def parse_armada_series(name, soc='SM8750'):
+    # devuelve la lista de parches del bloque "# ===== <soc>" o None si no está.
     raw = rd(name)
     if raw is None:
         return None
@@ -328,7 +359,7 @@ def parse_armada_series(name):
     in_block = False
     for line in raw.splitlines():
         s = line.strip()
-        if s.startswith('#') and '=' in s and 'SM8750' in s:
+        if s.startswith('#') and '=' in s and soc in s:
             in_block = True
             continue
         if in_block:
@@ -435,7 +466,9 @@ else:
         elif r.get('moniker') == 'mainline':
             mainline = r.get('version')
 
-print('   Nuestra versión : %s' % our_kernel)
+our_kernel_8250 = (rd('our_kernel_sm8250.txt') or '?').strip()
+print('   Nuestra versión (SM8750 / Odin 3): %s' % our_kernel)
+print('   Nuestra versión (SM8250 / RP5)   : %s' % our_kernel_8250)
 print('   kernel.org stable: %s' % (stable or '?'))
 print('   kernel.org mainline: %s' % (mainline or '?'))
 
@@ -573,12 +606,9 @@ print('   Nota: pocknix-turnip-arm no tiene equivalente directo en ROCKNIX (usa 
 print('   Nota: deckard-vulkan-layers no lo empaquetamos; la fila es informativa y no cuenta como novedad.')
 
 # =========================================================
-# 3) PARCHES SM8750
+# 3) PARCHES SM8750 (Odin 3) y SM8250 (RP5)
 # =========================================================
-hdr('3) PARCHES SM8750 (los que seguimos a mano)')
-
-our_active = set(l for l in (rd('our_patches.txt') or '').splitlines() if l.strip())
-our_disabled = set(l for l in (rd('our_patches_disabled.txt') or '').splitlines() if l.strip())
+hdr('3) PARCHES SM8750 (Odin 3) y SM8250 (RP5) — los que seguimos a mano')
 
 def patch_names(name):
     j = rdjson(name)
@@ -588,64 +618,122 @@ def patch_names(name):
         return []
     return [x['name'] for x in j if isinstance(x, dict) and x.get('type') == 'file']
 
-rocknix_names = patch_names('rocknix_patches.json')
-armada_block = parse_armada_series('armada_series.txt')
-if armada_block is not None:
-    armada_names = armada_block
-    armada_scope = 'series → bloque SM8750'
-else:
-    armada_names = patch_names('armada_patches.json')
-    armada_scope = 'packages/kernel/patches (fallback multi-SoC)'
-
-if rocknix_names is None:
-    print('   ROCKNIX: sin datos (sin red o error de API).')
-else:
-    missing_raw = [n for n in rocknix_names if n not in our_active and n not in our_disabled]
-    missing_r = [n for n in missing_raw if not is_waived('ROCKNIX', n)]
-    waived_r = len(missing_raw) - len(missing_r)
-    disabled_r = [n for n in rocknix_names if n in our_disabled and n not in our_active]
-    print('   ROCKNIX next (SM8750/patches/linux): %d parches' % len(rocknix_names))
-    print('   FALTAN (reales): %d' % len(missing_r))
-    for n in sorted(missing_r):
-        print('     - %s' % n)
-    if waived_r:
-        print('   omitidos por waiver: %d (ver check-upstream.waived)' % waived_r)
-    if disabled_r:
-        print('   Presentes pero DESHABILITADOS (ROCKNIX): %d' % len(disabled_r))
-        for n in sorted(disabled_r):
-            print('     - %s  (en 90-disabled)' % n)
-
-if armada_names is None:
-    print('   armada: sin datos (sin red o error de API).')
-else:
-    missing_a = [n for n in armada_names if n not in our_active and n not in our_disabled and not is_waived('armada', n)]
-    print('   armada (%s): %d parches' % (armada_scope, len(armada_names)))
-    print('   FALTAN de armada: %d' % len(missing_a))
-    if armada_block is None:
-        # fallback multi-SoC: filtramos por palabras clave y limitamos el listado
-        print('   (nota: armada es multi-SoC; listado filtrado por palabras clave y máx. 10)')
-        KEYW = ['sm8750', 'odin', 'aoss', 'soccp', 'cesta', 'disp']
-        filt = [n for n in missing_a if any(k in n.lower() for k in KEYW)]
-        shown = sorted(filt)[:10]
-        for n in shown:
-            print('     - %s' % n)
-        if len(filt) > 10:
-            print('     (%d más…)' % (len(filt) - 10))
+def soc_report(soc, counts_file, active_file, disabled_file, rocknix_json, prefix=''):
+    """Compara los parches de un SoC contra ROCKNIX next y armada (bloque del series)."""
+    our_active = set(l for l in (rd(active_file) or '').splitlines() if l.strip())
+    our_disabled = set(l for l in (rd(disabled_file) or '').splitlines() if l.strip())
+    rnames = patch_names(rocknix_json)
+    ablock = parse_armada_series('armada_series.txt', soc)
+    if ablock is not None:
+        anames = ablock
+        ascope = 'series → bloque %s' % soc
     else:
-        for n in sorted(missing_a):
-            print('     - %s' % n)
+        anames = patch_names('armada_patches.json')
+        ascope = 'packages/kernel/patches (fallback multi-SoC)'
 
-upstream = (set(rocknix_names) if rocknix_names else set()) | (set(armada_names) if armada_names else set())
-solo = our_active - upstream
-print('   SOLO nuestros: %d (no se listan)' % len(solo))
+    print()
+    print('   === %s ===' % soc)
+    print('   Parches en nuestro árbol (%s):' % soc.lower())
+    total = 0
+    for line in (rd(counts_file) or '').splitlines():
+        if not line.strip():
+            continue
+        sub, n = line.split('\t', 1)
+        if sub == 'TOTAL':
+            total = int(n)
+        else:
+            print('     %s%-18s %s' % (prefix, sub + '/', n))
+    print('     %s%-18s %s' % (prefix, 'TOTAL', total))
+
+    if rnames is None:
+        print('   %sROCKNIX: sin datos (sin red o error de API).' % prefix)
+        missing_r = None
+    else:
+        missing_raw = [n for n in rnames if n not in our_active and n not in our_disabled]
+        missing_r = [n for n in missing_raw if not is_waived('ROCKNIX', n)]
+        waived_r = len(missing_raw) - len(missing_r)
+        disabled_r = [n for n in rnames if n in our_disabled and n not in our_active]
+        print('   %sROCKNIX next (%s/patches/linux): %d parches' % (prefix, soc, len(rnames)))
+        print('   %sFALTAN (reales): %d' % (prefix, len(missing_r)))
+        for n in sorted(missing_r):
+            print('     %s- %s' % (prefix, n))
+        if waived_r:
+            print('   %somitidos por waiver: %d (ver check-upstream.waived)' % (prefix, waived_r))
+        if disabled_r:
+            print('   %sPresentes pero DESHABILITADOS (ROCKNIX): %d' % (prefix, len(disabled_r)))
+            for n in sorted(disabled_r):
+                print('     %s- %s  (en 90-disabled)' % (prefix, n))
+
+    if anames is None:
+        print('   %sarmada: sin datos (sin red o error de API).' % prefix)
+        missing_a = None
+    else:
+        missing_a = [n for n in anames if n not in our_active and n not in our_disabled and not is_waived('armada', n)]
+        print('   %sarmada (%s): %d parches' % (prefix, ascope, len(anames)))
+        print('   %sFALTAN de armada: %d' % (prefix, len(missing_a)))
+        if ablock is None:
+            print('   %s(nota: armada es multi-SoC; listado filtrado por palabras clave y máx. 10)' % prefix)
+            KEYW = [soc.lower(), 'odin', 'retroid', 'rp5', 'aoss', 'soccp', 'cesta', 'disp']
+            filt = [n for n in missing_a if any(k in n.lower() for k in KEYW)]
+            shown = sorted(filt)[:10]
+            for n in shown:
+                print('     %s- %s' % (prefix, n))
+            if len(filt) > 10:
+                print('     %s(%d más…)' % (prefix, len(filt) - 10))
+        else:
+            for n in sorted(missing_a):
+                print('     %s- %s' % (prefix, n))
+
+    upstream = (set(rnames) if rnames else set()) | (set(anames) if anames else set())
+    solo = our_active - upstream
+    print('   %sSOLO nuestros: %d (no se listan)' % (prefix, len(solo)))
+    return rnames, anames, missing_r, missing_a
+
+rocknix_names, armada_names, missing_r, missing_a = soc_report(
+    'SM8750', 'patch_counts.txt', 'our_patches.txt', 'our_patches_disabled.txt',
+    'rocknix_patches.json')
+soc_report('SM8250', 'patch_counts_sm8250.txt', 'our_patches_sm8250.txt',
+           'our_patches_sm8250_disabled.txt', 'rocknix_patches_sm8250.json', prefix='[SM8250] ')
 
 # =========================================================
-# 4) MOVIMIENTO RECIENTE (últimos %d días)
+# 4) ZAVIYA (SteamOS ARM: SM8750 / SM8250)
 # =========================================================
-hdr('4) MOVIMIENTO RECIENTE (últimos %d días)' % dias)
+hdr('4) ZAVIYA (hashtagbasit/Zaviya — SteamOS para ARM)')
+
+zrel = rdjson('releases_zaviya.json')
+ziss = rdjson('issues_zaviya.json')
+zcom = rdjson('commits_zaviya.json')
+zrel0 = zrel[0] if isinstance(zrel, list) and zrel else {}
+zissues = [i for i in ziss if isinstance(i, dict) and 'pull_request' not in i] if isinstance(ziss, list) else []
+z_last = (zrel0.get('tag_name') or '?'), (zrel0.get('published_at') or '?')[:10]
+zaviya_summary = 'sin datos'
+if isinstance(zrel, list):
+    zaviya_summary = 'release %s (%s) | issues abiertos=%d' % (z_last[0], z_last[1], len(zissues))
+    if zissues:
+        i0 = zissues[0]
+        zaviya_summary += ' | ultimo: #%s %s' % (i0.get('number'), cut((i0.get('title') or ''), 70))
+    print('   %s' % zaviya_summary)
+    if isinstance(zcom, list) and zcom:
+        print('   ultimo commit: %s  %s' % ((zcom[0].get('sha') or '')[:7],
+              cut((zcom[0].get('commit', {}).get('message') or '').split('\n')[0], 100)))
+else:
+    print('   sin datos (sin red o error de API).')
+
+# =========================================================
+# 5) VIGILANCIA DE CHIPS SM8750 (Odin 3) / SM8250 (RP5)
+# =========================================================
+hdr('5) VIGILANCIA DE CHIPS SM8750 (Odin 3) / SM8250 (RP5) — cualquier cambio')
 
 KEYWORDS = ['kernel','mesa','turnip','mangohud','gamescope','fex','steam',
-            'suspend','sleep','s2idle','sm8750','odin','input','panel','hdr']
+            'suspend','sleep','s2idle','sm8750','sm8250','odin','retroid','rp5',
+            'pocket 5','cq8725','dts','dtb','devicetree','board',
+            'input','panel','hdr','steamos','zaviya']
+
+# Patrones explicitos de cada SoC: cualquier commit que los mencione se resalta.
+CHIP_PATTERNS = [
+    ('SM8750', re.compile(r'sm8750|cq8725|\bodin\s?3\b|odin3|odin-portal', re.I)),
+    ('SM8250', re.compile(r'sm8250|\brp5\b|retroid|pocket\s?5|sm8250p', re.I)),
+]
 
 def parse_iso(s):
     try:
@@ -675,11 +763,31 @@ def commits(name):
     return out
 
 repos = [
-    ('shuuri-labs/pocknix-os (main)', 'commits_pocknix.json'),
-    ('ROCKNIX/distribution (next)',   'commits_rocknix.json'),
-    ('armada-os/armada (main)',       'commits_armada.json'),
+    ('shuuri-labs/pocknix-os (main)',   'commits_pocknix.json'),
+    ('ROCKNIX/distribution (next)',     'commits_rocknix.json'),
+    ('armada-os/armada (main)',         'commits_armada.json'),
+    ('hashtagbasit/Zaviya (main)',      'commits_zaviya.json'),
 ]
 
+all_commits = []
+for label, fname in repos:
+    cs = commits(fname)
+    if cs is not None:
+        all_commits.extend((label, dt, sha, msg) for dt, sha, msg in cs)
+
+def chip_tags(msg):
+    return [tag for tag, pat in CHIP_PATTERNS if pat.search(msg)]
+
+chip_hits = [(label, dt, sha, msg, chip_tags(msg))
+             for label, dt, sha, msg in all_commits if chip_tags(msg)]
+chip_hits.sort(key=lambda x: x[1], reverse=True)
+print('   Commits que mencionan SM8750/SM8250 en los últimos %d días: %d' % (dias, len(chip_hits)))
+for label, dt, sha, msg, tags in chip_hits[:25]:
+    print('     [%s] %s  %s  %s  %s' % ('+'.join(tags), dt.strftime('%Y-%m-%d'), sha, cut(label, 26), cut(msg, 90)))
+if len(chip_hits) > 25:
+    print('     (%d más…)' % (len(chip_hits) - 25))
+
+hdr('6) MOVIMIENTO RECIENTE (últimos %d días)' % dias)
 for label, fname in repos:
     print()
     print('   %s:' % label)
@@ -693,7 +801,9 @@ for label, fname in repos:
         low = msg.lower()
         if not any(k in low for k in KEYWORDS):
             continue
-        print('     %s  %s  %s' % (dt.strftime('%Y-%m-%d'), sha, cut(msg, 100)))
+        tags = chip_tags(msg)
+        mark = ' [%s]' % '+'.join(tags) if tags else ''
+        print('     %s  %s  %s%s' % (dt.strftime('%Y-%m-%d'), sha, cut(msg, 100), mark))
         shown += 1
         if shown >= 8:
             break
@@ -701,9 +811,9 @@ for label, fname in repos:
         print('     (sin commits relevantes en la ventana)')
 
 # =========================================================
-# 5) DECKARD (rápido)
+# 7) DECKARD (rápido)
 # =========================================================
-hdr('5) DECKARD (holo-packages)')
+hdr('7) DECKARD (holo-packages)')
 
 if deck_entries is None:
     print('   sin datos (sin red o error al descargar el listado).')
@@ -751,8 +861,8 @@ if deck_entries is not None:
             deck_candidates.append(label)
 deck_msg = ', '.join(deck_candidates) if deck_candidates else 'ninguno'
 
-print('Resumen: kernel: %s | versiones a actualizar: %s | parches que faltan: ROCKNIX=%s, armada=%s | candidatos Deckard: %s' %
-      (kernel_msg, ver_msg, mr, ma, deck_msg))
+print('Resumen: kernel: %s | versiones a actualizar: %s | parches que faltan: ROCKNIX=%s, armada=%s | candidatos Deckard: %s | Zaviya: %s | commits chip (SM8750/SM8250): %d' %
+      (kernel_msg, ver_msg, mr, ma, deck_msg, zaviya_summary, len(chip_hits)))
 PYEOF
 
 exit 0
