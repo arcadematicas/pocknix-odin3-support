@@ -4,6 +4,12 @@
 # The plugin frontend (dist/index.js) is prebuilt and committed — no node at package build time.
 pkgname=pocknix-decky
 pkgver=0.1.0
+# 92 (26/12/2026): re-vendor Hooandee Panel de Control 0.119.0 (release 25/12,
+#     panel-de-control-v0.119.0). mako.py identico al 0.118.1, asi que el parche ARM MAKO
+#     (overlay panel-de-control-arm64-mako.patch) aplica limpio sin rebase; anclajes del
+#     script pocknix-panel-control-patch (power bridge/main.py, coercion 4->5, autoupd
+#     service.py) verificados. Cambios upstream: main.py, dist/index.js, game_force_close,
+#     game_freeze, product_analytics, bin/ryzenadj, docs/contract.
 # 91 (24/12/2026): NO habilitar pocknix-decky-update.timer por defecto. La ultima release
 #     estable (v4.0.0) rompe el frontend Steam arm64 (`TypeError ... reading 'jsx'`), y
 #     el timer volvia a instalarla al re-instalar/actualizar el paquete. Sin symlink en
@@ -66,7 +72,7 @@ pkgver=0.1.0
 # -84 (12/12/2026): OLED care usa el helper oled-refresher-run y expone lastError/lastMode.
 # -86 (16/12/2026): re-vendor Hooandee Panel de Control v0.110.0 (Eclipse, Horizon FSR4, UI).
 # -88 (22/12/2026): re-vendor Hooandee Panel de Control v0.116.0 (LSFG4/shaders desactivados en ARM).
-pkgrel=91
+pkgrel=92
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -141,7 +147,7 @@ package() {
   rm -f "${dest_css}/dist"/*.map
   find "${dest_css}" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-  # Hooandee's "Panel de Control" (v0.104.0, GPL-3.0): pure Python backend + prebuilt dist JS.
+  # Hooandee's "Panel de Control" (v0.119.0, GPL-3.0): pure Python backend + prebuilt dist JS.
   # This plugin self-updates, so pocknix-decky-sync seeds it ONLY when missing and never stomps
   # a user's own update; keep the folder name with the space — it is Decky's real plugin dir and
   # what the self-updater rewrites in place.

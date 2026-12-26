@@ -1,1 +1,6 @@
-panel-de-control-v0.118.1
+Panel de Control 0.119.0 vendored from Hooandee/panel-de-control (release panel-de-control-v0.119.0, 2026-12-25).
+Source: https://github.com/Hooandee/panel-de-control/releases/tag/panel-de-control-v0.119.0
+Asset: Panel.de.Control.zip
+Vendored into pocknix-decky as /usr/share/decky-plugins/Panel de Control (seed-only; plugin self-updates).
+ARM MAKO patch is applied at runtime by pocknix-panel-control-patch using
+/usr/share/pocknix/patches/panel-de-control-arm64-mako.patch (no local mako.py fork in this vendored copy).

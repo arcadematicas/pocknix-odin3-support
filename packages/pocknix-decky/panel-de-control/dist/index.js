@@ -1113,6 +1113,84 @@ var feature_measurements = {
 	]
 };
 var values = {
+	theme_area: [
+		"duo:home",
+		"duo:library",
+		"duo:search",
+		"duo:dock_games",
+		"duo:news",
+		"duo:media",
+		"duo:controllers",
+		"duo:profile",
+		"duo:friends",
+		"duo:chat",
+		"duo:multitask",
+		"duo:downloads",
+		"duo:power",
+		"duo:quick_menu",
+		"duo:dock_editor",
+		"duo:dock_saved",
+		"duo:cover_editor",
+		"duo:cover_saved",
+		"duo:group_editor",
+		"duo:group_saved",
+		"duo:group_import",
+		"duo:friends_playing",
+		"duo:friend_join",
+		"duo:friend_invite",
+		"duo:friend_write",
+		"duo:friend_page",
+		"duo:friend_note",
+		"duo:friend_favorite",
+		"duo:friend_request",
+		"duo:friend_game",
+		"duo:profile_activity",
+		"duo:profile_requests",
+		"duo:profile_add",
+		"duo:profile_status",
+		"duo:profile_game",
+		"duo:profile_settings",
+		"duo:account_switch",
+		"duo:desktop",
+		"duo:remote_play",
+		"duo:quick_switch",
+		"duo:showcase",
+		"duo:lock_screen",
+		"duo:keyboard",
+		"duo:game_page",
+		"duo:game_plugin",
+		"duo:game_achievements",
+		"duo:game_controller",
+		"duo:game_properties",
+		"duo:game_store",
+		"duo:game_workshop",
+		"duo:game_favorite",
+		"duo:game_verify",
+		"duo:game_hide",
+		"duo:game_uninstall",
+		"duo:game_cloud",
+		"duo:option_mode",
+		"duo:option_qam_style",
+		"duo:option_qam_tabs",
+		"duo:option_animations",
+		"duo:option_ring",
+		"duo:option_covers",
+		"duo:option_multiple_apps",
+		"duo:option_friends_playing",
+		"duo:option_sounds",
+		"duo:option_mute_game",
+		"duo:option_pause_game",
+		"duo:option_hide_uninstalled",
+		"duo:option_uninstalled_home",
+		"duo:option_uninstalled_library",
+		"duo:option_cover_marks",
+		"duo:option_friends_count",
+		"duo:option_keyboard_controls",
+		"duo:option_keyboard_backdrop",
+		"duo:option_library_shortcut",
+		"duo:option_showcase",
+		"duo:option_lock_screen"
+	],
 	feature: [
 		"set_auto_tdp",
 		"set_auto_tdp_config",
@@ -2794,6 +2872,7 @@ const getUpscalersJob = callable("get_upscalers_job");
 const cancelUpscalersJob = callable("cancel_upscalers_job");
 // A theme's menus over the running game freeze it meanwhile (py_modules/game_freeze.py).
 const pauseThemeGame = callable("pause_theme_game");
+const holdThemeGames = callable("hold_theme_games");
 const resumeThemeGame = callable("resume_theme_game");
 const getThemeHltb = callable("get_theme_hltb");
 const getThemeProtonDb = callable("get_theme_protondb");
@@ -12750,7 +12829,7 @@ const LANGUAGE_OPTIONS = [
 ];
 const SUPPORTED_LANGUAGES = LANGUAGE_OPTIONS.map(({ data }) => data);
 
-const STORAGE_KEY$1 = "panel-de-control-lang";
+const STORAGE_KEY$2 = "panel-de-control-lang";
 const languageListeners = new Set();
 // Spanish first - we value Spanish-speaking users. English is the fallback.
 const es$3 = {
@@ -17136,7 +17215,7 @@ function registerCatalog(catalogs) {
         Object.assign(DICTS[lang], catalogs[lang]);
 }
 function initialLang() {
-    const stored = readString(STORAGE_KEY$1);
+    const stored = readString(STORAGE_KEY$2);
     return SUPPORTED_LANGUAGES.includes(stored) ? stored : "es";
 }
 function getCurrentLanguage() {
@@ -17160,11 +17239,11 @@ const I18nProvider = ({ children }) => {
     SP_REACT.useEffect(() => {
         let cancelled = false;
         const trySeed = async () => {
-            if (cancelled || seeded.current || readString(STORAGE_KEY$1))
+            if (cancelled || seeded.current || readString(STORAGE_KEY$2))
                 return;
             seeded.current = true; // claim the one-shot before the await
             const raw = await readSteamLanguage();
-            if (cancelled || readString(STORAGE_KEY$1))
+            if (cancelled || readString(STORAGE_KEY$2))
                 return; // a choice may have landed
             if (raw === null) {
                 seeded.current = false; // couldn't read Steam → keep the default, retry next load
@@ -17172,7 +17251,7 @@ const I18nProvider = ({ children }) => {
             }
             const seed = steamLangToLang(raw);
             setLangState(seed);
-            writeString(STORAGE_KEY$1, seed);
+            writeString(STORAGE_KEY$2, seed);
             notifyLanguage();
         };
         const off = onPrefsHealed(() => {
@@ -17196,7 +17275,7 @@ const I18nProvider = ({ children }) => {
     }, []);
     const setLang = SP_REACT.useCallback((l) => {
         setLangState(l);
-        writeString(STORAGE_KEY$1, l);
+        writeString(STORAGE_KEY$2, l);
         notifyLanguage();
     }, []);
     const t = SP_REACT.useCallback((key, params) => {
@@ -45257,7 +45336,7 @@ async function restartGame(liveAppid, whileClosed) {
     return true;
 }
 
-const STORAGE_KEY = "pdc-upscalers-pending-installs";
+const STORAGE_KEY$1 = "pdc-upscalers-pending-installs";
 const POLL_MS$d = 2000;
 // The game is still closing, another job holds the service, or a checkpoint is being recovered: try again shortly.
 const TRANSIENT = new Set(["running", "busy", "transition_recovered", "transition_pending", "download_failed", "updating"]);
@@ -45270,7 +45349,7 @@ let working = false;
 let restored = false;
 function persist() {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([...pending$1.values()]));
+        localStorage.setItem(STORAGE_KEY$1, JSON.stringify([...pending$1.values()]));
     }
     catch { /* storage is a convenience: the in-memory queue still applies */ }
 }
@@ -45279,7 +45358,7 @@ function restore() {
         return;
     restored = true;
     try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY$1) ?? "[]");
         for (const item of Array.isArray(saved) ? saved : []) {
             if (item?.game?.appid && item.choice?.build && !pending$1.has(item.game.appid)) {
                 item.game.consent = null;
@@ -73837,6 +73916,9 @@ class MountScope {
         this.releases = new Set();
         this.closed = false;
     }
+    get ended() {
+        return this.closed;
+    }
     track(release) {
         if (typeof release !== "function")
             return () => { };
@@ -73914,15 +73996,28 @@ function scopedDevice(device, scope) {
 function scopedGames(games, scope) {
     let release = null;
     const forceClose = games.forceClose;
+    let releaseHeld = null;
+    const hold = games.hold;
     const upscalerBadge = games.upscalerBadge;
     const onBadges = games.onUpscalerBadges;
     return Object.freeze({
         ...(forceClose ? { forceClose: (appid) => forceClose.call(games, appid) } : {}),
-        pause: (ms) => {
+        pause: async (ms) => {
+            if (scope.ended)
+                return false;
             release ?? (release = scope.track(() => { void games.resume(); }));
             return games.pause(ms);
         },
         resume: () => games.resume(),
+        ...(hold ? {
+            hold: async (appids, ms) => {
+                // A renewal still on its way when the theme goes must not freeze anything again.
+                if (scope.ended)
+                    return null;
+                releaseHeld ?? (releaseHeld = scope.track(() => { void hold.call(games, [], 1); }));
+                return hold.call(games, appids, ms);
+            },
+        } : {}),
         howLongToBeat: (appid, name) => games.howLongToBeat(appid, name),
         protonDb: (appid) => games.protonDb(appid),
         ...(upscalerBadge ? { upscalerBadge: (appid) => upscalerBadge.call(games, appid) } : {}),
@@ -74032,7 +74127,7 @@ function payloadMatches(payload, descriptor) {
         && payload.sha256 === descriptor.sha256;
 }
 class ThemeExtensionRuntimeHost {
-    constructor({ artwork, options, client, doc, qam, library, navigation, evaluate = evaluateThemeExtensionBundle, log = (code) => console.warn(`[themes:${code}]`), ambient, storage, games, device, groups, actions, retireTheme, }) {
+    constructor({ artwork, options, client, doc, qam, library, navigation, evaluate = evaluateThemeExtensionBundle, log = (code) => console.warn(`[themes:${code}]`), ambient, storage, games, usage, device, groups, actions, retireTheme, }) {
         this.descriptors = null;
         this.descriptorRequest = null;
         this.retryDescriptorRefresh = false;
@@ -74055,6 +74150,7 @@ class ThemeExtensionRuntimeHost {
         this.actions = actions;
         this.storage = storage;
         this.games = games;
+        this.usage = usage;
         this.device = device;
         this.groups = groups;
         this.artwork = artwork;
@@ -74391,6 +74487,7 @@ class ThemeExtensionRuntimeHost {
                 ...(this.storage ? { storage: this.storage.forTheme(selection.descriptor.catalogId) } : {}),
                 ...(this.device ? { device: scopedDevice(this.device, scope) } : {}),
                 ...(this.games ? { games: scopedGames(this.games, scope) } : {}),
+                ...(this.usage ? { usage: this.usage.forTheme(selection.descriptor.catalogId) } : {}),
                 ...(this.groups ? { groups: scopedGroups(this.groups, scope) } : {}),
                 ...(this.actions ? { actions: scopedActions(this.actions, selection.descriptor.catalogId, scope) } : {}),
                 ...(artwork ? { artwork: scopedArtwork(artwork, scope) } : {}),
@@ -74760,7 +74857,7 @@ function createSteamRuntimeBridge(getSteamDocument, createManager = (doc) => new
         dispose: release,
     };
 }
-function startThemesRuntime({ artwork, options, client, getSteamDocument, getQamDocument, subscribeQamDocument, subscribePackageChanges, subscribeRefreshMoments, library = createThemeLibraryAccess(), navigation = createThemeNavigationAccess(), evaluate, log, createManager, ambient, storage, games, device, groups, actions, retireTheme, loadClassMap, }) {
+function startThemesRuntime({ artwork, options, client, getSteamDocument, getQamDocument, subscribeQamDocument, subscribePackageChanges, subscribeRefreshMoments, library = createThemeLibraryAccess(), navigation = createThemeNavigationAccess(), evaluate, log, createManager, ambient, storage, games, usage, device, groups, actions, retireTheme, loadClassMap, }) {
     let releaseClassBridge = () => { };
     let classBridgeReady = !loadClassMap;
     const qam = getQamDocument && subscribeQamDocument
@@ -74780,6 +74877,7 @@ function startThemesRuntime({ artwork, options, client, getSteamDocument, getQam
         ambient,
         storage,
         games,
+        usage,
         device,
         groups,
         actions,
@@ -76976,6 +77074,20 @@ function decimalAppId(appid) {
 function hoursOrNull(value) {
     return typeof value === "number" && Number.isFinite(value) && value > 0 && value < 100000 ? value : null;
 }
+function heldGames(reply) {
+    if (typeof reply !== "object" || reply === null)
+        return null;
+    const { supported, frozen, memory } = reply;
+    if (supported !== true || !Array.isArray(frozen))
+        return null;
+    const { available, total } = (typeof memory === "object" && memory !== null ? memory : {});
+    const known = typeof available === "number" && Number.isFinite(available) && available >= 0
+        && typeof total === "number" && Number.isFinite(total) && total > 0;
+    return {
+        frozen: frozen.filter((id) => typeof id === "string" && /^[1-9]\d{0,19}$/.test(id)),
+        memory: known ? { available, total } : null,
+    };
+}
 const RESULTS = new Set(["not_found", "terminated", "killed", "failed"]);
 function createThemeGamesAccess(backend) {
     const close = backend.forceClose;
@@ -76995,10 +77107,25 @@ function createThemeGamesAccess(backend) {
             }
         }
         : undefined;
+    const holdGames = backend.hold;
+    const hold = holdGames
+        ? async (appids, ms) => {
+            if (!Array.isArray(appids) || !Number.isFinite(ms) || (ms <= 0 && appids.length))
+                return null;
+            const ids = appids.map(decimalAppId).filter((id) => id !== null);
+            try {
+                return heldGames(await holdGames.call(backend, ids, Math.max(1, Math.round(ms))));
+            }
+            catch {
+                return null;
+            }
+        }
+        : undefined;
     const badge = backend.upscalerBadge;
     const subscribe = backend.subscribeUpscalerBadges;
     return Object.freeze({
         ...(forceClose ? { forceClose } : {}),
+        ...(hold ? { hold } : {}),
         ...(badge ? {
             upscalerBadge(appid) {
                 const id = decimalAppId(appid);
@@ -77082,6 +77209,41 @@ function createThemeGamesAccess(backend) {
             }
         },
     });
+}
+
+const AREAS = new Set(contract.values.theme_area);
+const STORAGE_KEY = "pdc-theme-usage";
+function countedOn(day) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+        if (saved?.day === day && Array.isArray(saved.areas))
+            return new Set(saved.areas);
+    }
+    catch { /* unreadable: the day starts again */ }
+    return new Set();
+}
+function createThemeUsage(today = () => new Date().toDateString()) {
+    let counted = new Set(), day = "";
+    return {
+        forTheme: catalogId => Object.freeze({
+            record(area) {
+                const value = `${catalogId.replace(/^hooandee-/, "")}:${area}`, now = today(), allowed = analyticsConsent();
+                if (now !== day) {
+                    day = now;
+                    counted = countedOn(day);
+                }
+                // Nothing is remembered before the preference is known: the theme names the part again next time.
+                if (!allowed || counted.has(value) || !AREAS.has(value))
+                    return;
+                counted.add(value);
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({ day, areas: [...counted] }));
+                }
+                catch { /* counted in memory */ }
+                trackProductEvent("theme_area_used", value, allowed);
+            },
+        }),
+    };
 }
 
 // Translate the existing tab without replacing its registration or content lifecycle.
@@ -77388,7 +77550,8 @@ var index = definePlugin(() => {
         subscribeQamDocument: onQamDocument,
         ambient: ambientThemeChannel,
         storage: createThemeStorage({ get: getThemeStorage, set: setThemeStorage }),
-        games: createThemeGamesAccess({ forceClose: forceCloseGame, pause: pauseThemeGame, resume: resumeThemeGame, howLongToBeat: getThemeHltb, protonDb: getThemeProtonDb, upscalerBadge: coverBadgeFor, subscribeUpscalerBadges: subscribeCoverBadges }),
+        usage: createThemeUsage(),
+        games: createThemeGamesAccess({ forceClose: forceCloseGame, pause: pauseThemeGame, resume: resumeThemeGame, hold: holdThemeGames, howLongToBeat: getThemeHltb, protonDb: getThemeProtonDb, upscalerBadge: coverBadgeFor, subscribeUpscalerBadges: subscribeCoverBadges }),
         subscribePackageChanges: onThemePackagesChanged,
         subscribeRefreshMoments: listener => subscribeThemeRefreshMoments(() => {
             layout.schedule();
