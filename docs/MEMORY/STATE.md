@@ -1,3 +1,8 @@
+## 27/12/2026 — Falsos positivos del chivato diario corregidos (armada SM8750 + hakuX), pusheado
+- **armada (`tools/check-upstream.sh` + `.waived`)**: comparación por contenido (subjects/ficheros normalizados) contra `kernel-next` vía `git archive` (sin checkout), con degradación elegante + `AVISO` si la ref falta. Los 13 "FALTAN" del 27/12: 11 ya presentes por contenido con otro nombre (`0081`-`0084`, `0086`-`0089`, `0533`-`0535`), 2 waivers documentados (`0038b`/`0049c`: nuestro 7.3.11 mantiene chip-id A830 `0x44050000`; upstream cambió a `0x44050001`, aplicar sería regresivo). Resultado: `FALTAN de armada (reales): 0`, `ROCKNIX=0, armada=0`. Nota en `docs/PENDIENTE-PARCHES-ARMADA-20261227.md`.
+- **hakuX (`tools/watch-hakux.sh`)**: ruta real del PKGBUILD (`pocknix-os/packages/shared/libretro-hakux/PKGBUILD`) y contraste con versión publicada en R2 (`r2:pocknix/shared/`); una ejecución ya no re-notifica `0.39.1` (`al día: 0.39.1 (PKGBUILD 0.39.1, R2 0.39.1)`).
+- **Portátil**: `~/bin/pocknix-mirror-sync.sh` exporta `kernel-next` en solo lectura a `$DST/os/kernel-next`; el informe diario del espejo da 0 faltantes reales. Commits `408cb86`, `82f042e`, `dd5170a` en `pocknix-odin3-support` master, pusheados a `arcadematicas` (`origin/master` = `dd5170a`).
+
 # STATE — CalvOS / AYN Odin 3 / DeckStation
 - **DEVICE ÚNICO (24/12/2026)**: solo existe la AYN Odin 3 Portal (192.168.4.26, Tailscale 100.126.142.62). El antiguo "Odin" (192.168.4.22) ya no existe — ignora menciones viejas a "la Odin".
 
