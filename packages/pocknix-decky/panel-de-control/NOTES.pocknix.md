@@ -109,3 +109,25 @@ que `flags` sigue llevando `root`.
 
 Vigilancia: `tools/check-hooandee.sh` (enganchado a `check-upstream-daily.sh`), que compara
 `VENDORED` con el último release y marca `<<< ACTUALIZAR`.
+
+## 0.119.1 (re-vendorizado 27/12/2026)
+
+- Actualizado desde `panel-de-control-v0.119.0` a `panel-de-control-v0.119.1`
+  (release 26/12/2026, asset `Panel.de.Control.zip`).
+- Upstream toca 46 ficheros respecto a 0.119.0: `main.py`, `dist/index.js`,
+  `package.json`, `bin/ryzenadj`, recetas de juegos, `shared/upscalers/catalog.json`,
+  contrato analytics y multiples modulos py (`auto_tdp`, `device_profiles/quirks`,
+  `fans/*`, `hud_v2/*`, `kiosk/native/*`, `tdp/*`, `upscalers/*` incluido `mako.py`,
+  `self_updater.py`, `journal.py`, `pdc_report/collector.py`, `product_analytics.py`,
+  accesorios JSAUX Pixel). Ficheros nuevos upstream: `py_modules/plugin_copies.py`
+  y `py_modules/accessories/jsaux_pixel/sleep_guard.py`.
+- `py_modules/upscalers/mako.py` CAMBIA en 0.119.1 (a diferencia de 0.118.1->0.119.0),
+  pero el parche ARM MAKO de runtime (`overlay/usr/share/pocknix/patches/panel-de-control-arm64-mako.patch`)
+  aplica limpio (`patch -p1 --forward --dry-run`, hunks con offsets, sin rechazos).
+- Anclajes del script `pocknix-panel-control-patch` verificados en 0.119.1:
+  hook power bridge en `main.py` (`_recover_tdp_startup_state` + `_probe_tdp_backend`,
+  1 ocurrencia), coercion 4->5 al guardar perfil en `mako.py` (ancla `ENGINE4_OLD`,
+  1 ocurrencia) y bloqueo auto-updater MAKO en ARM en `service.py:refresh_engine`
+  (ancla `AUTOUPD_OLD`, 1 ocurrencia). Ninguno presente de antemano.
+- No se empaqueta MAKO upstream x86_64; el Renderer arm64 5.0.0 de Ken5998 lo
+  instala el propio plugin y el parche de runtime se reaplica tras autoupdate.

@@ -4,6 +4,16 @@
 # The plugin frontend (dist/index.js) is prebuilt and committed — no node at package build time.
 pkgname=pocknix-decky
 pkgver=0.1.0
+# 93 (27/12/2026): re-vendor Hooandee Panel de Control 0.119.1 (release 26/12,
+#     panel-de-control-v0.119.1). Upstream toca 46 ficheros (main.py, dist/index.js,
+#     package.json, bin/ryzenadj, recetas, catalogo upscalers, analytics contract y
+#     multiples py_modules: auto_tdp, device_profiles/quirks, fans, hud_v2, kiosk/native,
+#     tdp, upscalers incluido mako.py, self_updater, journal, pdc_report, product_analytics,
+#     JSAUX Pixel; nuevos plugin_copies.py y accessories/jsaux_pixel/sleep_guard.py).
+#     mako.py cambia respecto a 0.119.0 pero el parche ARM MAKO runtime
+#     (overlay panel-de-control-arm64-mako.patch) aplica limpio (offsets, sin rechazos);
+#     anclajes del script pocknix-panel-control-patch verificados (power bridge/main.py,
+#     coercion 4->5 mako.py, autoupd service.py).
 # 92 (26/12/2026): re-vendor Hooandee Panel de Control 0.119.0 (release 25/12,
 #     panel-de-control-v0.119.0). mako.py identico al 0.118.1, asi que el parche ARM MAKO
 #     (overlay panel-de-control-arm64-mako.patch) aplica limpio sin rebase; anclajes del
@@ -72,7 +82,7 @@ pkgver=0.1.0
 # -84 (12/12/2026): OLED care usa el helper oled-refresher-run y expone lastError/lastMode.
 # -86 (16/12/2026): re-vendor Hooandee Panel de Control v0.110.0 (Eclipse, Horizon FSR4, UI).
 # -88 (22/12/2026): re-vendor Hooandee Panel de Control v0.116.0 (LSFG4/shaders desactivados en ARM).
-pkgrel=92
+pkgrel=93
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -147,7 +157,7 @@ package() {
   rm -f "${dest_css}/dist"/*.map
   find "${dest_css}" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-  # Hooandee's "Panel de Control" (v0.119.0, GPL-3.0): pure Python backend + prebuilt dist JS.
+  # Hooandee's "Panel de Control" (v0.119.1, GPL-3.0): pure Python backend + prebuilt dist JS.
   # This plugin self-updates, so pocknix-decky-sync seeds it ONLY when missing and never stomps
   # a user's own update; keep the folder name with the space — it is Decky's real plugin dir and
   # what the self-updater rewrites in place.
