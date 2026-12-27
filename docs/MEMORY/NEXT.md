@@ -51,6 +51,9 @@
 
 # NEXT — cola de trabajo (2026-12-04)
 
+> **27/12/2026 — Deckard permanente en el árbol**: steam 87 (-deckard + guard linux_arm64_beta_* + pocknix-deckard-seed) y decky 93 (comentario del gating) commiteados y pusheados (`2852afbc`, `102536a4`); deckard-steam-rel en el chivato. Pendiente al despertar la Portal: instalar 87+93 y validar el boot con -deckard (hot-patches bks `.bak-20261227` como respaldo); luego evaluar los paquetes Deckard nuevos (gamescope 3.17.2-3, mangohud 0.8.5.rc1, mesa 27.0.0_devel, vulkan-layers, gamescope-wsi). El 93 viejo (Panel 0.119.1, loader v3.3.1) quedó en ~/backups/pocknix-os-rollback-20261227/; su reprise será el 94.
+
+
 > **21/12/2026 — WTune AppImage ARM64**: `wtune-bin 1.0.1-1` + `pocknix-store 0.1.0-10` (catalogo Desktop mode) publicados en `[pocknix-shared]`; AppImage en R2 `wtune/1.0.1/` (sha256 `699411f8...b64929b`). **Instalado y validado en la Portal** (ventana OpenGL 1100x660, audio 44,1 kHz, mando Xbox 360, 0 cortes; snapshot 0031); pendiente solo uso normal. Ver `docs/WTUNE.md`.
 
 > **19/12/2026 — CalvOS Control**: prototipo QML instalado en Portal (`calvos-control 0.1.0-1`, rama `calvos-control`); `--welcome` + `--tools` (SSH/Compartir/Syncthing) cargan en Wayland/offscreen. Falta revisar aspecto en pantalla y migrar módulos de Tools.

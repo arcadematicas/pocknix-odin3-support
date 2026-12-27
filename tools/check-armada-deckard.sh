@@ -15,7 +15,10 @@
 #      https://holo-packages.steamos.cloud/archlinux-deckard-hotfixes/
 #      Interesa sobre todo: deckard-mesa-linux-aarch64, deckard-mesa-android,
 #      deckard-vulkan-layers-linux-aarch64, deckard-audio-config, deckard-hw-support,
-#      mangohud, steamos-manager, linux-72-deckard, scx-scheds.
+#      mangohud, steamos-manager, linux-72-deckard, scx-scheds,
+#      deckard-steam-rel (cliente Steam Deckard: payload steam.tar.zst sobre
+#      ~/.local/share/Steam; canal linux_arm64_beta_* que pocknix-steam protege y
+#      siembra con pocknix-deckard-seed).
 #
 # SOLO INFORMA (no cambia nada). Salida clara en espanol. Pensado para lanzarlo a
 # mano o desde un cron/timer.
@@ -91,7 +94,7 @@ DECKARD_URL="https://holo-packages.steamos.cloud/archlinux-deckard-hotfixes/"
 
 # Paquetes de interes (primer nivel de packages/<algo>/ para armada; nombre de paquete para Deckard)
 INTERES_ARMADA="gamescope gamescope-session gamescope-session-steam inputplumber mangohud kernel kwin powerdevil plasma-mobile umtp-responder networkmanager wpa_supplicant steamos-manager scx-scheds mesa mesa-x86 fex fex-rootfs-archlinux proton-cachyos lepton"
-INTERES_DECKARD="deckard-mesa-linux-aarch64 deckard-mesa-android deckard-vulkan-layers-linux-aarch64 deckard-audio-config deckard-hw-support mangohud steamos-manager linux-72-deckard scx-scheds"
+INTERES_DECKARD="deckard-mesa-linux-aarch64 deckard-mesa-android deckard-vulkan-layers-linux-aarch64 deckard-audio-config deckard-hw-support mangohud steamos-manager linux-72-deckard scx-scheds deckard-steam-rel"
 
 # Token de la API de GitHub. Orden de precedencia:
 #   1) $GITHUB_TOKEN   2) $GH_TOKEN
