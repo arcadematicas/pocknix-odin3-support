@@ -16,9 +16,9 @@ theme_name="Hooandee Eclipse"
 theme_dir="${themes_dir}/${theme_name}"
 steam_dir="${user_home}/.steam/steam"
 
-theme_version="0.3.7"   # version pineada = nuestro canal de actualizacion
+theme_version="0.3.8"   # version pineada = nuestro canal de actualizacion
 theme_url="https://hooandee.github.io/panel-de-control/themes/v1/hooandee-eclipse/${theme_version}/theme.zip"
-theme_sha256="305f4c8d68cfe57169885abf01fe4297c913b33257abd436164600c1ff8c9ebd"
+theme_sha256="9d54b592e85cd5cce15dfe0354b43f6395601e6d7158a090ece41d17519c6312"
 
 # Optional fallback of the deckthemes class mappings (the plugin downloads its own once
 # online; this is only used when it has none yet, e.g. a first boot while offline).
