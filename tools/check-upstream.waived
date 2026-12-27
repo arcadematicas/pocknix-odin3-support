@@ -36,22 +36,14 @@ armada|1022-wifi-ath12k-split-WCN7860-scans-by-firmware-ranges|pendiente: hay qu
 armada|1023-wifi-ath12k-protect-TX-during-associated-range-scans|idem (va con 1022)
 armada|0037-arm64-dts-qcom-sm8750-add-CPU-thermal-cooling|en nuestro arbol como 0075-...add-CPU-thermal-cooling
 
-# --- falsos positivos armada SM8750: mismos parches con otro nombre en nuestro arbol (26/12) ---
-# Mapeo de nombres de armada -> nuestro arbol / kernel-next; 0533/0534/0535 ya viven en
-# kernel-next (40-armada-upstream) y no estan en la rama odin3-sm8750.
-armada|0038b-arm64-dts-qcom-sm8750-keep-the-A830-chip-id-0x44050000.patch|en nuestro arbol como 0038-arm64-dts-qcom-sm8750-add-GPU-nodes.patch
-armada|0049c-drm-msm-a8xx-accept-the-A830-chip-id-0x44050000.patch|en nuestro arbol como 0049-drm-msm-a8xx-add-adreno-830-catalog.patch
-armada|0081-ASoC-wcd939x-fix-headphone-analog-volume-controls.patch|en nuestro arbol como 2109-ASoC-wcd939x-fix-headphone-analog-volume-controls-armada.patch
-armada|0082-ASoC-wcd939x-sdw-program-the-class-H-port-window.patch|en nuestro arbol como 2603-ASoC-wcd939x-sdw-program-the-class-H-port-window.patch
-armada|0083-ASoC-wcd-clsh-run-the-class-H-start-up-only-once.patch|en nuestro arbol como 2604-ASoC-wcd-clsh-run-the-class-H-start-up-only-once.patch
-armada|0084-ASoC-wcd-common-skip-the-interrupt-loop-without-a-regmap.patch|en nuestro arbol como 2600-ASoC-wcd-common-skip-the-interrupt-loop-without-a-regmap.patch
-armada|0086-soundwire-qcom-add-an-optional-SSP-period.patch|en nuestro arbol como 2602-soundwire-qcom-add-an-optional-SSP-period.patch
-armada|0087-ASoC-wcd939x-read-the-codec-version-once-it-is-on-the-bus.patch|en nuestro arbol como 2114-ASoC-wcd939x-read-the-codec-version-once-armada.patch
-armada|0088-ASoC-wcd939x-fix-the-first-impedance-ramp-on-HPH_L.patch|en nuestro arbol como 2115-ASoC-wcd939x-fix-the-first-impedance-ramp-on-HPH_L-armada.patch
-armada|0089-ASoC-wcd939x-reset-an-untrimmed-codec-once-the-SoundWire-bus-runs.patch|en nuestro arbol como 2605-ASoC-wcd939x-reset-an-untrimmed-codec-once-the-SoundWire-bus-runs.patch
-armada|0533-soc-qcom-apr-publish-the-GPR-callback-before-client-probe.patch|ya en kernel-next (40-armada-upstream)
-armada|0534-ASoC-qdsp6-q6apm-ask-for-the-spf-state-again-until-the-dsp-answers.patch|ya en kernel-next (40-armada-upstream)
-armada|0535-misc-fastrpc-fix-use-after-free-of-fastrpc_user-in-dma-buf-ops.patch|ya en kernel-next (40-armada-upstream)
+# --- falsos positivos armada SM8750 (analisis por contenido 27/12) ---
+# check-upstream compara el bloque SM8750 por subject/slug contra kernel-next
+# (rama viva de la Portal), no por nombre contra el checkout 7.2.x: los 11
+# portados (0081-0089, 0533-0535) se detectan por contenido, sin waiver.
+# Unicos 2 no aplicables: nuestro 7.3.11 ya lleva el chip-id A830 0x44050000
+# (0038/0049); upstream paso a 0x44050001 y a8xx_catalog.c no existe en 7.3.11.
+armada|0038b-arm64-dts-qcom-sm8750-keep-the-A830-chip-id-0x44050000.patch|ya cubierto por nuestros 0038/0049 con chip-id 0x44050000; upstream cambió a 0x44050001; aplicar sería regresivo
+armada|0049c-drm-msm-a8xx-accept-the-A830-chip-id-0x44050000.patch|ya cubierto por nuestros 0038/0049 con chip-id 0x44050000; upstream cambió a 0x44050001; aplicar sería regresivo
 
 # --- SM8250 (RP5): revisados el 26/12 contra linux-7.2 + nuestra pila ---
 # Falsos positivos armada: el contenido ya esta en otro parche nuestro con otro nombre.

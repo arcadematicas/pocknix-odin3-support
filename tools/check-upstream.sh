@@ -146,6 +146,40 @@ printf '%s\t%s\n' "TOTAL" "$total_8250" >> "$TMP/patch_counts_sm8250.txt"
 ( cd "$REPO/kernel/sm8250/patches" 2>/dev/null && ls */*.patch.disabled 2>/dev/null ) \
   | xargs -r -n1 basename | sed 's/\.disabled$//' | sort > "$TMP/our_patches_sm8250_disabled.txt"
 
+# ---------------------------------------------------------------------------
+# Contenido de nuestros parches SM8750 para comparar armada por subject/slug.
+# kernel-next es la rama viva del kernel de la Portal (7.3.x); el checkout puede
+# estar en odin3-sm8750 (7.2.x) o ser un espejo sin .git utilizable.
+# Nunca se cambia de rama: solo git archive / lectura de ficheros.
+# ---------------------------------------------------------------------------
+KNEXT_REF="${KNEXT_REF:-kernel-next}"
+OUR_CONTENT="$TMP/our_content"
+KNEXT_SOURCE=""
+KNEXT_DEGRADED=0
+mkdir -p "$OUR_CONTENT"
+
+if git -C "$REPO" rev-parse --verify -q "$KNEXT_REF" >/dev/null 2>&1; then
+  # Clon git con la ref: exportamos solo el arbol de parches (sin checkout).
+  if git -C "$REPO" archive "$KNEXT_REF" kernel/sm8750/patches 2>/dev/null \
+       | tar -x -C "$OUR_CONTENT" 2>/dev/null; then
+    KNEXT_SOURCE="$KNEXT_REF (git archive)"
+  fi
+fi
+mkdir -p "$OUR_CONTENT/kernel/sm8750"
+if [ -z "$KNEXT_SOURCE" ] && [ -d "$REPO/kernel-next/kernel/sm8750/patches" ]; then
+  # Espejo de solo lectura: el sync exporta este arbol sin .git.
+  cp -a "$REPO/kernel-next/kernel/sm8750/patches" "$OUR_CONTENT/kernel/sm8750/patches"
+  KNEXT_SOURCE="export kernel-next (espejo)"
+fi
+if [ -z "$KNEXT_SOURCE" ] && [ -d "$REPO/kernel/sm8750/patches" ]; then
+  # Degradado: solo tenemos el checkout actual; avisar en el informe.
+  cp -a "$REPO/kernel/sm8750/patches" "$OUR_CONTENT/kernel/sm8750/patches"
+  KNEXT_SOURCE="checkout actual (SIN $KNEXT_REF)"
+  KNEXT_DEGRADED=1
+fi
+printf '%s\n' "$KNEXT_SOURCE" > "$TMP/knEXT_source.txt"
+printf '%s\n' "$KNEXT_DEGRADED" > "$TMP/knEXT_degraded.txt"
+
 # pkgver de nuestros PKGBUILD
 : > "$TMP/our_pkg.txt"
 for pkg in "${PKGS[@]}"; do
@@ -233,6 +267,35 @@ curl_raw "https://raw.githubusercontent.com/armada-os/armada/main/packages/kerne
 curl_gh "https://api.github.com/repos/armada-os/armada/contents/packages/kernel/patches" \
   "$TMP/armada_patches.json" >/dev/null
 
+# Descargar los parches del bloque SM8750 del series para comparar por subject.
+# En paralelo para no alargar el diario; cache opcional del clon upstream-check.
+curl_armada_patch() {
+  local name="$1" out="$TMP/armada_patches/$1"
+  curl_raw "https://raw.githubusercontent.com/armada-os/armada/main/packages/kernel/patches/$name" "$out" >/dev/null
+}
+export -f curl_armada_patch curl_raw
+export TMP
+mkdir -p "$TMP/armada_patches"
+ARMADA_LOCAL="${ARMADA_LOCAL:-$HOME/pocknix-odin3-project/upstream-check/armada/packages/kernel/patches}"
+if grep -q '^# =* SM8750' "$TMP/armada_series.txt" 2>/dev/null; then
+  sed -n '/^# =* SM8750/,/^# =/p' "$TMP/armada_series.txt" \
+    | grep -v '^[[:space:]]*#' | sed 's/#.*$//' | tr -d '\r' \
+    | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep '\.patch$' \
+    | sort -u > "$TMP/armada_wanted.txt"
+else
+  grep -v '^[[:space:]]*#' "$TMP/armada_series.txt" 2>/dev/null \
+    | sed 's/#.*$//' | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
+    | grep '\.patch$' | sort -u > "$TMP/armada_wanted.txt"
+fi
+if [ -d "$ARMADA_LOCAL" ]; then
+  while IFS= read -r name; do
+    [ -r "$ARMADA_LOCAL/$name" ] && cp "$ARMADA_LOCAL/$name" "$TMP/armada_patches/$name"
+  done < "$TMP/armada_wanted.txt"
+fi
+while IFS= read -r name; do
+  [ -s "$TMP/armada_patches/$name" ] || printf '%s\n' "$name"
+done < "$TMP/armada_wanted.txt" | xargs -r -P 8 -I{} bash -c 'curl_armada_patch "$@"' _ {}
+
 # ---------------------------------------------------------------------------
 # Red: commits recientes (GitHub API)
 # ---------------------------------------------------------------------------
@@ -258,13 +321,15 @@ curl_raw "https://holo-packages.steamos.cloud/archlinux-deckard-hotfixes/" "$TMP
 # ---------------------------------------------------------------------------
 # Informe (parseo en python3)
 # ---------------------------------------------------------------------------
-python3 - "$TMP" "$DIAS" "$WAIVED" "$VK_LAYERS_OUR" <<'PYEOF'
+python3 - "$TMP" "$DIAS" "$WAIVED" "$VK_LAYERS_OUR" "$KNEXT_SOURCE" "$KNEXT_DEGRADED" <<'PYEOF'
 import sys, os, re, json, urllib.parse, datetime
 
 tmp = sys.argv[1]
 dias = int(sys.argv[2]) if len(sys.argv) > 2 else 21
 waived_path = sys.argv[3] if len(sys.argv) > 3 else ''
 vk_layers_our = sys.argv[4] if len(sys.argv) > 4 else '?'
+knext_source = sys.argv[5] if len(sys.argv) > 5 else '?'
+knext_degraded = sys.argv[6] == '1' if len(sys.argv) > 6 else False
 
 PKGS = ['mesa', 'pocknix-turnip-arm', 'mangohud', 'fex-emu', 'gamescope', 'inputplumber']
 
@@ -348,6 +413,79 @@ def is_waived(repo, name):
     for wname, _ in waivers.get(repo, []):
         if name == wname or name.startswith(wname):
             return True
+    return False
+
+# ---- comparación de parches por CONTENIDO (subject / slug normalizado) ------
+def norm_key(s):
+    s = re.sub(r'\[PATCH[^\]]*\]', ' ', s or '')
+    s = re.sub(r'[^a-z0-9]+', ' ', s.lower())
+    return re.sub(r'\s+', ' ', s).strip()
+
+def patch_subject(body):
+    """Subject: de un parche (incluye línea de continuación si el subject está partido)."""
+    lines = (body or '').splitlines()
+    for i, line in enumerate(lines[:40]):
+        m = re.match(r'^Subject:\s*(.*)$', line)
+        if m:
+            subj = m.group(1)
+            j = i + 1
+            while j < len(lines) and re.match(r'^\s+\S', lines[j]) \
+                  and not re.match(r'^\s*(From|Date|To|Cc|---|diff)\b', lines[j]):
+                subj += ' ' + lines[j].strip()
+                j += 1
+            return norm_key(subj)
+    return ''
+
+def patch_slug(fname):
+    """Slug del nombre, sin número de orden ni sufijo -armada (para diffs planos)."""
+    s = os.path.basename(fname)
+    s = re.sub(r'\.disabled$', '', s)
+    s = re.sub(r'\.patch$', '', s, flags=re.I)
+    s = re.sub(r'^\d+[a-z]?[-_]', '', s)
+    s = re.sub(r'[-_](armada|armada.os)$', '', s, flags=re.I)
+    return norm_key(s)
+
+def load_our_content_keys():
+    """Subjects + slugs de nuestros parches SM8750 (kernel-next o fallback)."""
+    root = os.path.join(tmp, 'our_content', 'kernel', 'sm8750', 'patches')
+    subjects, slugs = set(), set()
+    for dirpath, _, files in os.walk(root):
+        for fn in files:
+            if not fn.endswith(('.patch', '.patch.disabled')):
+                continue
+            p = os.path.join(dirpath, fn)
+            try:
+                with open(p, 'r', encoding='utf-8', errors='replace') as f:
+                    body = f.read()
+            except Exception:
+                continue
+            subj = patch_subject(body)
+            if subj:
+                subjects.add(subj)
+            slug = patch_slug(fn)
+            if slug:
+                slugs.add(slug)
+    return {'subjects': subjects, 'slugs': slugs}
+
+def armada_subject(fname):
+    try:
+        with open(os.path.join(tmp, 'armada_patches', fname), 'r',
+                  encoding='utf-8', errors='replace') as f:
+            return patch_subject(f.read())
+    except Exception:
+        return ''
+
+def content_present(fname, arm_subj, our_keys):
+    """True si el parche de armada ya está en nuestro árbol con otro nombre/ruta."""
+    slug = patch_slug(fname)
+    if slug and slug in our_keys['slugs']:
+        return True
+    if arm_subj:
+        if arm_subj in our_keys['subjects']:
+            return True
+        for s in our_keys['subjects']:
+            if len(arm_subj) >= 25 and len(s) >= 25 and (arm_subj in s or s in arm_subj):
+                return True
     return False
 
 def parse_armada_series(name, soc='SM8750'):
@@ -618,6 +756,8 @@ def patch_names(name):
         return []
     return [x['name'] for x in j if isinstance(x, dict) and x.get('type') == 'file']
 
+our_keys = load_our_content_keys()
+
 def soc_report(soc, counts_file, active_file, disabled_file, rocknix_json, prefix=''):
     """Compara los parches de un SoC contra ROCKNIX next y armada (bloque del series)."""
     our_active = set(l for l in (rd(active_file) or '').splitlines() if l.strip())
@@ -667,6 +807,32 @@ def soc_report(soc, counts_file, active_file, disabled_file, rocknix_json, prefi
     if anames is None:
         print('   %sarmada: sin datos (sin red o error de API).' % prefix)
         missing_a = None
+    elif soc == 'SM8750':
+        # Comparación por contenido (subject/slug) contra kernel-next, no por nombre
+        # contra el checkout activo: los portes viven con otros números/rutas.
+        by_name = our_active | our_disabled
+        missing_a, waived_a, present_content = [], [], []
+        for n in anames:
+            if n in by_name:
+                continue
+            if is_waived('armada', n):
+                waived_a.append(n)
+                continue
+            if content_present(n, armada_subject(n), our_keys):
+                present_content.append(n)
+                continue
+            missing_a.append(n)
+        print('   %sarmada (%s, por contenido contra %s): %d parches' %
+              (prefix, ascope, knext_source, len(anames)))
+        if knext_degraded:
+            print('   %sAVISO: kernel-next no disponible; comparado contra el checkout actual (puede haber falsos positivos)' % prefix)
+        print('   %sFALTAN de armada (reales): %d' % (prefix, len(missing_a)))
+        for n in sorted(missing_a):
+            print('     %s- %s' % (prefix, n))
+        if present_content:
+            print('   %sya presentes por contenido (otro nombre/ruta): %d' % (prefix, len(present_content)))
+        if waived_a:
+            print('   %somitidos por waiver: %d (ver check-upstream.waived)' % (prefix, len(waived_a)))
     else:
         missing_a = [n for n in anames if n not in our_active and n not in our_disabled and not is_waived('armada', n)]
         print('   %sarmada (%s): %d parches' % (prefix, ascope, len(anames)))
