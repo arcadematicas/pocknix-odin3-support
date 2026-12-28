@@ -40,7 +40,8 @@ pkgver=7.2.15
 # pkgrel 29 (20/12/2026): HBR3 en mdss_dp0_out (Armada #858) + 0627-0632 (DP-only/USB/xHCI) para Dock Portal USB3 + carga. 0623 queda solo UCSI.
 # pkgrel 30 (20/12/2026): fuera 0906 (invertia USB_CHARGE_ENABLE); el firmware stock Portal 9130mAh usa polaridad normal activa-alta.
 # pkgrel 31 (20/12/2026): 0907 permite escribir input_current_limit de qcom-battmgr-usb (para subir el limite SDP 1.5A con el dock).
-pkgrel=31
+# pkgrel 32 (28/12/2026): 2130-2133 (mando: periodo de reporte y zona muerta del MCU, RX DMA corto) y paddles a 1 ms, tambien en la Portal.
+pkgrel=32
 pkgdesc="SM8750 kernel (stock ${pkgver} + ROCKNIX patch stack, SoC board dtbs) — packaged from 'make kernel' output"
 arch=('aarch64')
 url="https://github.com/shuuri-labs/pocknix-os"

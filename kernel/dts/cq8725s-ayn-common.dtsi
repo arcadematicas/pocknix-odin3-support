@@ -106,6 +106,36 @@
 		pinctrl-0 = <&fan_pwm_default>;
 	};
 
+	/*
+	 * The AYN Odin 3 and Odin 3 Portal have two extra back paddles (M1, M2) below the shoulder
+	 * triggers. They are plain active-low SoC TLMM GPIOs (M1 = GPIO_3,
+	 * M2 = GPIO_7), not on the gamepad MCU UART and not ADC (despite AYN's
+	 * Android "adckey"/keydetect.ko naming). Expose them as a gpio-keys
+	 * device emitting BTN_Z (M1, left) / BTN_C (M2, right); ROCKNIX's
+	 * InputPlumber map (ayn_mcu.yaml) already routes BTN_Z -> LeftPaddle1 and
+	 * BTN_C -> RightPaddle1. RE'd from the AYN Android keydetect driver
+	 * (gpio_request 515/519 = TLMM base 512 + offsets 3/7).
+	 */
+	gpio-keys-paddles {
+		compatible = "gpio-keys";
+		pinctrl-names = "default";
+		pinctrl-0 = <&paddle_keys_default>;
+
+		key-paddle-m1 {
+			label = "Back Paddle M1";
+			linux,code = <BTN_Z>;
+			gpios = <&tlmm 3 GPIO_ACTIVE_LOW>;
+			debounce-interval = <1>;
+		};
+
+		key-paddle-m2 {
+			label = "Back Paddle M2";
+			linux,code = <BTN_C>;
+			gpios = <&tlmm 7 GPIO_ACTIVE_LOW>;
+			debounce-interval = <1>;
+		};
+	};
+
 	gpio-keys {
 		compatible = "gpio-keys";
 
@@ -1443,6 +1473,13 @@
 		drive-strength = <8>;
 		bias-pull-down;
 	};
+
+	paddle_keys_default: paddle-keys-default-state {
+		pins = "gpio3", "gpio7";
+		function = "gpio";
+		bias-pull-up;
+		drive-strength = <2>;
+	};
 };
 
 &uart7 {
@@ -1468,6 +1505,8 @@
 };
 
 &uart15 {
+	/* At report-period 0 the MCU's frames leave no idle gap for the RX stale timeout. */
+	qcom,rx-dma-len = <4>;
 	status = "okay";
 
 	gamepad {
@@ -1478,6 +1517,8 @@
 		 * para dejar pasar el stick tal cual; nosotros aún conservamos el
 		 * default de 70 en el driver -> ver docs/pendientes. */
 		axis-range = <1024>;
+		/* MCU maximum, about 344 reports per second. */
+		report-period = <0>;
 
 		gamepad-name = "AYN Odin3 Gamepad";
 		gamepad-bus = <0x0003>;
