@@ -84,7 +84,8 @@ pkgver=0.2.0
 # pkgrel 85 (30/12/2026): /etc/armada/power-profiles.conf con [fan] min_pwm=0
 #   (Panel de Control, backend pocknix-pwm: sin el fichero cae a su floor 51 y el
 #   ventilador no puede pararse nunca; con 0 la curva silent llega a PWM 0).
-pkgrel=85
+# pkgrel 86 (31/12/2026): mando nativo (rsinput) en la Odin 3 y la Portal; InputPlumber no arranca con native-gamepad en el DT.
+pkgrel=86
 pkgdesc="CalvOS board support: SM8750 family (AYN Odin 3, KONKR Pocket FIT Elite) — board dispatch, input maps, audio UCM + Odin 3 daemons (OLED care, buttons, power/thermal, MangoHud toggle, splash, Steam UI watchdog, SteamOS session-manager shim)"
 install=pocknix-bsp-sm8750.install
 arch=('any')
@@ -142,6 +143,8 @@ build() {
   # Wrapper de binfmt para ELF x86/x86_64 -> FEX (ver fex/fex-run.c): precarga
   # libgcc_s/libstdc++ en el guest (guest thunks) y arregla el argv0 de binfmt.
   gcc -Wall -O2 -s -o "${srcdir}/fex-run" "${startdir}/fex/fex-run.c"
+  gcc -Wall -O2 -o "${srcdir}/rsinput-motion" "${startdir}/native-gamepad/rsinput-motion.c" -lm
+  gcc -Wall -O2 -o "${srcdir}/rsinput-paddles" "${startdir}/native-gamepad/rsinput-paddles.c"
 }
 
 package() {
@@ -249,6 +252,8 @@ package() {
   # powersave off, SSH on, Plasma rotation, sensor config).
   install -Dm755 "${sd}/odin3-post-boot-setup.sh"                "${bin}/odin3-post-boot-setup.sh"
   install -Dm755 "${sd}/udev/install-odin3-gamepad-perms.sh"     "${bin}/install-odin3-gamepad-perms.sh"
+  install -Dm755 "${srcdir}/rsinput-motion"                      "${bin}/rsinput-motion"
+  install -Dm755 "${srcdir}/rsinput-paddles"                     "${bin}/rsinput-paddles"
   # Helper del re-escaneo de InputPlumber: lo llama la unidad .service de mas
   # abajo cuando aparece tarde el mando interno (rsinput/UART, ~15 s).
   install -Dm755 "${sd}/udev/pocknix-inputplumber-rescan.sh"     "${bin}/pocknix-inputplumber-rescan"
@@ -309,6 +314,10 @@ package() {
     "${pkgdir}/usr/share/libalpm/hooks/90-pocknix-deckstation-guard.hook"
   install -Dm644 "${sd}/mangohud/mangohud-toggle-daemon.service"          "${unit}/mangohud-toggle-daemon.service"
   install -Dm644 "${sd}/power/pocknix-power-profile.service"              "${unit}/pocknix-power-profile.service"
+  install -Dm644 "${sd}/native-gamepad/pocknix-gamepad-motion.service"    "${unit}/pocknix-gamepad-motion.service"
+  install -Dm644 "${sd}/native-gamepad/pocknix-gamepad-paddles.service"   "${unit}/pocknix-gamepad-paddles.service"
+  install -Dm644 "${sd}/native-gamepad/inputplumber-native-gamepad.conf" \
+    "${unit}/inputplumber.service.d/10-native-gamepad.conf"
   # Re-aplicado del perfil por EVENTO, no por tiempo: udev la lanza cuando el adreno
   # registra su devfreq (los firmwares llegan ~10 s despues del probe) y el hook de
   # system-sleep al despertar. Sin [Install]: ver 70-pocknix-power-profile.rules.
@@ -363,6 +372,8 @@ package() {
     "${pkgdir}/etc/sudoers.d/90-pocknix-steamos-manager"
 
   # --- udev / environment / configs -------------------------------------------
+  install -Dm644 "${sd}/native-gamepad/65-pocknix-native-gamepad.rules" \
+    "${pkgdir}/usr/lib/udev/rules.d/65-pocknix-native-gamepad.rules"
   install -Dm644 "${sd}/udev/70-odin3-gamepad.rules" \
     "${pkgdir}/usr/lib/udev/rules.d/70-odin3-gamepad.rules"
   # Re-escaneo de InputPlumber cuando aparece TARDE el mando interno del Odin 3
@@ -448,7 +459,7 @@ package() {
   for u in power-button-daemon volume-button-daemon oled-care-daemon mangohud-toggle-daemon \
            pocknix-power-profile pocknix-cpu-governor pocknix-pergame-power odin3-splash \
            steamui-watchdog pocknix-sensors-tree hexagonrpcd-adsp-sensorspd \
-           pocknix-panel-apply pocknix-audio-jack pocknix-dock-mode pocknix-fex-thunks; do
+           pocknix-panel-apply pocknix-audio-jack pocknix-dock-mode pocknix-fex-thunks pocknix-gamepad-motion pocknix-gamepad-paddles; do
     ln -sf "../${u}.service" "${want}/${u}.service"
   done
   install -d "${pkgdir}/usr/lib/systemd/system/timers.target.wants"

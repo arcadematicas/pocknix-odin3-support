@@ -5,6 +5,7 @@ Description=Re-escaneo de InputPlumber cuando aparece tarde el mando interno del
 # el mando "AYN Odin3 Gamepad" (ACTION=="add"). Por eso no va en el bucle de
 # enable del PKGBUILD ni en *.wants/.
 After=inputplumber.service
+ConditionPathExistsGlob=!/sys/firmware/devicetree/base/soc@0/*/*/gamepad/native-gamepad
 # Refuerzo anti-bucle: la regla ya solo dispara en "add" (un restart de
 # inputplumber no re-annade el dispositivo del kernel), pero si algo rea-nadiese
 # el mando en rafaga no queremos un carrusel de reinicios.

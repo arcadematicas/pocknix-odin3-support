@@ -1,6 +1,8 @@
 [Unit]
 Description=MangoHud toggle via F13 (back paddle M2 of Odin 3)
 After=multi-user.target inputplumber.service
+# The F13 key came from InputPlumber's keyboard, which these boards no longer run.
+ConditionPathExistsGlob=!/sys/firmware/devicetree/base/soc@0/*/*/gamepad/native-gamepad
 
 [Service]
 Type=simple

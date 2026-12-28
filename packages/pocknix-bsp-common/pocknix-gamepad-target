@@ -42,6 +42,9 @@ case "${1:-}" in
 esac
 [ -n "${KIND}" ] || exit 0
 
+# Nothing to set without InputPlumber, pocknix-gamepad-target.service replays the choice when it starts.
+systemctl is-active --quiet inputplumber.service || exit 0
+
 # Composites appear a moment after the bus name does (udev enumeration), so ordering behind
 # inputplumber.service is not enough to find one.
 i=0
