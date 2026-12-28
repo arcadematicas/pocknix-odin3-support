@@ -1511,6 +1511,9 @@
 
 	gamepad {
 		compatible = "gamepad,rsinput";
+		/* Games and Steam read this gamepad directly, without InputPlumber. */
+		native-gamepad;
+		back-paddles;
 
 		/* Rango de stick explicito del Odin 3 (armada 1300, parche 2104).
 		 * armada quitó su axis-deadzone de 70 (valor de bring-up ROCKNIX)

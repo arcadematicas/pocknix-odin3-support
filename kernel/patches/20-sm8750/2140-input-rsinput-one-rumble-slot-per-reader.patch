@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: cerroverb <84094990+cerroverb@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 12:00:00 +0000
+Subject: [PATCH] input: rsinput: give each reader its own rumble slot
+
+With native-gamepad, Steam and a game both open the gamepad. The single
+force feedback slot went to whichever uploaded first, and the other got
+ENOSPC, so a game with Steam Input off could not rumble while Steam held
+the slot. The haptics driver plays one effect and ignores the effect id
+on playback, so the latest request still wins.
+---
+ drivers/input/joystick/rsinput.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/input/joystick/rsinput.c b/drivers/input/joystick/rsinput.c
+index 7d4a2b2..2f00ffc 100644
+--- a/drivers/input/joystick/rsinput.c
++++ b/drivers/input/joystick/rsinput.c
+@@ -634,6 +634,9 @@ static const struct serdev_device_ops rsinput_rx_ops = {
+     .receive_buf = rsinput_rx,
+ };
+ 
++/* One slot per reader (Steam, a game), the haptics chip plays the latest request. */
++#define RSINPUT_FF_EFFECTS 16
++
+ static int rsinput_rumble_upload(struct input_dev *dev, struct ff_effect *effect,
+                                  struct ff_effect *old)
+ {
+@@ -1036,7 +1039,7 @@ static int rsinput_probe(struct serdev_device *serdev) {
+ 
+     input_set_capability(drv->input, EV_FF, FF_PERIODIC);
+ 
+-    error = input_ff_create(drv->input, 1);
++    error = input_ff_create(drv->input, RSINPUT_FF_EFFECTS);
+     if (error) {
+         dev_err(&serdev->dev, "Unable to create force feedback device: %d\n", error);
+         return error;
