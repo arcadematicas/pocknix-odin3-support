@@ -1,0 +1,76 @@
+# inputplumber — input router/remapper daemon: presents a unified virtual controller so Steam
+# Input sees a proper pad (Guide button, rumble).
+#
+# WHY SOURCE AND NOT THE PREBUILT: upstream's prebuilt aarch64 release (what this package
+# used to ship, 0.86.0-1) has NO Qualcomm SSC (Sensor Core) driver. The Odin 3's gyro/accel
+# live behind FastRPC on the ADSP; only the ArmadaOS patches (upstream PR ShadowBlip/
+# InputPlumber#590, still Draft) expose them, and they are NOT in any upstream release —
+# hence this recipe builds from source and applies them (see PATCHES.md). The driver is
+# opt-in at runtime: INPUTPLUMBER_FASTRPC=1, set by the drop-in that pocknix-bsp-sm8750
+# installs for inputplumber.service. The SSC driver dlopen()s libssc (optdepends; the
+# sm8750 BSP already carries the whole ADSP stack — pd-mapper/hexagonrpc/libssc — as a
+# real dependency since 16/10/2026).
+pkgname=inputplumber
+pkgver=0.86.0
+pkgrel=2
+pkgdesc="Open source input router and remapper daemon (source build with Qualcomm SSC sensor support)"
+arch=('aarch64')
+url="https://github.com/ShadowBlip/InputPlumber"
+license=('GPL3')
+depends=('systemd' 'libevdev' 'libiio' 'polkit' 'dbus')
+optdepends=('libssc: Qualcomm Sensor Core (SSC) client library — dlopen()ed by the SSC gyro/accel driver')
+makedepends=('rust')
+provides=('inputplumber')
+conflicts=('inputplumber')
+# Same options as the old prebuilt package: keep symbols (easier journal debugging),
+# no debug split, no LTO.
+options=('!strip' '!debug' '!lto')
+source=("InputPlumber-v${pkgver}.tar.gz::https://github.com/ShadowBlip/InputPlumber/archive/refs/tags/v${pkgver}.tar.gz"
+        '0005-feat-ssc-qualcomm-sensor-core-support.patch'
+        '0006-feat-ssc-gyro-auto-calibration.patch'
+        '0007-feat-ssc-device-enablement.patch'
+        '0008-feat-ssc-suspend-source-devices-across-system-sleep.patch'
+        '0009-feat-ssc-mount-correction-from-the-environment.patch')
+sha256sums=('ddfa326b86394c00d903bda37ffa835655bae20fc1943b180aba24cf3400eb61'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+  cd "InputPlumber-${pkgver}"
+  local p
+  for p in 0005-feat-ssc-qualcomm-sensor-core-support.patch \
+           0006-feat-ssc-gyro-auto-calibration.patch \
+           0007-feat-ssc-device-enablement.patch \
+           0008-feat-ssc-suspend-source-devices-across-system-sleep.patch \
+           0009-feat-ssc-mount-correction-from-the-environment.patch; do
+    echo "==> ${p}"
+    patch -p1 -f --no-backup-if-mismatch -i "${srcdir}/${p}" || {
+      echo "FATAL: ${p} did not apply cleanly" >&2
+      exit 1
+    }
+  done
+  # paranoia: a reject left behind means the stack drifted (upstream tag moved?)
+  local rej
+  rej="$(find . -name '*.rej' -print -quit)"
+  [ -z "${rej}" ] || { echo "FATAL: reject file left: ${rej}" >&2; exit 1; }
+}
+
+build() {
+  cd "InputPlumber-${pkgver}"
+  # Makefile maps BUILD_TYPE=release to `cargo build --release --target $(rustc -vV host)`
+  # (aarch64-unknown-linux-gnu inside the build chroot). No --locked: the patch adds
+  # libloading to Cargo.toml and cargo refreshes Cargo.lock from the network, like Armada.
+  make build BUILD_TYPE=release
+}
+
+package() {
+  cd "InputPlumber-${pkgver}"
+  # The Makefile lays out exactly what the prebuilt release shipped (bin + dbus/polkit +
+  # systemd units + udev hwdb/rules + /usr/share/inputplumber data).
+  make install PREFIX="${pkgdir}/usr"
+  # Licenses (the Armada RPM spec ships these; the Makefile's install does not).
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/inputplumber/LICENSE"
+  if [ -f LICENSE-GamepadMotionHelpers ]; then
+    install -Dm644 LICENSE-GamepadMotionHelpers \
+      "${pkgdir}/usr/share/licenses/inputplumber/LICENSE-GamepadMotionHelpers"
+  fi
+}

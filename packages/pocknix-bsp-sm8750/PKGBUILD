@@ -72,7 +72,11 @@ pkgver=0.2.0
 # -78 (20/12/2026): dock Portal fuerza Pin D (2 carriles DP + USB3) antes del rol host; sin disable SS.
 # -79 (20/12/2026): dock-mode acepta data_role "[host] device" (antes solo host*).
 # -80 (20/12/2026): vuelve a altmode estandar C (4 carriles DP + USB2 + carga rapida); se descarta force D porque en este dock no da EDID/PD.
-pkgrel=80
+# -81 (29/12/2026): drop-in inputplumber.service.d/10-fastrpc.conf con INPUTPLUMBER_FASTRPC=1:
+#   el driver SSC de InputPlumber (giroscopio/accelerometro del Sensor Core del ADSP ->
+#   Steam Input) queda activado en la familia SM8750. El paquete inputplumber se
+#   reconstruye desde fuente con los parches SSC (packages/inputplumber del centro).
+pkgrel=81
 pkgdesc="CalvOS board support: SM8750 family (AYN Odin 3, KONKR Pocket FIT Elite) — board dispatch, input maps, audio UCM + Odin 3 daemons (OLED care, buttons, power/thermal, MangoHud toggle, splash, Steam UI watchdog, SteamOS session-manager shim)"
 install=pocknix-bsp-sm8750.install
 arch=('any')
@@ -325,6 +329,11 @@ package() {
     "${pkgdir}/usr/lib/systemd/system/hexagonrpcd-adsp-sensorspd.service.d/10-tree.conf"
   install -Dm644 "${sd}/sensors/iio-sensor-proxy.service.d/10-ssc.conf" \
     "${pkgdir}/usr/lib/systemd/system/iio-sensor-proxy.service.d/10-ssc.conf"
+  # Opt-in del driver SSC de InputPlumber (giroscopio del Odin 3 -> Steam Input).
+  # Sin INPUTPLUMBER_FASTRPC=1 el driver FastRPC ni se inicializa. Ver el parche 0005
+  # del paquete inputplumber (ArmadaOS / PR ShadowBlip/InputPlumber#590, rebasado a 0.86).
+  install -Dm644 "${sd}/inputplumber/10-fastrpc.conf" \
+    "${pkgdir}/usr/lib/systemd/system/inputplumber.service.d/10-fastrpc.conf"
   install -Dm644 "${sd}/steamos-manager/pocknix-steamos-manager.service"  "${unit}/pocknix-steamos-manager.service"
   # Re-escaneo de InputPlumber cuando aparece tarde el mando interno del Odin 3.
   # NO se habilita (sin [Install]): la dispara la regla udev de mas abajo via

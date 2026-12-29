@@ -305,6 +305,11 @@ overlay "packages/pocknix-vk-valve" "packages/shared/pocknix-vk-valve"
 overlay "packages/libqrtr"             "packages/shared/libqrtr"
 overlay "packages/pd-mapper"           "packages/shared/pd-mapper"
 overlay "packages/libssc"              "packages/shared/libssc"
+# InputPlumber DESDE FUENTE con el soporte SSC (Qualcomm Sensor Core) que le falta al
+# tarball prebuilt de upstream (parches de ArmadaOS, PR ShadowBlip/InputPlumber#590):
+# el giroscopio del Odin 3 llega a Steam Input a traves de el. Opt-in
+# INPUTPLUMBER_FASTRPC=1 via drop-in del BSP sm8750. Ver packages/inputplumber/PATCHES.md.
+overlay "packages/inputplumber"        "packages/shared/inputplumber"
 overlay "packages/hexagonrpc"          "packages/shared/hexagonrpc"
 overlay "packages/msm-firmware-loader" "packages/shared/msm-firmware-loader"
 overlay "packages/pocknix-sensors-config" "packages/shared/pocknix-sensors-config"
