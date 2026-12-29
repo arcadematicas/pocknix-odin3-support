@@ -1,3 +1,67 @@
+## 📅 29 de diciembre 2026 — Giroscopio SSC, kernel 7.3.11-3 y paridad con Armada
+
+### 🚀 Giroscopio y acelerómetro (Sensor Core) en Steam
+- InputPlumber **0.86.0-2** reconstruido **desde fuente** con los 5 parches SSC de Armada
+  (PR upstream #590 rebasado a 0.86): driver SSC/FastRPC, autocalibración del giro,
+  enablement por dispositivo, suspensión y mount correction por entorno.
+- BSP **0.2.0-82**: drop-in `inputplumber.service.d/10-fastrpc.conf` (`INPUTPLUMBER_FASTRPC=1`).
+- En la Portal: `SSC sensors opened`, `Gyro bias learned`; `Gyroscope:Center`/`Accelerometer:Center`
+  expuestos a Steam (Steam Deck Controller, target `deck`).
+
+### 🧱 Kernel 7.3.11-3 (rama `kernel-next`)
+- Comparados los **321 parches de Armada** con los 222 nuestros (asunto + Jaccard): 192 sin
+  equivalente, 74 candidatos SM8750/Odin 3, **9 portados**: 2126 DPU MERGE_3D en command
+  mode, 2127 flip event tras vblank, 2129 −EINVAL sin SSPP, 2128 typec mux array init,
+  2130–2132 brightness-levels helper + icna35xx backlight lineal + frame-length serializado,
+  2133 iris SM8750 core on, 2609 q6asm-dai periods.
+- Validado en la Portal: arranque, panel DSI, audio, Steam, giro SSC; **s2idle** con despertar
+  por botón y por RTC (+25 s, mismo boot_id, `success=1 fail=0`).
+- `pocknix-bsp-sm8750 0.2.0-82` de `kernel-next` (`s2idle`); el BSP de la rama 7.2.15
+  (`deep`, `zz-wifi`) no debe cruzarse en la Portal.
+
+### 📚 Documentación
+- `docs/IMAGEN-UNICA-KERNEL.md`: estudio de una imagen y un kernel únicos para todos los
+  dispositivos (modelo Armada, fases, costes, riesgos).
+- `docs/ARMADA-KERNEL-PARIDAD-20261229.md`: clasificación de los 74 candidatos.
+- `docs/ESTADO-ACTUAL.md`: instantánea del estado del proyecto.
+
+### 🧩 Panel de Control
+- `pocknix-decky 0.1.0-94`: re-vendor del Panel de Control **0.119.1** (publicado en R2 e
+  instalado en la Portal).
+
+## 📅 27 de diciembre 2026 — Deckard/Steam, canal y Decky v4
+- `pocknix-steam 0.1.0-87` + `pocknix-decky 0.1.0-93`: lógica `-deckard` si `package/beta`
+  es `linux_arm64_beta_*`, guard del canal y `pocknix-deckard-seed`; publicado en R2 e
+  instalado. Se mantiene el canal `linux_arm64_publicbeta` (más nuevo que la semilla Deckard).
+- Eclipse: pin de la DB de deckthemes + CSS Loader compatible con SteamUI Vite; Decky v4.
+- Chivato diario: falsos positivos de Armada SM8750 y hakuX corregidos.
+
+## 📅 26 de diciembre 2026 — SM8250 (RP5): 17 huecos de kernel de ROCKNIX/Armada
+- Traídos 17 parches reales a `kernel/sm8250/patches/20-sm8250/`; pila completa de 78 parches
+  aplicando limpio; fix `LC_ALL=C sort` en `build-kernel.sh`.
+
+## 📅 25 de diciembre 2026 — kernel 7.3.11-2 publicado en R2
+- SoundWire 2607/2608 + ARMADA 0533/0534/0535 (`40-armada-upstream`); validado en la Portal
+  (3 ciclos s2idle RTC) y publicado `linux-pocknix-sm8750 7.3.11-2` en R2.
+
+## 📅 24 de diciembre 2026 — R2 al día, KVitals y kernel 7.3.11
+- Publicado en R2 todo lo validado (gate de `stage` desbloqueado modelando repos externos);
+  KVitals empaquetado y publicado (`pocknix-desktop-full 0.1.0-8`); kernel 7.3.11 + Turnip
+  20261224 + FEX validados en la Portal.
+
+## 📅 23 de diciembre 2026 — MAKO arm64 y Panel 0.118.1
+- MAKO arm64 integrado y desbloqueado; Panel de Control 0.118.1 y hakuX 0.39.1; arreglo del
+  auto-updater x86; Zelda 3, Super Metroid Rebirth y Peanuts (discovery + lanzador PyQt6).
+
+## 📅 22 de diciembre 2026 — rama `kernel-next` (7.3.10-2) y gamescope 3.17.1
+- Worktree `pocknix-os-next`: Linux 7.3.10 con `35-nextfix` y `36-kettle`, DTS 7.3
+  (crypto/WSA/TNOC off) y **s2idle validado** en la Portal. Gamescope 3.17.1; dock+TV+cargador
+  OK en frío y s2idle.
+
+## 📅 20-21 de diciembre 2026 — dock/DP cerrado, CalvOS Control 0.1.0-4 y WTune
+- Dock+TV+cargador: DP 1080p60, audio DP, Ethernet 1000, PD 8,5 V y s2idle con dock OK en
+  frío (hotplug pendiente). CalvOS Control 0.1.0-4 con Tools completo. WTune en el repo.
+
 ## 📅 13 de diciembre 2026 — Dock/DP y audio de la Portal
 
 ### ✅ USB-C DisplayPort, USB y audio

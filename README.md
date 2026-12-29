@@ -4,16 +4,16 @@
 
 *(🇬🇧 [English version](README.en.md))*
 
-**Arch Linux ARM + Steam, gamescope y emulación para la AYN Odin 3**
-*(Qualcomm Snapdragon 8 Elite · SM8750 · Adreno 830)*
+**Arch Linux ARM + Steam, gamescope y emulación para la familia SM8750**
+*(Snapdragon 8 Elite · AYN Odin 3 · AYN Odin 3 Portal · KONKR Pocket FIT Elite)*
 
 [![Release](https://img.shields.io/github/v/release/arcadematicas/pocknix-odin3-support?label=CalvOS&color=2f81f7)](https://github.com/arcadematicas/pocknix-odin3-support/releases/latest)
 [![Arch](https://img.shields.io/badge/arch-aarch64-orange)]()
-[![Kernel](https://img.shields.io/badge/kernel-7.2.15-informational)]()
+[![Kernel](https://img.shields.io/badge/kernel-7.3.11-informational)]()
 [![License](https://img.shields.io/badge/license-GPL--2.0-green)]()
 [![Upstream](https://img.shields.io/badge/upstream-pocknix--os-8957e5)](https://github.com/shuuri-labs/pocknix-os)
 
-**CalvOS** convierte la **AYN Odin 3** en una consola/PC de juegos con la experiencia de *SteamOS*:
+**CalvOS** convierte las consolas **SM8750** (**AYN Odin 3**, **AYN Odin 3 Portal** y **KONKR Pocket FIT Elite**) en una consola/PC de juegos con la experiencia de *SteamOS*:
 Steam en **modo juego** dentro de **gamescope**, juegos de Windows con **Proton ARM64 (FEX)**,
 **ports Linux de PC (decomps)**, **emuladores listos con DeckStation**, plugins con **Decky**
 y un escritorio **KDE Plasma** completo.
@@ -40,12 +40,13 @@ Proyecto de **[arcadematicas](https://github.com/arcadematicas)**, construido so
 | 🎥 **Vídeo** | **Decodificación por hardware (VA-API)** sobre el decodificador **iris** (`/dev/video0-1`): H.264/HEVC/VP9/AV1 y encode H.264/HEVC. Para **Moonlight**, mpv y navegadores. |
 | 🩺 **Informes y captura** | **`calvos-doctor`** (informe redactado, se envía solo si tú quieres) + **`calvos-grabar`** (1080p60 con encoder **H.264 por hardware**) y **`dock-check`** para capturadora. |
 | 🧩 **Plugins (Decky)** | **CalvOS Control** (TDP, HDR a mano, OLED care, snapshots, updates), **CSS Loader** y el tema **Eclipse 0.3.2** (autoactualizable). |
-| 🖥️ **Escritorio** | **KDE Plasma 6 (Wayland + Plasma Mobile)** con KScreen funcionando. |
+| 🖥️ **Escritorio** | **KDE Plasma 6 (Wayland + Plasma Desktop)** con KScreen funcionando. |
 | 🖼️ **Pantalla** | **Rotación por hardware** del DPU (sin coste de GPU) y **HDR apagado por defecto** (evita que el QAM/MangoHUD caigan detrás; se enciende a mano). |
 | 🔋 **Energía** | Suspensión **`deep` real** (**0,14 %/h** en reposo; un tercio de lo que gastaba `s2idle`), carga con autenticación de batería y % estimado. |
-| 🔊 **Audio y mandos** | Stack LPASS + UCM (`SM8750AYN`) con verbos **altavoz/auriculares** y switch automático del jack; **zumbido de auriculares corregido** (SSP del puerto class-H en el SoundWire). **InputPlumber** (gamepad UART + paddles). |
+| 🔊 **Audio y mandos** | Stack LPASS + UCM (`SM8750AYN`) con verbos **altavoz/auriculares** y switch automático del jack; **zumbido de auriculares corregido** (SSP del puerto class-H en el SoundWire). **InputPlumber** (gamepad UART + paddles). **Giroscopio y acelerómetro** por el Sensor Core (SSC). |
+| 🎯 **Sensores** | ✅ **Giroscopio + acelerómetro** (Qualcomm SSC): `pd-mapper` + `hexagonrpcd` + `libssc`, driver SSC de InputPlumber (`INPUTPLUMBER_FASTRPC=1`, parches de Armada), expuesto a Steam como Steam Deck Controller. |
 | 📦 **Actualizaciones** | **Repo pacman propio en Cloudflare R2**, firmado y **sin `[aur]`** → `pacman -Syu` trae todo (kernel, Mesa, Steam, Decky…). |
-| 🧱 **Kernel** | **`linux-pocknix-sm8750 7.2.15-15`** (parches de aceleración, GPU Adreno 830, WiFi `ath12k` WCN7860, batería, audio WCD939x) + parche **anti‑bucle** en ath12k. |
+| 🧱 **Kernel** | **`linux-pocknix-sm8750 7.3.11-3`** (rama `kernel-next`: parches de aceleración, GPU Adreno 830, WiFi `ath12k` WCN7860, batería, audio WCD939x, paridad con Armada) · la rama estable sigue en **7.2.15**. |
 
 ## 📥 Instalar
 
@@ -95,26 +96,31 @@ sudo pacman -Syu      # o desde el QAM / CalvOS Control
   <img src="docs/screenshots/12-menu-inicio-plasma.jpg" width="49%">
 </p>
 
-## 📊 Estado actual (27/11/2026)
+## 📊 Estado actual (29/12/2026)
 
 | Área | Estado |
 |---|---|
-| **Arranque** | ✅ Kernel **7.2.15-8** + DTS del Odin 3 · **OpenABL 1.2 en los dos slots** · red de seguridad (guardia + par en `/flash`) |
+| **Dispositivos** | ✅ Familia **SM8750**: **AYN Odin 3**, **AYN Odin 3 Portal** (la validada) y **KONKR Pocket FIT Elite** — misma imagen y kernel, la placa se elige al arrancar (`/usr/lib/pocknix/boards/*.conf` por `/proc/device-tree/model`) |
+| **Arranque** | ✅ Kernel **7.3.11-3** (`kernel-next`) en la Portal · rama estable **7.2.15** · OpenABL 1.2 · BSP **0.2.0-82** · par de reparación en `/flash` |
+| **Sensores** | ✅ **Giroscopio y acelerómetro** (SSC): `pd-mapper` + `hexagonrpcd` + `libssc` + InputPlumber **0.86.0-2** con los parches SSC de Armada · `Gyroscope:Center`/`Accelerometer:Center` en Steam |
 | **Rotación** | ✅ **Por hardware** (DPU en scanout) |
-| **Steam** | ✅ Sesión gamescope + Steam gamepadui, UI a escala correcta. Atajos no‑Steam estables (VDF en mayúsculas) |
+| **Steam** | ✅ Sesión gamescope + Steam gamepadui · canal `linux_arm64_publicbeta` · `pocknix-steam 87` (lógica Deckard) · `pocknix-decky 94` (Panel 0.119.1) |
 | **HDR** | ⚠️ **OFF por defecto** (a propósito: con HDR global el QAM/MangoHUD caían detrás). Toggle manual en CalvOS Control |
-| **Gráficos** | ✅ **Mesa 26.3.0** + Turnip propia + **Turnip de Valve** (`pocknix-vk-valve`, per‑game) |
-| **Refresco del panel** | ⚠️ 120 Hz por defecto; **60 Hz funciona si es el primer modo** (59,95 Hz medidos) pero aún **no conmuta en caliente** (`docs/REFRESH-60HZ-20261021.md`) |
-| **Emulación** | ✅ **DeckStation**: instalación inicial completa (**31/31**) · **PS2 (Armsx2)** y **PS3 (RPCS3)** como AppImages ARM64 portables · mandos de RetroArch por el pad virtual |
+| **Gráficos** | ✅ **Mesa 26.3.2** + Turnip propia + **Turnip de Valve** (`pocknix-vk-valve`, per-game) |
+| **Refresco del panel** | ⚠️ 120 Hz por defecto; **60 Hz funciona si es el primer modo**; aún **no conmuta en caliente** (`docs/REFRESH-60HZ-20261021.md`) |
+| **Emulación** | ✅ **DeckStation**: ES-DE + ~30 emuladores aarch64 · PS2 (Armsx2) y PS3 (RPCS3) portables · mandos RetroArch por el pad virtual |
 | **WProton** | ✅ **1.72** (`arm-2026-10-11a`) — runners por descargar en su menú |
 | **WiFi / BT** | ✅ `ath12k` WCN7860 + **parche anti‑bucle** (`0041b`) |
-| **Audio** | ✅ LPASS + UCM · auriculares con volumen real y conmutación automática · **zumbido intermitente corregido** (`qcom,ssp-period` del class-H, kernel 8) · **micrófono** (DMIC2/3 + `Headset` wcd939x) |
-| **Frame generation** | ✅ **MAKO aarch64** desde el Panel: **MAKO FG** y **LSFG** (con tu Lossless Scaling), ×2/×3 y escalado · **LiquidFrames/Syluxium Motion**: motor MIT compilado en la Odin, capa pendiente |
-| **Mandos / batería** | ✅ InputPlumber (gamepad UART + paddles) · carga autenticada |
-| **Suspensión** | ✅ s2idle real **≈0,26 W** (63–70 mA medidos en batería) |
-| **Informes** | 🚀 **`calvOS-reports`** (repo público) + botón **"Enviar informe"** en CalvOS Control (tipo problema/sugerencia y áreas elegibles) |
-| **Streaming** | ✅ **Moonlight + Sunshine** probado contra el PC (VAAPI). ⚠️ **HDR** no disponible: el cliente no acepta el decodificador (Iris/P010) — [moonlight-qt#2081](https://github.com/moonlight-stream/moonlight-qt/issues/2081) |
-| **Batería** | ✅ % + **tiempo restante** (power_now = V×I) y **salud 98,6 %** tras el parche `battmgr` |
+| **Audio** | ✅ LPASS + UCM · auriculares con volumen real y conmutación automática · zumbido corregido · **micrófono** (Portal) |
+| **Frame generation** | ✅ **MAKO aarch64** desde el Panel: MAKO FG y LSFG (Lossless Scaling), ×2/×3 y escalado |
+| **Mandos / batería** | ✅ InputPlumber (gamepad UART + paddles) · carga autenticada · límites de salud 70–80 % |
+| **Suspensión** | ✅ **s2idle** (botón y RTC), `mem_sleep_default=s2idle` en `kernel-next`; despertar por botón y por alarma RTC validado |
+| **CDSP / NPU** | ⚠️ pendiente |
+| **Dock / DP** | ✅ DP 1080p60 + audio DP + Ethernet (dock bueno); hotplug pendiente |
+| **Micrófono Odin 3 (no Portal)** | ⚠️ pendiente (sin parche aplicable: Armada usa `wcd938x`, nosotros `wcd939x`) |
+| **Informes** | 🚀 **`calvOS-reports`** + botón **"Enviar informe"** en CalvOS Control |
+| **Streaming** | ✅ **Moonlight + Sunshine** probado (VAAPI). ⚠️ HDR no: el cliente no acepta el decodificador (Iris/P010) — [moonlight-qt#2081](https://github.com/moonlight-stream/moonlight-qt/issues/2081) |
+| **Batería** | ✅ % + **tiempo restante** y **salud 98,6 %** tras el parche `battmgr` |
 
 ## 🎯 El hito: rotación por hardware
 
@@ -139,8 +145,8 @@ sin mando, sin zram). Fix: `DEBUG_INFO_DWARF4`.
 
 | Ruta | Qué es |
 |---|---|
-| **`kernel/patches/`** | Nuestro set de parches del kernel, aplicados en orden numérico por el build: `05-speedup` (22, aceleración de kbuild), `10-mainline` (5, input/pwm/BT/DPU), `20-sm8750` (6, **nuestros**), `30-version` (2) |
-| **`kernel/dts/`** | `cq8725s-ayn-odin3.dts` + `cq8725s-ayn-common.dtsi` (panel, WiFi, mando, rutas de firmware `ayn/odin3`) |
+| **`kernel/patches/`** | Nuestro set de parches del kernel, por SoC y aplicado en orden numérico: `05-speedup` (18), `10-mainline` (21), `20-sm8750` (145), `25-armada-sleep` (10), `26-audio` (10), `30-version` (3), `35-nextfix` (9), `36-kettle` (12), `40-armada-upstream` (3) — cifras de `kernel-next` (7.3.11) |
+| **`kernel/dts/`** | `cq8725s-ayn-common.dtsi` + `cq8725s-ayn-odin3.dts` + `cq8725s-ayn-odin3portal.dts` + `sm8750-konkr-pf-elite.dts` (panel, WiFi, mando, rutas de firmware por placa) |
 | **`packages/`** | Paquetes propios: `gamescope` (parche 0010), `pocknix-steam`, `pocknix-bootloader-sm8750`, `pocknix-bsp-sm8750` (daemons/servicios/device.conf), `pocknix-bsp-common`, `linux-pocknix-sm8750`, `soc-overrides` (mesa, turnip, mangohud…), `deckstation-arm`, `suyu-libretro`, `python-pygame-ce`, `pocknix-tools`, `pocknix-desktop` |
 | **`overlay/`** | Ficheros que van al rootfs: `pocknix-diag.timer`, `pocknix-oobe-marker.service`, bootanimation, `pocknix-oobe-marker` |
 | **`tools/`** | `sync-to-os.sh` + `check-sync.sh` (centro ↔ árbol), `flash-kernel.sh`, `reflash-sd.sh`, `restore-kernel-from-sd.sh`, `deploy-to-device.sh`, `check-mesa.sh`, `push-file.sh` |
@@ -227,6 +233,10 @@ Guía completa: [`BUILD.md`](BUILD.md)
 
 | Doc | Qué cuenta |
 |---|---|
+| [`docs/ESTADO-ACTUAL.md`](docs/ESTADO-ACTUAL.md) | **Estado del proyecto (29/12/2026)**: dispositivos, versiones, sensores, kernel y pendientes |
+| [`docs/IMAGEN-UNICA-KERNEL.md`](docs/IMAGEN-UNICA-KERNEL.md) | **Estudio: una imagen y un kernel para todos los dispositivos** (modelo Armada, fases, costes) |
+| [`docs/ARMADA-KERNEL-PARIDAD-20261229.md`](docs/ARMADA-KERNEL-PARIDAD-20261229.md) | **Paridad de parches con Armada** (321 vs 222): clasificación y 9 portados |
+| [`docs/KERNEL-NEXT.md`](docs/KERNEL-NEXT.md) | **Rama `kernel-next`** (7.3.x): parches, validación y estado |
 | [`docs/ROTACION-HARDWARE.md`](docs/ROTACION-HARDWARE.md) | **Rotación por hardware**: las 2 trampas, la solución, cómo verificarla, y el fix de la BTF |
 | [`docs/ACTUALIZAR-ODIN-DAVIDUSKY-2026-10-23.md`](docs/ACTUALIZAR-ODIN-DAVIDUSKY-2026-10-23.md) | **Guía de actualización para terceros** (Davidusky y Jarvis): repo, clave, `-Syu`, verificación y avisos |
 | [`docs/INSTALACION-INTERNA-20261023.md`](docs/INSTALACION-INTERNA-20261023.md) | **Instalar el sistema en la UFS interna** dejando los juegos en la SD (`--exclude /opt`, renombrado de la SD, ABL) |
