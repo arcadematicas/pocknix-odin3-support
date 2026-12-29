@@ -79,7 +79,9 @@ pkgver=0.2.0
 #   /usr/lib/pocknix/fex-run (wrapper estatico: precarga libgcc_s/libstdc++ en el guest y
 #   quita el argv0 duplicado de binfmt) + /etc/binfmt.d/FEX-x86*.conf + pocknix-fex-thunks
 #   (Config.json ThunksDB.GL=1 y overlay GL de ThunksDB.json, servicio al arrancar).
-pkgrel=83
+# pkgrel 84 (29/12/2026): fex-run fuerza SDL_AUDIODRIVER=pulseaudio (el backend pipewire
+#   de SDL2/SDL3 x86 falla en el guest: "Pipewire: Failed to connect stream").
+pkgrel=84
 pkgdesc="CalvOS board support: SM8750 family (AYN Odin 3, KONKR Pocket FIT Elite) — board dispatch, input maps, audio UCM + Odin 3 daemons (OLED care, buttons, power/thermal, MangoHud toggle, splash, Steam UI watchdog, SteamOS session-manager shim)"
 install=pocknix-bsp-sm8750.install
 arch=('any')

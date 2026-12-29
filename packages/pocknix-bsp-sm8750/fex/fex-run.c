@@ -20,6 +20,12 @@ int main(int argc, char **argv) {
     } else {
         setenv("LD_PRELOAD", pre, 1);
     }
+    /* SDL2/SDL3 x86 eligen el backend de audio pipewire y en el guest falla
+     * ("Pipewire: Failed to connect stream" con la libpipewire x86 del rootfs);
+     * por pipewire-pulse (pulseaudio) va bien. Solo si el usuario no lo fija. */
+    if (!getenv("SDL_AUDIODRIVER")) {
+        setenv("SDL_AUDIODRIVER", "pulseaudio", 1);
+    }
     if (argc > 2 && strcmp(argv[1], argv[2]) == 0) {
         /* layout binfmt con P: argv[2] es el argv[0] original duplicado */
         for (int i = 2; i < argc; i++) argv[i] = argv[i + 1];

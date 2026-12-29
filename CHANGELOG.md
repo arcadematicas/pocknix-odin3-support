@@ -38,7 +38,9 @@
   (el thunk de Vulkan daba SIGSEGV y el de drm rompe el ICD x86).
 - AppImage x86 probado (appimagetool): runtime FEX + FUSE + payload OK; las apps con su propia
   libGL no se interceptan (match por rutas exactas).
-- Empaquetado en `pocknix-bsp-sm8750 0.2.0-83` (R2 `sm8750`) + `packages/soc/fex-emu/Config.json`.
+- **Audio x86**: el wrapper fija `SDL_AUDIODRIVER=pulseaudio` (el backend pipewire de SDL2/SDL3
+  x86 falla en el guest: "Pipewire: Failed to connect stream"); Conker y Minish Cap con sonido.
+- Empaquetado en `pocknix-bsp-sm8750 0.2.0-84` (R2 `sm8750`) + `packages/soc/fex-emu/Config.json`.
 
 ### 🎮 CalvOS Control (pocknix-decky 0.1.0-95)
 - Nueva sección **GIROSCOPIO** en la pestaña Sistema: encendido/apagado del giro SSC y

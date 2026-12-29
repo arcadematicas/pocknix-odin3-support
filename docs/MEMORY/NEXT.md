@@ -292,3 +292,5 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
 > **29/12/2026 (noche 2)**: R2 al día (7.3.11-3, BSP 82, inputplumber 0.86.0-2, pocknix-decky 95); CalvOS Control con GIROSCOPIO (on/off + orientación) y sin botón de Plasma.
 
 > **29/12/2026 (cierre 2) — FEX thunks GL para apps x86**: cadena binfmt→fex-run→FEX con GL thunk global (Adreno 830/Mesa 26.3.2), AppImage x86 OK; en BSP 83 (R2). Detalle en docs/FEX-THUNKS-X86-20261229.md. Pendiente: prueba de Fransis.
+
+> **29/12/2026 (cierre 3) — audio x86**: `SDL_AUDIODRIVER=pulseaudio` en fex-run (BSP 84, R2 sm8750); Conker/Minish Cap copiados en /opt/wproton/games. Pendiente confirmar sonido.
