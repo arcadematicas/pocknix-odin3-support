@@ -1,0 +1,57 @@
+#!/usr/bin/python3
+"""pocknix-fex-thunks — CalvOS: deja FEX con el thunk de GL encendido y los directorios
+de busqueda del overlay ampliados (Arch + Steam runtime), como Armada.
+
+- /usr/share/fex-emu/Config.json -> ThunksDB.GL = 1 (Vulkan/drm/EGL/asound/Wayland se
+  dejan como los traiga fex-emu: aqui Vulkan y drm dan problemas con el Turnip x86 y
+  con el ICD x86 de freedreno).
+- /usr/share/fex-emu/ThunksDB.json -> Overlay de GL (y drm) con /usr/lib, /usr/lib32,
+  multiarch y pressure-vessel. FEX sustituye rutas EXACTAS: una app que trae su propia
+  libGL en otra ruta no se toca.
+
+Idempotente. Lo llama pocknix-fex-thunks.service (cada arranque) y el .install del BSP.
+"""
+import json
+import pathlib
+
+CFG = pathlib.Path("/usr/share/fex-emu/Config.json")
+DB = pathlib.Path("/usr/share/fex-emu/ThunksDB.json")
+LIBDIRS = [
+    "/usr/lib", "/usr/lib32",
+    "/usr/lib/x86_64-linux-gnu", "/usr/lib/i386-linux-gnu",
+    "/lib/x86_64-linux-gnu", "/lib/i386-linux-gnu",
+    "/usr/lib/pressure-vessel/overrides/lib/x86_64-linux-gnu",
+    "/usr/lib/pressure-vessel/overrides/lib/i386-linux-gnu",
+]
+
+
+def main() -> None:
+    if CFG.is_file():
+        cfg = json.loads(CFG.read_text(encoding="utf-8"))
+        thunks = cfg.setdefault("ThunksDB", {})
+        if thunks.get("GL") != 1:
+            thunks["GL"] = 1
+            CFG.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    if DB.is_file():
+        db = json.loads(DB.read_text(encoding="utf-8"))
+        changed = False
+        for name in ("GL", "drm"):
+            entry = db.get("DB", {}).get(name)
+            if not isinstance(entry, dict):
+                continue
+            overlay = entry.get("Overlay")
+            if not isinstance(overlay, list):
+                continue
+            libs = [p[len("@PREFIX_LIB@/"):] for p in overlay if p.startswith("@PREFIX_LIB@/")]
+            for directory in LIBDIRS:
+                for lib in libs:
+                    path = f"{directory}/{lib}"
+                    if path not in overlay:
+                        overlay.append(path)
+                        changed = True
+        if changed:
+            DB.write_text(json.dumps(db, indent=2) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

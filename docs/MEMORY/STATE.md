@@ -1,11 +1,10 @@
-## 29/12/2026 (noche 2) — R2 al día + toggle de giro en CalvOS Control (pocknix-decky 95)
+## 29/12/2026 (cierre 2) — apps x86 en el escritorio: thunk GL de FEX empaquetado (BSP 83)
 
-- **Publicado en R2**: `sm8750` `linux-pocknix-sm8750 7.3.11-3` + `pocknix-bsp-sm8750 0.2.0-82` (delta +2 -2) y `shared` `inputplumber 0.86.0-2` (delta +1 -1); la Portal ya los ve con `pacman -Sy` (`pacman -Si` → versiones nuevas).
-- **CalvOS Control / pocknix-decky 0.1.0-95** (R2 shared + instalado en Portal, `pocknix-decky-sync` re-sembró el plugin y se reinició el loader):
-  - Nuevo `py_modules/pocknix_control/gyro.py` + endpoints `gyro_status` / `set_gyro_enabled` / `set_gyro_orientation`; sección **GIROSCOPIO** en System.tsx (ToggleField + orientación: default / pitch-roll / pitch-yaw / roll-yaw como Armada).
-  - Escribe `/etc/pocknix/gyro.conf` y drop-in `/etc/systemd/system/inputplumber.service.d/zz-pocknix-gyro.conf` (`INPUTPLUMBER_FASTRPC=0|1` y `INPUTPLUMBER_SSC_MOUNT_CORRECTION="..."`), `daemon-reload` + `restart inputplumber` con rollback si falla.
-  - **Quitado** el botón "Cambiar a Plasma (escritorio)" (sección ESCRITORIO de System.tsx + estado/efectos asociados).
-  - Probado en Portal: off → sin SSC ni capacidad Gyroscope; on → `SSC sensors opened`; pitch-roll → drop-in con corrección; default → sin corrección.
-- **Re-validado**: audio (tono PipeWire OK, micro RMS 1833), WiFi/BT OK, s2idle SSC disabled/enabled en sleep (22:19-22:20).
-- Pendiente: prueba visual del usuario del panel (sección GIROSCOPIO, sin botón de Plasma) y del giro en Steam.
+- **Objetivo de Fransis**: ejecutar cualquier app x86 (ELF, AppImage) en el escritorio sin tocar nada, máxima compatibilidad.
+- **Implantado y verificado en la Portal** (detalle en `docs/FEX-THUNKS-X86-20261229.md`):
+  - binfmt_misc (ELF x86/x86_64) → `/usr/lib/pocknix/fex-run` (wrapper estático aarch64 `fex/fex-run.c`: `LD_PRELOAD=libgcc_s.so.1:libstdc++.so.6` para los guest thunks, quita el argv0 duplicado de binfmt flag `P`) → `/usr/bin/FEX`. Override en `/etc/binfmt.d/FEX-x86*.conf` (systemd-binfmt); `/usr/lib/binfmt.d` restaurado a fex-emu.
+  - `pocknix-fex-thunks` (python idempotente) + `pocknix-fex-thunks.service` (enabled, oneshot): `Config.json` `ThunksDB.GL=1` y overlay GL (y drm) de `ThunksDB.json` ampliado a `/usr/lib`, `/usr/lib32`, multiarch y pressure-vessel.
+  - Solo GL: Vulkan thunk = SIGSEGV (vulkaninfo/vkcube); drm thunk rompe el ICD x86 de Turnip (`drmModeFreePropertyBlob`). Vulkan sigue por Turnip x86 26.2.4; GL por Mesa 26.3.2 del host (Adreno 830). `glxgears` 60 fps. AppImage x86 (appimagetool) OK con FUSE. Apps con libGL propia: no se interceptan (rutas exactas del overlay). Guest thunks restaurados a los originales (el wrapper aporta el preload).
+- **Empaquetado/publicado**: `pocknix-bsp-sm8750 0.2.0-83` (R2 `sm8750`, delta +1 -1; centro y next BSP alineados), `packages/soc/fex-emu/Config.json` con GL=1. fex-emu no se reconstruyó.
+- Pendiente: commit/push de árboles; prueba de Fransis con un recomp/app x86.
 

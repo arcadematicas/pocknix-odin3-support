@@ -28,5 +28,14 @@ _reset_portal_rotation_seed() {
     esac
 }
 
-post_install() { _rebuild_bootimg; _reset_portal_rotation_seed; systemctl enable --now pocknix-deckstation-guard.timer >/dev/null 2>&1 || true; systemctl enable odin3-charge-led.service >/dev/null 2>&1 || true; systemctl enable pocknix-fake-suspend.service >/dev/null 2>&1 || true;}
-post_upgrade() { _rebuild_bootimg; _reset_portal_rotation_seed; systemctl enable --now pocknix-deckstation-guard.timer >/dev/null 2>&1 || true; systemctl enable odin3-charge-led.service >/dev/null 2>&1 || true; systemctl enable pocknix-fake-suspend.service >/dev/null 2>&1 || true;}
+# FEX thunks (GL) + binfmt: reaplicar Config/ThunksDB y recargar binfmt.d (/etc/binfmt.d
+# FEX-x86*.conf con el wrapper pocknix-fex-run; systemd-binfmt lo relee al reiniciar).
+_fex_thunks() {
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl restart pocknix-fex-thunks.service >/dev/null 2>&1 || true
+    systemctl restart systemd-binfmt.service >/dev/null 2>&1 || true
+}
+
+
+post_install() { _fex_thunks; _rebuild_bootimg; _reset_portal_rotation_seed; systemctl enable --now pocknix-deckstation-guard.timer >/dev/null 2>&1 || true; systemctl enable odin3-charge-led.service >/dev/null 2>&1 || true;}
+post_upgrade() { _fex_thunks; _rebuild_bootimg; _reset_portal_rotation_seed; systemctl enable --now pocknix-deckstation-guard.timer >/dev/null 2>&1 || true; systemctl enable odin3-charge-led.service >/dev/null 2>&1 || true;}

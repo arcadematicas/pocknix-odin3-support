@@ -290,3 +290,5 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
 > **29/12/2026 — docs + push**: README ES/EN, ESTADO-ACTUAL.md, CHANGELOG 20-29/12 y README de pocknix-os (dispositivos SM8750) pusheados a arcadematicas (centro 09efa56, odin3-sm8750 02035570, kernel-next 1b6e1e37).
 
 > **29/12/2026 (noche 2)**: R2 al día (7.3.11-3, BSP 82, inputplumber 0.86.0-2, pocknix-decky 95); CalvOS Control con GIROSCOPIO (on/off + orientación) y sin botón de Plasma.
+
+> **29/12/2026 (cierre 2) — FEX thunks GL para apps x86**: cadena binfmt→fex-run→FEX con GL thunk global (Adreno 830/Mesa 26.3.2), AppImage x86 OK; en BSP 83 (R2). Detalle en docs/FEX-THUNKS-X86-20261229.md. Pendiente: prueba de Fransis.

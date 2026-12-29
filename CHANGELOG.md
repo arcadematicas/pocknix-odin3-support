@@ -29,6 +29,17 @@
 - `pocknix-decky 0.1.0-94`: re-vendor del Panel de Control **0.119.1** (publicado en R2 e
   instalado en la Portal).
 
+### 🧩 Apps x86 en el escritorio (ELF/AppImage): thunk GL de FEX
+- binfmt_misc ejecuta todo ELF x86/x86_64 con FEX a través del wrapper `/usr/lib/pocknix/fex-run`
+  (precarga `libgcc_s`/`libstdc++` del guest para los guest thunks y quita el `argv[0]`
+  duplicado de binfmt), con override en `/etc/binfmt.d/FEX-x86*.conf`.
+- FEX con `ThunksDB.GL=1` global y overlay GL ampliado (Arch + Steam runtime): `glxinfo` x86 →
+  `Adreno (TM) 830`, `Mesa 26.3.2` del host; `glxgears` 60 fps. El Vulkan sigue por Turnip x86
+  (el thunk de Vulkan daba SIGSEGV y el de drm rompe el ICD x86).
+- AppImage x86 probado (appimagetool): runtime FEX + FUSE + payload OK; las apps con su propia
+  libGL no se interceptan (match por rutas exactas).
+- Empaquetado en `pocknix-bsp-sm8750 0.2.0-83` (R2 `sm8750`) + `packages/soc/fex-emu/Config.json`.
+
 ### 🎮 CalvOS Control (pocknix-decky 0.1.0-95)
 - Nueva sección **GIROSCOPIO** en la pestaña Sistema: encendido/apagado del giro SSC y
   orientación (Normal / invertir pitch+roll / pitch+yaw / roll+yaw). Escribe `/etc/pocknix/gyro.conf`

@@ -1,0 +1,13 @@
+[Unit]
+Description=CalvOS: FEX thunks (GL) + overlay dirs
+# Depende de fex-emu; si no esta instalado no hay nada que hacer.
+ConditionPathExists=/usr/share/fex-emu/Config.json
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/pocknix/pocknix-fex-thunks
+
+[Install]
+WantedBy=multi-user.target

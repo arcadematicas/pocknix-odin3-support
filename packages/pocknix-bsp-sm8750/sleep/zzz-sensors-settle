@@ -1,0 +1,17 @@
+#!/bin/bash
+# Adaptado de Kettle Linux (odin3portal/kettle-sensors-settle):
+# en SM8750, suspender en los ~45-80 s posteriores al arranque del proceso
+# de sensores ADSP puede dejar el SoC colgado sin logs hasta el watchdog.
+SETTLE=100
+[ "$1" = pre ] || exit 0
+for unit in hexagonrpcd-adsp-sensorspd.service; do
+  start=$(systemctl show -P ActiveEnterTimestampMonotonic "$unit" 2>/dev/null)
+  [ -n "$start" ] && [ "$start" != 0 ] || continue
+  now=$(($(cut -d' ' -f1 /proc/uptime | tr -d .) * 10000))
+  left=$(( (start + SETTLE * 1000000 - now) / 1000000 ))
+  [ "$left" -gt 0 ] || continue
+  [ "$left" -le 85 ] || left=85
+  echo "sensors-settle: $unit started $(( (now - start) / 1000000 )) s ago; sleeping $left s" >/dev/kmsg
+  sleep "$left"
+done
+exit 0
