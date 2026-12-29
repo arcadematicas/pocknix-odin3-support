@@ -35,6 +35,8 @@ export interface BiggestEntry { path: string; size: number }
 
 export interface SystemBattery { available: boolean; capacity?: number | null; status?: string | null; health?: string | null; cycles?: number | null; currentNow?: number | null; voltageNow?: number | null }
 export interface SystemBacklight { available: boolean; value?: number; max?: number; percent?: number }
+export interface GyroStatus { supported: boolean; enabled: boolean; orientation: string }
+
 export interface SystemStatus { profile: string | null; profiles: { id: string; label: string }[]; battery: SystemBattery; backlight: SystemBacklight }
 
 export const systemStatus = () => call<[], SystemStatus>("system_status");
@@ -66,5 +68,8 @@ export const makoStatus = () => call<[], MakoStatus>("mako_status");
 
 // HDR de gamescope (atomos X11 en su Xwayland). El cliente Steam ARM64 no
 // expone el toggle del QAM, asi que se controla desde aqui.
+export const gyroStatus = () => call<[], GyroStatus>("gyro_status");
+export const setGyroEnabled = (enabled: boolean) => call<[boolean], GyroStatus>("set_gyro_enabled", enabled);
+export const setGyroOrientation = (orientation: string) => call<[string], GyroStatus>("set_gyro_orientation", orientation);
 export const hdrStatus = () => call<[], HdrStatus>("hdr_status");
 export const setHdr = (enabled: boolean) => call<[boolean], HdrStatus>("set_hdr", enabled);

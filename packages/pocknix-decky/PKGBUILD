@@ -82,7 +82,9 @@ pkgver=0.1.0
 # -84 (12/12/2026): OLED care usa el helper oled-refresher-run y expone lastError/lastMode.
 # -86 (16/12/2026): re-vendor Hooandee Panel de Control v0.110.0 (Eclipse, Horizon FSR4, UI).
 # -88 (22/12/2026): re-vendor Hooandee Panel de Control v0.116.0 (LSFG4/shaders desactivados en ARM).
-pkgrel=93
+# pkgrel 95 (29/12/2026): CalvOS Control — se quita el boton "Cambiar a Plasma (escritorio)"
+# y se añade GIROSCOPIO (on/off + orientacion): backend gyro.py + UI en System.tsx.
+pkgrel=95
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"

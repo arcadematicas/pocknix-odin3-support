@@ -288,3 +288,5 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
 > **29/12/2026 (cierre) — 7.3.11-3 + BSP 82 validados**: kernel 7.3.11-3 (9 parches Armada) y BSP 82 (kernel-next, drop-in SSC, cmdline s2idle) instalados en la Portal y validados: arranque/panel/audio/Steam/gyro SSC; s2idle OK por botón y por RTC (+25 s, same boot_id, success=1). Commits `e8617a2b` + `10901e20` en `kernel-next` (sin push/publicar). OjO: el BSP 81 de `pocknix-os` (7.2.15) revirtió el cmdline a deep → usar siempre el BSP de la rama next para la Portal.
 
 > **29/12/2026 — docs + push**: README ES/EN, ESTADO-ACTUAL.md, CHANGELOG 20-29/12 y README de pocknix-os (dispositivos SM8750) pusheados a arcadematicas (centro 09efa56, odin3-sm8750 02035570, kernel-next 1b6e1e37).
+
+> **29/12/2026 (noche 2)**: R2 al día (7.3.11-3, BSP 82, inputplumber 0.86.0-2, pocknix-decky 95); CalvOS Control con GIROSCOPIO (on/off + orientación) y sin botón de Plasma.

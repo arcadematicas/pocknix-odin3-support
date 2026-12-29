@@ -36,10 +36,6 @@ const configDir = () => call("config_dir");
 const readConfig = (path) => call("read_config", path);
 const applyConfig = (path, sourceAppid, targetAppid, targetName) => call("apply_config", path, sourceAppid, targetAppid, targetName);
 const systemStatus = () => call("system_status");
-// Escritorio: sabor de Plasma que se abre al salir del modo juego (plasma |
-// plasma-mobile). El switch cierra Steam, asi que la UI no debe esperar nada mas.
-const desktopFlavour = () => call("desktop_flavour");
-const switchToDesktop = (name) => call("switch_to_desktop", name);
 const oledCareStatus = () => call("oled_care_status");
 const runOledRefresher = (duration, passes) => call("run_oled_refresher", duration, passes);
 const checkUpdates = () => call("check_updates");
@@ -49,6 +45,11 @@ const snapshotStatus = () => call("snapshot_status");
 const startRollback = (id) => call("start_rollback", id);
 const rebootSystem = () => call("reboot_system");
 const makoStatus = () => call("mako_status");
+// HDR de gamescope (atomos X11 en su Xwayland). El cliente Steam ARM64 no
+// expone el toggle del QAM, asi que se controla desde aqui.
+const gyroStatus = () => call("gyro_status");
+const setGyroEnabled = (enabled) => call("set_gyro_enabled", enabled);
+const setGyroOrientation = (orientation) => call("set_gyro_orientation", orientation);
 
 /** Campos que difieren entre dos objetos planos. Una clave que desaparece se manda como null. */
 function diffFields(prev, next) {
@@ -646,10 +647,6 @@ function TweakFields({ config, appid, values, patch }) {
                 } }), SP_JSX.jsx(SelectEdit, { label: "Audio Buffer", value: audioValue, options: audioLatencyOptions, onChange: (id) => patch({ audioLatency: id }) }), SP_JSX.jsx(SelectEdit, { label: "Mesa Version", value: mesaValue, options: mesaOptions, onChange: (id) => patch({ mesaVersion: id }) }), SP_JSX.jsx(EnvVarsButton, { value: String(values.envVars ?? ""), onSave: (next) => patch({ envVars: next }) })] }));
 }
 
-// Sabores de escritorio instalados en la consola (backend: py_modules/desktop.py).
-const SABORES = {
-    plasma: "Plasma de escritorio",
-};
 // Areas del informe. "logs" es la pesada: apagada por defecto para que enviar sea rapido.
 const AREAS = [
     ["sistema", "Sistema", "kernel, BSP, versiones, bateria, termicas"],
@@ -699,9 +696,7 @@ function System({ config, setConfig }) {
             on[id] = id !== "logs";
         return on;
     });
-    const [sabor, setSabor] = SP_REACT.useState("");
-    const [cambiando, setCambiando] = SP_REACT.useState(false);
-    const [fallo, setFallo] = SP_REACT.useState("");
+    const [gyro, setGyro] = SP_REACT.useState(null);
     const [guardando, setGuardando] = SP_REACT.useState(false);
     const [guardado, setGuardado] = SP_REACT.useState(null);
     const [oled, setOled] = SP_REACT.useState(null);
@@ -710,9 +705,9 @@ function System({ config, setConfig }) {
         systemStatus()
             .then(setStatus)
             .catch((err) => setError(String(err)));
-        desktopFlavour()
-            .then(setSabor)
-            .catch(() => setSabor(""));
+        gyroStatus()
+            .then(setGyro)
+            .catch(() => setGyro(null));
         oledCareStatus()
             .then(setOled)
             .catch(() => setOled(null));
@@ -736,18 +731,20 @@ function System({ config, setConfig }) {
         })
             .catch((err) => setRefresherMsg(String(err)));
     };
-    // Al cambiar de escritorio Steam se cierra y este plugin muere con el: no hay
-    // "listo" que mostrar, solo el aviso de que se esta cerrando.
-    const cambiarAEscritorio = async (name) => {
-        setCambiando(true);
-        setFallo("");
+    const cambiarGiro = async (enabled) => {
         try {
-            await switchToDesktop(name);
-            setSabor(name);
+            setGyro(await setGyroEnabled(enabled));
         }
         catch (err) {
-            setFallo(String(err));
-            setCambiando(false);
+            setError(String(err));
+        }
+    };
+    const cambiarOrientacionGiro = async (orientation) => {
+        try {
+            setGyro(await setGyroOrientation(orientation));
+        }
+        catch (err) {
+            setError(String(err));
         }
     };
     const b = status?.battery;
@@ -788,9 +785,12 @@ function System({ config, setConfig }) {
                                     ? "Daemon parado (sin estado todavía)."
                                     : oled
                                         ? `Cada ${Math.round(oled.idleSeconds / 60)} min inactivo · último: ${hace(oled.lastRefresh)} (${oled.count})`
-                                        : "…" }) }), oled?.lastSkip ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "\u00DAltimo omitido", description: oled.lastSkip }) })) : null] }), SP_JSX.jsxs(DFL.PanelSection, { title: "BATER\u00CDA", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: b?.capacity != null ? `${b.capacity}%` : "…", description: detalle || "…" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "", description: "El perfil de potencia est\u00E1 en el men\u00FA de Steam (\u22EF \u2192 Rendimiento). El brillo, en los controles nativos." }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "ESCRITORIO", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: sabor ? `Ahora: ${SABORES[sabor] || sabor}` : "Ahora: …", description: "El escritorio que se abre al salir del modo juego." }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: () => cambiarAEscritorio("plasma"), disabled: cambiando, children: "Cambiar a Plasma (escritorio)" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { description: cambiando
-                                ? "Cerrando el modo juego…"
-                                : "Steam se cerrará y la consola abrirá el escritorio elegido." }) }), fallo ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "No se pudo cambiar", description: fallo }) })) : null] }), error ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Error", description: error }) })) : null, SP_JSX.jsxs(DFL.PanelSection, { title: "INFORME", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { description: "Que quieres mandar:" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: () => setKind("bug"), children: (kind === "bug" ? "● " : "○ ") + "Reportar un problema" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: () => setKind("idea"), children: (kind === "idea" ? "● " : "○ ") + "Sugerir una mejora" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { description: "Que incluyo:" }) }), AREAS.map(([id, label, desc]) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: label, description: desc, checked: !!areas[id], onChange: (v) => setAreas({ ...areas, [id]: v }) }) }, id))), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.TextField, { label: "Descripcion (opcional)", value: texto, onChange: (e) => setTexto(e.target.value) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: guardarInforme, disabled: guardando || !Object.values(areas).some(Boolean), children: guardando ? "Recogiendo..." : "Guardar informe (sin enviar)" }) }), guardado ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: guardado.ok ? "Informe guardado" : "No se pudo recoger", description: guardado.ok ? (guardado.path || "") : [guardado.error, guardado.detail].filter(Boolean).join(" — ") }) })) : null, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: enviarInforme, disabled: enviando || !Object.values(areas).some(Boolean), children: enviando ? "Enviando..." : "Enviar informe" }) }), informe ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: informe.ok ? "Informe enviado" : "No se pudo enviar", description: informe.ok ? (informe.issue || "") : [informe.error, informe.detail].filter(Boolean).join(" — ") }) })) : null, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "", description: "Se envia a nuestro GitHub (arcadematicas/calvOS-reports). El informe se redacta antes de salir: sin rutas de usuario, hostname, IP, MAC ni claves." }) })] })] }));
+                                        : "…" }) }), oled?.lastSkip ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "\u00DAltimo omitido", description: oled.lastSkip }) })) : null] }), SP_JSX.jsxs(DFL.PanelSection, { title: "BATER\u00CDA", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: b?.capacity != null ? `${b.capacity}%` : "…", description: detalle || "…" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "", description: "El perfil de potencia est\u00E1 en el men\u00FA de Steam (\u22EF \u2192 Rendimiento). El brillo, en los controles nativos." }) })] }), gyro?.supported ? (SP_JSX.jsxs(DFL.PanelSection, { title: "GIROSCOPIO", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Giroscopio", description: "Giro del Sensor Core (SSC) para Steam Input. Al cambiarlo se reinicia inputplumber.", checked: gyro.enabled, onChange: (v) => cambiarGiro(v) }) }), gyro.enabled ? (SP_JSX.jsx(SelectEdit, { label: "Orientaci\u00F3n", value: gyro.orientation, options: [
+                            { data: "default", label: "Normal" },
+                            { data: "pitch-roll", label: "Invertir pitch + roll" },
+                            { data: "pitch-yaw", label: "Invertir pitch + yaw" },
+                            { data: "roll-yaw", label: "Invertir roll + yaw" },
+                        ], onChange: (v) => cambiarOrientacionGiro(v) })) : null] })) : null, error ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Error", description: error }) })) : null, SP_JSX.jsxs(DFL.PanelSection, { title: "INFORME", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { description: "Que quieres mandar:" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: () => setKind("bug"), children: (kind === "bug" ? "● " : "○ ") + "Reportar un problema" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: () => setKind("idea"), children: (kind === "idea" ? "● " : "○ ") + "Sugerir una mejora" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { description: "Que incluyo:" }) }), AREAS.map(([id, label, desc]) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: label, description: desc, checked: !!areas[id], onChange: (v) => setAreas({ ...areas, [id]: v }) }) }, id))), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.TextField, { label: "Descripcion (opcional)", value: texto, onChange: (e) => setTexto(e.target.value) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: guardarInforme, disabled: guardando || !Object.values(areas).some(Boolean), children: guardando ? "Recogiendo..." : "Guardar informe (sin enviar)" }) }), guardado ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: guardado.ok ? "Informe guardado" : "No se pudo recoger", description: guardado.ok ? (guardado.path || "") : [guardado.error, guardado.detail].filter(Boolean).join(" — ") }) })) : null, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Button, { onClick: enviarInforme, disabled: enviando || !Object.values(areas).some(Boolean), children: enviando ? "Enviando..." : "Enviar informe" }) }), informe ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: informe.ok ? "Informe enviado" : "No se pudo enviar", description: informe.ok ? (informe.issue || "") : [informe.error, informe.detail].filter(Boolean).join(" — ") }) })) : null, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "", description: "Se envia a nuestro GitHub (arcadematicas/calvOS-reports). El informe se redacta antes de salir: sin rutas de usuario, hostname, IP, MAC ni claves." }) })] })] }));
 }
 
 function clone(obj) {

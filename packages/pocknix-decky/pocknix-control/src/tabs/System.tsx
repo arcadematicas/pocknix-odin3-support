@@ -3,25 +3,21 @@ import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useState } from "react";
 import {
   collectReport,
-  desktopFlavour,
+  gyroStatus,
   oledCareStatus,
   runOledRefresher,
   sendReport,
+  setGyroEnabled,
+  setGyroOrientation,
   setLavdMode,
   setScxMode,
   setScxScheduler,
-  switchToDesktop,
   systemStatus,
 } from "../backend";
-import type { SystemStatus } from "../backend";
+import type { GyroStatus, SystemStatus } from "../backend";
 import { lavdOptions, scxModeOptions, scxSchedulerOptions } from "../components/GameFields";
 import { SelectEdit } from "../components/widgets";
 import type { Config, OledCareStatus } from "../types";
-
-// Sabores de escritorio instalados en la consola (backend: py_modules/desktop.py).
-const SABORES: Record<string, string> = {
-  plasma: "Plasma de escritorio",
-};
 
 // Areas del informe. "logs" es la pesada: apagada por defecto para que enviar sea rapido.
 const AREAS: [string, string, string][] = [
@@ -74,9 +70,7 @@ export function System({ config, setConfig }: {
     for (const [id] of AREAS) on[id] = id !== "logs";
     return on;
   });
-  const [sabor, setSabor] = useState("");
-  const [cambiando, setCambiando] = useState(false);
-  const [fallo, setFallo] = useState("");
+  const [gyro, setGyro] = useState<GyroStatus | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [guardado, setGuardado] = useState<{ ok: boolean; path?: string; error?: string; detail?: string } | null>(null);
   const [oled, setOled] = useState<OledCareStatus | null>(null);
@@ -86,9 +80,9 @@ export function System({ config, setConfig }: {
     systemStatus()
       .then(setStatus)
       .catch((err) => setError(String(err)));
-    desktopFlavour()
-      .then(setSabor)
-      .catch(() => setSabor(""));
+    gyroStatus()
+      .then(setGyro)
+      .catch(() => setGyro(null));
     oledCareStatus()
       .then(setOled)
       .catch(() => setOled(null));
@@ -114,17 +108,19 @@ export function System({ config, setConfig }: {
       .catch((err) => setRefresherMsg(String(err)));
   };
 
-  // Al cambiar de escritorio Steam se cierra y este plugin muere con el: no hay
-  // "listo" que mostrar, solo el aviso de que se esta cerrando.
-  const cambiarAEscritorio = async (name: "plasma") => {
-    setCambiando(true);
-    setFallo("");
+  const cambiarGiro = async (enabled: boolean) => {
     try {
-      await switchToDesktop(name);
-      setSabor(name);
+      setGyro(await setGyroEnabled(enabled));
     } catch (err) {
-      setFallo(String(err));
-      setCambiando(false);
+      setError(String(err));
+    }
+  };
+
+  const cambiarOrientacionGiro = async (orientation: string) => {
+    try {
+      setGyro(await setGyroOrientation(orientation));
+    } catch (err) {
+      setError(String(err));
     }
   };
 
@@ -233,33 +229,31 @@ export function System({ config, setConfig }: {
         </PanelSectionRow>
       </PanelSection>
 
-      <PanelSection title="ESCRITORIO">
-        <PanelSectionRow>
-          <Field
-            label={sabor ? `Ahora: ${SABORES[sabor] || sabor}` : "Ahora: …"}
-            description="El escritorio que se abre al salir del modo juego."
-          />
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <Button onClick={() => cambiarAEscritorio("plasma")} disabled={cambiando}>
-            Cambiar a Plasma (escritorio)
-          </Button>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <Field
-            description={
-              cambiando
-                ? "Cerrando el modo juego…"
-                : "Steam se cerrará y la consola abrirá el escritorio elegido."
-            }
-          />
-        </PanelSectionRow>
-        {fallo ? (
+      {gyro?.supported ? (
+        <PanelSection title="GIROSCOPIO">
           <PanelSectionRow>
-            <Field label="No se pudo cambiar" description={fallo} />
+            <ToggleField
+              label="Giroscopio"
+              description="Giro del Sensor Core (SSC) para Steam Input. Al cambiarlo se reinicia inputplumber."
+              checked={gyro.enabled}
+              onChange={(v: boolean) => cambiarGiro(v)}
+            />
           </PanelSectionRow>
-        ) : null}
-      </PanelSection>
+          {gyro.enabled ? (
+            <SelectEdit
+              label="Orientación"
+              value={gyro.orientation}
+              options={[
+                { data: "default", label: "Normal" },
+                { data: "pitch-roll", label: "Invertir pitch + roll" },
+                { data: "pitch-yaw", label: "Invertir pitch + yaw" },
+                { data: "roll-yaw", label: "Invertir roll + yaw" },
+              ]}
+              onChange={(v: string) => cambiarOrientacionGiro(v)}
+            />
+          ) : null}
+        </PanelSection>
+      ) : null}
 
       {error ? (
         <PanelSectionRow>

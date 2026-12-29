@@ -18,6 +18,7 @@ from pocknix_control.desktop import (desktop_flavour, set_desktop_flavour,
 from pocknix_control.system_info import system_status
 from pocknix_control.oled_care import oled_care_status, run_refresher
 from pocknix_control.hdr import hdr_status, set_hdr
+from pocknix_control.gyro import gyro_status, set_gyro_enabled, set_gyro_orientation
 from pocknix_control.sdcard import detect_sdcard, format_sdcard
 from pocknix_control.sharing import install_samba, set_share, share_status
 from pocknix_control.snapshots import reboot_system, snapshot_status, start_rollback
@@ -163,6 +164,17 @@ class Plugin:
     # Renderer was never installed.
     async def mako_status(self):
         return await asyncio.to_thread(mako_status)
+
+    # Giroscopio SSC: on/off y correccion de ejes (escribe /etc/pocknix/gyro.conf + drop-in
+    # zz-pocknix-gyro.conf y reinicia inputplumber).
+    async def gyro_status(self):
+        return await asyncio.to_thread(gyro_status)
+
+    async def set_gyro_enabled(self, enabled):
+        return await asyncio.to_thread(set_gyro_enabled, enabled)
+
+    async def set_gyro_orientation(self, orientation):
+        return await asyncio.to_thread(set_gyro_orientation, orientation)
 
     # HDR de gamescope: se lee/escribe el atomo X11 GAMESCOPE_DISPLAY_HDR_ENABLED
     # en su Xwayland (:0). El cliente Steam ARM64 no expone el toggle del QAM,

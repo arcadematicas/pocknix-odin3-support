@@ -29,6 +29,13 @@
 - `pocknix-decky 0.1.0-94`: re-vendor del Panel de Control **0.119.1** (publicado en R2 e
   instalado en la Portal).
 
+### 🎮 CalvOS Control (pocknix-decky 0.1.0-95)
+- Nueva sección **GIROSCOPIO** en la pestaña Sistema: encendido/apagado del giro SSC y
+  orientación (Normal / invertir pitch+roll / pitch+yaw / roll+yaw). Escribe `/etc/pocknix/gyro.conf`
+  y un drop-in `zz-pocknix-gyro.conf` (`INPUTPLUMBER_FASTRPC` + `INPUTPLUMBER_SSC_MOUNT_CORRECTION`)
+  y reinicia InputPlumber.
+- Se quita el botón **"Cambiar a Plasma (escritorio)"** de Sistema.
+
 ## 📅 27 de diciembre 2026 — Deckard/Steam, canal y Decky v4
 - `pocknix-steam 0.1.0-87` + `pocknix-decky 0.1.0-93`: lógica `-deckard` si `package/beta`
   es `linux_arm64_beta_*`, guard del canal y `pocknix-deckard-seed`; publicado en R2 e
