@@ -32,7 +32,7 @@ source=("InputPlumber-v${pkgver}.tar.gz::https://github.com/ShadowBlip/InputPlum
         '0008-feat-ssc-suspend-source-devices-across-system-sleep.patch'
         '0009-feat-ssc-mount-correction-from-the-environment.patch')
 sha256sums=('ddfa326b86394c00d903bda37ffa835655bae20fc1943b180aba24cf3400eb61'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 prepare() {
   cd "InputPlumber-${pkgver}"
