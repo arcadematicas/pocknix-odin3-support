@@ -2,12 +2,14 @@
 # mangoapp is tightly coupled to gamescope's version: bump the two together. Subprojects come
 # from meson wraps, so the build chroot needs network (see docs/MANGOHUD-20261016.md).
 #
-# BASE: upstream master at commit e1430abaa024c57624661b99314ba8f2d4c06d03 — the exact snapshot
-# Valve/Deckard ships as "1:0.8.4.r184.ge1430aba-1" (the mangohud-next rewrite). Pinned by
-# commit for reproducibility; pkgver is upstream's `git describe` (v0.8.4-184-ge1430aba).
+# BASE: upstream master at commit 136eea3d9aa85497bedfb9e8cfb230d643993a77 — el snapshot que
+# Valve/Deckard empaqueta como "1:0.8.5.rc1.r48.g136eea3d-3" (mangoapp con la fila del
+# upscaler activo de gamescope: SCALING/NEAREST/FSR/NIS/PIXEL/SGSR, la que pide el changelog
+# de Armada "MangoHud shows the active upscaler"). Antes 0.8.4.r184 (e1430aba). Pinned por
+# commit; pkgver es el `git describe` upstream (v0.8.5-rc1-48-g136eea3d).
 #
 # VERSION vs Valve: same upstream commit, so we keep the same pkgver and must BEAT Valve's
-# epoch=1 build. epoch=1 + pkgrel=2 => "1:0.8.4.r184.ge1430aba-2" > "1:0.8.4.r184.ge1430aba-1".
+# epoch=1 build. epoch=1 + pkgrel=1 => "1:0.8.4.r184.ge1430aba-2" > "1:0.8.4.r184.ge1430aba-1".
 # (Before the epoch, our "0.8.4-1" lost to Valve's epoch-1 build and OTA never downgraded it.)
 #
 # PATCHES: 5 of the old 8 are now upstream/superseded by the mangohud-next rewrite and were
@@ -25,7 +27,7 @@
 # el pacman.conf pinned). Regla del AGENTS: nunca un paquete de ALARM como depends de uno
 # nuestro. Ver docs/MANGOHUD-20261016.md §6.
 pkgname=mangohud
-pkgver=0.8.4.r184.ge1430aba
+pkgver=0.8.5.rc1.r48.g136eea3d
 pkgrel=2
 epoch=1
 pkgdesc="Vulkan/OpenGL FPS/frametime/CPU/GPU overlay + mangoapp for the gamescope Steam session"
@@ -37,12 +39,12 @@ depends=('gcc-libs' 'glibc' 'vulkan-icd-loader' 'libdrm' 'libcap' 'glfw' 'libglv
 makedepends=('meson' 'ninja' 'git' 'glslang' 'vulkan-headers' 'libglvnd' 'libdrm' 'libcap'
              'glfw' 'wayland' 'wayland-protocols' 'libxkbcommon' 'libx11' 'libxrandr'
              'python-mako' 'mesa' 'dbus' 'glew' 'spdlog' 'nlohmann-json' 'python')
-source=("git+https://github.com/flightlessmango/MangoHud.git#commit=e1430abaa024c57624661b99314ba8f2d4c06d03"
+source=("git+https://github.com/flightlessmango/MangoHud.git#commit=136eea3d9aa85497bedfb9e8cfb230d643993a77"
         '0001-Qualcomm-battery-power-now.patch'
         '0002-RAM-name.patch'
         '0003-msm-hottest-gpu-zone.patch')
 sha256sums=('SKIP'
-            'bf23052af65348403bb77e4f19df348e839c647357a53854fe0364f59d9aaa11'
+            'af3b8a555e740f5e2868810b308adcf6d3b96a2339d2f71294fd4486bac32e3b'
             '62eeb550fd1f46699b75201d767224ad072dddeb6d55771ad78d72b14d0231a5'
             '99dd554897b2250bea365c288b55f7de46160da1f68c26cfa40cf7b4ac5a9103')
 

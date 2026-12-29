@@ -29,6 +29,14 @@
 - `pocknix-decky 0.1.0-94`: re-vendor del Panel de Control **0.119.1** (publicado en R2 e
   instalado en la Portal).
 
+### 🎮 Escalado SGSR y upscaler activo en MangoHud
+- `gamescope 3.17.1.rocknix` ya traía la lógica FSR→SGSR sobre SDR (`upstream-0009`, convar
+  `fsr_means_sgsr`=on): "Sharp" de Steam se ejecuta como **Snapdragon Game Super Resolution**.
+- **`mangohud` subido a `0.8.5.rc1.r48.g136eea3d`** (mismo upstream que el Deckard, antes
+  0.8.4.r184): su `mangoapp` pinta la fila **UPSCALER** con el filtro activo que reporta
+  gamescope (`SCALING/NEAREST/FSR/NIS/PIXEL/SGSR`). Nuestros 3 parches rebasados (battery
+  power_now, RAM name, msm GPU temp). Publicado en R2 `sm8750` e instalado en la Portal.
+
 ### 🧩 Apps x86 en el escritorio (ELF/AppImage): thunk GL de FEX
 - binfmt_misc ejecuta todo ELF x86/x86_64 con FEX a través del wrapper `/usr/lib/pocknix/fex-run`
   (precarga `libgcc_s`/`libstdc++` del guest para los guest thunks y quita el `argv[0]`

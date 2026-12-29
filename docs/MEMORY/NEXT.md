@@ -294,3 +294,5 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
 > **29/12/2026 (cierre 2) — FEX thunks GL para apps x86**: cadena binfmt→fex-run→FEX con GL thunk global (Adreno 830/Mesa 26.3.2), AppImage x86 OK; en BSP 83 (R2). Detalle en docs/FEX-THUNKS-X86-20261229.md. Pendiente: prueba de Fransis.
 
 > **29/12/2026 (cierre 3) — audio x86**: `SDL_AUDIODRIVER=pulseaudio` en fex-run (BSP 84, R2 sm8750); Conker/Minish Cap copiados en /opt/wproton/games. Pendiente confirmar sonido.
+
+> **30/12/2026 — SGSR/MangoHud**: mangohud 0.8.5.rc1.r48.g136eea3d en repo+R2 sm8750 (fila UPSCALER con SGSR via gamescope); gamescope ya hacía FSR→SGSR (upstream-0009). Pendiente: integrar toggle Sharp→SGSR en Panel/CalvOS Control junto a MAKO.
