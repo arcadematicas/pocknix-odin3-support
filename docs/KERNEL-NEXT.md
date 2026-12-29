@@ -108,3 +108,13 @@ Los árboles de prueba están en `/home/fransis/kernel-next-spike/` (`linux-7.3.
 - `make kernel DEVICE=sm8750` → `Image` md5 `d16984eb34789830afe46794fa27ded4`, 306 `.ko`, `kernelrelease` 7.3.11; paquete `linux-pocknix-sm8750-7.3.11-2-aarch64.pkg.tar.xz` md5 `24b2c048100f370733ae529f9138895e`.
 - Instalado en Portal (`pacman -U`) y validado: 3 ciclos s2idle RTC (mismo boot_id, `s2idle` default), sin `SWR bus clsh`, `sdw-master-2/3` + codecs presentes, `aplay -l` y `pw-play` OK tras despertar, WiFi reasociándose sola. Deep sigue sin retestar (ath12k flapea); no se cambia el default.
 - Publicado en `r2:pocknix/sm8750` (`make stage PKG="linux-pocknix-sm8750"` + `make publish`, gate limpio con `POCKNIX_STAGE_CHECK_SOCS=sm8750`). `kernel-next` pusheado (`fd221cd0`, `8f368b0d` cherry-pick del fix `base-extras`); `odin3-sm8750` permanece en 7.2.15-31.
+
+
+## 29/12/2026 — paridad con Armada: 9 parches portados (7.3.11, sin empaquetar)
+
+- Comparación Armada (321 parches) vs kernel-next (222): 192 sin equivalente; 74 candidatos
+  SM8750/Odin 3; portados 9 (`20-sm8750/2126`–`2133` y `26-audio/2609`). Ver
+  `docs/ARMADA-KERNEL-PARIDAD-20261229.md` para la clasificación completa.
+- Build: `make kernel DEVICE=sm8750` → Image md5 `a6a54ab59f5201ba157fec6edd1860f8`; commit
+  `e8617a2b` en `kernel-next`. Pendiente: empaquetar (`linux-pocknix-sm8750` pkgrel +1),
+  instalar en la Portal y validar (arranque, panel, audio, s2idle); publicar después.
