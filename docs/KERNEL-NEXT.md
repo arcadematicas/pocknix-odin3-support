@@ -118,3 +118,16 @@ Los árboles de prueba están en `/home/fransis/kernel-next-spike/` (`linux-7.3.
 - Build: `make kernel DEVICE=sm8750` → Image md5 `a6a54ab59f5201ba157fec6edd1860f8`; commit
   `e8617a2b` en `kernel-next`. Pendiente: empaquetar (`linux-pocknix-sm8750` pkgrel +1),
   instalar en la Portal y validar (arranque, panel, audio, s2idle); publicar después.
+
+## 29/12/2026 (cierre) — 7.3.11-3 + BSP 82 en la Portal: validado
+
+- `linux-pocknix-sm8750 7.3.11-3` (pkgrel 3) y `pocknix-bsp-sm8750 0.2.0-82` (kernel-next +
+  drop-in `inputplumber/10-fastrpc.conf`) instalados y probados en la Portal: arranque, panel
+  DSI, audio, Steam, gyro SSC; s2idle con despertar por botón y por RTC +25 s (mismo boot_id,
+  `success=1 fail=0`). Commit `10901e20`.
+- Cuidado con el BSP: el de la rama `pocknix-os` (7.2.15) lleva `mem_sleep_default=deep` y
+  `zz-wifi`; sobre la Portal (kernel-next) hay que instalar el BSP construido en
+  `pocknix-os-next`. Tras cambiar el cmdline, ejecutar `/usr/lib/pocknix/pocknix-bls-deploy`
+  (regenera `/flash/loader/entries/pocknix.conf`; el hook de kernel no corre al cambiar el BSP).
+- `pstore`/ramoops no queda registrado en este kernel (los crashes no dejan log en
+  `/sys/fs/pstore`).
