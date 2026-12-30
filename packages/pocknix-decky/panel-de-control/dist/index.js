@@ -2092,12 +2092,12 @@ const startArtworkHydration = duo.startHydration;
 // panel chrome all render into it; the plugin's `document` global is a different
 // one (see FocusRoot). Consumers that must reach the surrounding panel read it here.
 let current$5 = null;
-const listeners$s = new Set();
+const listeners$t = new Set();
 function setQamDocument(doc) {
     if (doc === current$5)
         return;
     current$5 = doc;
-    for (const l of listeners$s) {
+    for (const l of listeners$t) {
         try {
             l(doc);
         }
@@ -2108,7 +2108,7 @@ function getQamDocument() {
     return current$5;
 }
 function onQamDocument(cb) {
-    listeners$s.add(cb);
+    listeners$t.add(cb);
     if (current$5) {
         try {
             cb(current$5);
@@ -2116,7 +2116,7 @@ function onQamDocument(cb) {
         catch { }
     }
     return () => {
-        listeners$s.delete(cb);
+        listeners$t.delete(cb);
     };
 }
 
@@ -2254,8 +2254,9 @@ function createThemeNavigationAccess({ getController = getSteamNavigationControl
 const gamepadNavigation$6 = createThemeNavigationAccess({ allowInactiveContext: true });
 const RETURN_RETRY_MS = 50;
 const RETURN_WINDOW_MS = 2000;
+// A control whose text changes inside its own modal (a theme's state) names itself with a stable key.
 function controlLabel$1(element) {
-    return (element.getAttribute("aria-label") || element.getAttribute("title") || element.textContent || "").trim();
+    return (element.getAttribute("data-pdc-return-key") || element.getAttribute("aria-label") || element.getAttribute("title") || element.textContent || "").trim();
 }
 // Steam closes the QAM under a modal and reopens it afterwards, which remounts the
 // panel: the opener is usually a fresh node by then, found again by its label.
@@ -2334,13 +2335,13 @@ function format(template, params) {
     return template.replace(/\{(\w+)\}/g, (match, key) => key in params ? String(params[key]) : match);
 }
 
-const listeners$r = new Set();
+const listeners$s = new Set();
 function subscribePowerOwnershipChanged(listener) {
-    listeners$r.add(listener);
-    return () => { listeners$r.delete(listener); };
+    listeners$s.add(listener);
+    return () => { listeners$s.delete(listener); };
 }
 function notifyPowerOwnershipChanged(owner) {
-    for (const listener of listeners$r)
+    for (const listener of listeners$s)
         listener(owner);
 }
 
@@ -2697,6 +2698,14 @@ const setTdpWatts = callable("set_tdp_watts");
 const setGpuLevel = callable("set_gpu_level");
 callable("create_game_profile");
 const getGamePowerOwner = callable("get_game_power_owner");
+const leaveSteamGameProfile = callable("leave_steam_game_profile");
+const getSteamTdpSync = callable("get_steam_tdp_sync");
+const adoptSteamTdp = callable("adopt_steam_tdp");
+/** How Steam's TDP slider was before Panel moved it, for each set of Steam settings. */
+const getSteamSliderLoans = callable("get_steam_slider_loans");
+const keepSteamSliderLoans = callable("keep_steam_slider_loans");
+const prepareSteamTdpRelease = callable("prepare_steam_tdp_release");
+const restoreTdpAfterSteamSync = callable("restore_tdp_after_steam_sync");
 const requestGamePowerOwner = callable("set_game_power_owner");
 const requestGameSteamSetting = callable("update_game_steam_setting");
 async function setGamePowerOwner(...args) {
@@ -2756,8 +2765,7 @@ const setAutoTdpConfig = callable("set_auto_tdp_config");
 // temporarily applying the device default within the user's automatic range.
 const setUiActive = callable("set_ui_active");
 // ---- TDP control / conflict take-over -------------------------------------
-// System-daemon conflicts live in the backend; SDTDP is detected on the frontend
-// via Decky's plugin list (see tdp/deckyPlugins.ts).
+// The backend finds both the system daemons and the plugins that manage the TDP.
 const getTdpConflict = callable("get_tdp_conflict");
 // Hand HHD's TDP module over to us (reversible; saves its previous value).
 const takeTdpControl = callable("take_tdp_control");
@@ -2965,6 +2973,8 @@ const confirmLsfgClear = callable("confirm_lsfg_clear");
 const adoptForeignLsfg = callable("adopt_foreign_lsfg");
 const restoreForeignLsfg = callable("restore_foreign_lsfg");
 const adoptForeignUpscaler = callable("adopt_foreign_upscaler");
+const removeExternalUpscalerMod = callable("remove_external_upscaler_mod");
+const restoreExternalUpscalerMod = callable("restore_external_upscaler_mod");
 const restoreForeignUpscaler = callable("restore_foreign_upscaler");
 const getLsfgStatus = callable("get_lsfg_status");
 const installLsfg = callable("install_lsfg");
@@ -3820,6 +3830,22 @@ const it$4 = {
     "up.phase.restore": "Ripristino del gioco com'era",
     "up.phase.done": "Fatto",
     "up.foreign.restore": "Rimettere l'OptiScaler di prima",
+    "up.external.title": "Mod esterne",
+    "up.external.remove": "Rimuovi",
+    "up.external.restore": "Rimetti",
+    "up.external.saved": "Rimossa. Si conserva una copia.",
+    "up.external.savedLinked": "Rimossa. La cartella del gioco è un collegamento: la copia resta al sicuro.",
+    "up.external.unknown": "Non identificato. Potrebbe far parte del gioco.",
+    "up.external.linked": "La cartella del gioco è un collegamento. Rimuovi la mod a mano.",
+    "up.external.helixsr": "Si rimuove con il suo programma di installazione.",
+    "up.external.locked": "Per modificarle, togli prima l'upscaler di Panel de Control.",
+    "up.external.confirm.title": "Rimuovere {name}?",
+    "up.external.confirm.body": "Verrà rimossa da questo gioco e ne resterà una copia, così potrai rimetterla quando vuoi. I file che anche il gioco potrebbe usare restano nella sua cartella.",
+    "up.error.external_locked": "Togli prima l'upscaler di Panel de Control",
+    "up.error.external_missing": "Quella mod non è più nel gioco",
+    "up.error.external_failed": "Impossibile spostare i file della mod",
+    "up.error.external_half_moved": "È stata spostata solo una parte della mod. Libera spazio e riprova",
+    "up.error.external_conflict": "Al suo posto ci sono file nuovi. La copia si conserva.",
     "up.foreign.adopt": "Sostituirlo con quello di Panel de Control",
     "up.lsfg.light": "Modalità prestazioni",
     "up.lsfg.lightHint": "Riduce il consumo della GPU a scapito della qualità.",
@@ -4697,7 +4723,7 @@ const it$4 = {
     "system.cpu.activeCores": "Core attivi",
     "settings.language": "Lingua",
     "settings.telemetry": "Impara dal mio utilizzo",
-    "settings.tdpcontrol": "Controllo del TDP",
+    "settings.tdpcontrol": "Controlla il TDP con Pannello di controllo",
     "settings.tdpcontrol.desc": "Consente a Pannello di controllo di mantenere il TDP configurato. Disattiva questa opzione per usare Steam o un altro gestore; Pannello di controllo si limiterà al monitoraggio.",
     "settings.battmax": "Massimo a batteria",
     "settings.battmax.desc": "Consente di aumentare il TDP fino al massimo del dispositivo anche a batteria. Offre più potenza, ma scarica la batteria molto più rapidamente.",
@@ -4837,6 +4863,9 @@ const it$4 = {
     "tdp.ownership.minimum": "Il dispositivo non scende sotto {applied} W.",
     "tdp.ownership.boostFloor": "Resta a {applied} W in media. Il dispositivo consente brevi picchi fino a {boost} W.",
     "tdp.ownership.rejectedUnknown": "Il dispositivo non consente questo valore in questo momento.",
+    "tdp.ownership.untouched": "Pannello di controllo lascia la potenza com'è. Scegli un valore perché la gestisca.",
+    "tdp.ownership.yielded": "La potenza continua a cambiare e un altro plugin può gestirla. Pannello di controllo ha smesso di correggerla finché non scegli chi se ne occupa.",
+    "tdp.ownership.elsewhere": "Ora la potenza è gestita da un altro programma. Il valore scelto qui si applicherà quando Pannello di controllo tornerà a gestirla.",
     "tdp.ownership.conflict": "Qualcosa sul dispositivo sta cambiando il limite di potenza.",
     "tdp.ownership.rejected": "Il dispositivo non consente {target} W in questo momento. Resta a {applied} W.",
     "tdp.ownership.rejectedNoValue": "Il dispositivo non consente {target} W in questo momento.",
@@ -4853,39 +4882,34 @@ const it$4 = {
     "tdp.suggest.title": "Ho appreso che questo gioco lavora tra {lo}–{hi} W",
     "tdp.suggest.value": "{w} W",
     "tdp.suggest.apply": "Applica {w} W",
-    "tdp.monitor.notice": "Controllo TDP disattivato · modalità di monitoraggio",
-    "tdp.monitor.reactivate": "Riattiva controllo TDP",
-    "tdp.monitor.reactivateFailed": "Impossibile riattivare il controllo del TDP. Prima di riprovare, verifica che nessun altro gestore stia controllando il TDP.",
-    "tdp.steamControl.line": "Steam sta controllando il TDP",
-    "tdp.steamControl.recover": "Recupera",
-    "tdp.conflict.hide": "Non mostrare più",
-    "tdp.conflict.take.title": "Prendo il controllo del TDP",
-    "tdp.conflict.take.body": "Ho rilevato altri gestori TDP attivi contemporaneamente. Per un funzionamento corretto dei giochi, deve essercene uno solo.",
-    "tdp.conflict.take.confirm": "Disattivali e lascia fare a me",
-    "tdp.conflict.take.later": "Non ora",
-    "tdp.conflict.take.fine": "È reversibile e compare una sola volta.",
+    "tdp.control.panel": "Controlla il TDP con Pannello di controllo",
+    "tdp.monitor.notice": "Pannello di controllo non controlla il TDP, mostra solo i consumi",
+    "tdp.monitor.reactivateFailed": "Pannello di controllo non è riuscito a prendere il controllo del TDP. Verifica che nessun altro gestore lo stia controllando e riprova.",
+    "tdp.steamControl.line": "SteamOS Manager controlla il TDP",
+    "tdp.conflict.take.title": "Chi controlla il TDP?",
+    "tdp.conflict.take.body": "È attivo più di un gestore TDP e i giochi vanno meglio se ne comanda uno solo. Se scegli Pannello di controllo, gli altri vengono disattivati.",
+    "tdp.conflict.leave": "Non controllare il TDP con Pannello di controllo",
+    "tdp.conflict.take.fine": "Puoi cambiarlo quando vuoi in Potenza.",
+    "tdp.conflict.take.left": "Ancora attivi: {names}. Disattivali in Potenza o da Decky.",
     "tdp.charger.title": "Rilevato un problema al caricatore",
     "tdp.charger.desc": "L'alimentazione è saltata ed è tornata {n} volte in poco tempo. Può dipendere dal caricatore, dal cavo o dalla porta USB-C. Finché succede, TDP e ricarica possono variare. Conviene provare un altro cavo o caricatore.",
     "tdp.charger.dismiss": "Ho capito",
     "tdp.kernelSupport.title": "Il tuo kernel non conosce ancora questa macchina",
     "tdp.kernelSupport.desc": "Il kernel non include ancora i limiti di potenza di questo modello. Nel frattempo il Pannello di controllo gestisce il TDP con il metodo precedente e passerà da solo a quello nuovo quando aggiornerai a un kernel che lo supporta.",
     "tdp.kernelSupport.dismiss": "Ho capito",
-    "tdp.conflict.steamos.title": "Controllo TDP",
-    "tdp.conflict.steamos.desc": "Il controllo TDP è attivo. Disattivalo per regolare la potenza da Steam o dal desktop.",
+    "tdp.conflict.steamos.desc": "Ora lo controlla Pannello di controllo. Per regolare la potenza da Steam o dal desktop, dai il controllo a SteamOS Manager.",
     "tdp.conflict.steamos.detected": "Gestore di potenza rilevato.",
-    "tdp.conflict.steamos.release": "Smetti di controllare il TDP",
+    "tdp.conflict.steamos.release": "Dai il controllo a SteamOS Manager",
     "tdp.conflict.card.title": "Sono attivi altri gestori TDP",
     "tdp.conflict.card.desc": "Entrano in conflitto e il TDP oscilla. Lascia il controllo solo a Pannello di controllo.",
     "tdp.conflict.card.desc.powerstation": "Due gestori non possono controllare il TDP insieme, perché continuerebbero a sovrascriversi.",
-    "tdp.conflict.sdtdp": "SimpleDeckyTDP",
-    "tdp.conflict.sdtdp.desc": "Altro plugin · modifica il TDP",
+    "tdp.conflict.plugin.desc": "Può gestire anch'esso il TDP.",
     "tdp.conflict.hhd": "Handheld Daemon",
     "tdp.conflict.hhd.desc": "Gestisce il TDP del sistema",
     "tdp.conflict.powerstation": "PowerStation",
     "tdp.conflict.powerstation.desc": "PowerStation e PdC tentano di mantenere gli stessi limiti di potenza.",
-    "tdp.conflict.powerstation.disablePdc": "Disattiva TDP in PdC",
-    "tdp.conflict.disable": "Disattiva",
-    "tdp.conflict.cede": "Lascia il controllo a PdC",
+    "tdp.conflict.powerstation.disablePdc": "Dai il controllo a PowerStation",
+    "tdp.conflict.disable": "Disattiva {name}",
     "tdp.auto.title": "Auto‑TDP",
     "tdp.auto.title.level": "Prestazioni automatiche",
     "tdp.auto.experimental": "Sperimentale",
@@ -5798,6 +5822,22 @@ const de$4 = {
     "up.phase.restore": "Spiel wird wiederhergestellt",
     "up.phase.done": "Fertig",
     "up.foreign.restore": "Das vorherige OptiScaler wiederherstellen",
+    "up.external.title": "Externe Mods",
+    "up.external.remove": "Entfernen",
+    "up.external.restore": "Wiederherstellen",
+    "up.external.saved": "Entfernt. Eine Kopie bleibt erhalten.",
+    "up.external.savedLinked": "Entfernt. Der Spielordner ist eine Verknüpfung: Die Kopie bleibt sicher erhalten.",
+    "up.external.unknown": "Nicht erkannt. Könnte zum Spiel gehören.",
+    "up.external.linked": "Der Spielordner ist eine Verknüpfung. Entferne die Mod von Hand.",
+    "up.external.helixsr": "Wird mit dem eigenen Installer entfernt.",
+    "up.external.locked": "Entferne zuerst den Upscaler von Panel de Control, um sie zu ändern.",
+    "up.external.confirm.title": "{name} entfernen?",
+    "up.external.confirm.body": "Die Mod wird aus diesem Spiel entfernt. Eine Kopie bleibt erhalten, damit du sie jederzeit wiederherstellen kannst. Dateien, die auch das Spiel nutzen könnte, bleiben in seinem Ordner.",
+    "up.error.external_locked": "Entferne zuerst den Upscaler von Panel de Control",
+    "up.error.external_missing": "Diese Mod ist nicht mehr im Spiel",
+    "up.error.external_failed": "Die Dateien der Mod konnten nicht verschoben werden",
+    "up.error.external_half_moved": "Nur ein Teil der Mod wurde verschoben. Schaffe Speicherplatz und versuche es erneut",
+    "up.error.external_conflict": "An ihrer Stelle liegen neue Dateien. Die Kopie bleibt erhalten.",
     "up.foreign.adopt": "Durch das von Panel de Control ersetzen",
     "up.lsfg.light": "Leistungsmodus",
     "up.lsfg.lightHint": "Reduziert die GPU-Auslastung auf Kosten der Qualität.",
@@ -6812,7 +6852,7 @@ const de$4 = {
     "settings.desktop.desc": "Aktiviert getrennte Regler für CPU, dedizierte GPU und Lüfter auf diesem Linux-PC. Der Modus startet mit „Frei“ und ändert nichts, bis du einen anderen Modus auswählst.",
     "settings.desktop.auto.desc": "Auf diesem Desktop-Rechner automatisch aktiviert. Im Modus „Frei“ bleiben Hardware und Firmware unangetastet.",
     "settings.telemetry": "Aus meiner Nutzung lernen",
-    "settings.tdpcontrol": "TDP steuern",
+    "settings.tdpcontrol": "TDP mit dem Kontrollzentrum steuern",
     "settings.tdpcontrol.desc": "Erlaubt dem Kontrollzentrum, die eingestellte TDP beizubehalten. Deaktiviere diese Option, um Steam oder einen anderen Manager zu nutzen; das Kontrollzentrum überwacht dann nur noch.",
     "settings.battmax": "Maximum im Akkubetrieb",
     "settings.battmax.desc": "Erlaubt auch im Akkubetrieb die maximale TDP des Geräts. Das bringt mehr Leistung, entlädt den Akku aber deutlich schneller.",
@@ -6952,6 +6992,9 @@ const de$4 = {
     "tdp.ownership.minimum": "Das Gerät geht nicht unter {applied} W.",
     "tdp.ownership.boostFloor": "Hält im Mittel {applied} W. Das Gerät erlaubt kurze Spitzen bis {boost} W.",
     "tdp.ownership.rejectedUnknown": "Das Gerät erlaubt diesen Wert gerade nicht.",
+    "tdp.ownership.untouched": "Das Kontrollzentrum lässt die Leistung, wie sie ist. Wähle einen Wert, damit es sie verwaltet.",
+    "tdp.ownership.yielded": "Etwas ändert die Leistung immer wieder, und ein anderes Plugin kann sie verwalten. Das Kontrollzentrum korrigiert sie nicht mehr, bis du auswählst, wer zuständig ist.",
+    "tdp.ownership.elsewhere": "Die Leistung wird gerade von einem anderen Programm verwaltet. Der hier gewählte Wert gilt, sobald das Kontrollzentrum sie wieder verwaltet.",
     "tdp.ownership.conflict": "Etwas auf dem Gerät ändert das Leistungslimit.",
     "tdp.ownership.rejected": "Das Gerät erlaubt gerade keine {target} W. Es bleibt bei {applied} W.",
     "tdp.ownership.rejectedNoValue": "Das Gerät erlaubt gerade keine {target} W.",
@@ -6968,39 +7011,34 @@ const de$4 = {
     "tdp.suggest.title": "Dieses Spiel arbeitet meist zwischen {lo} und {hi} W",
     "tdp.suggest.value": "{w} W",
     "tdp.suggest.apply": "{w} W anwenden",
-    "tdp.monitor.notice": "TDP-Steuerung deaktiviert · Überwachungsmodus",
-    "tdp.monitor.reactivate": "TDP-Steuerung wieder aktivieren",
-    "tdp.monitor.reactivateFailed": "Die TDP-Steuerung konnte nicht wieder aktiviert werden. Prüfe, ob ein anderes Programm die TDP steuert, und versuche es erneut.",
-    "tdp.steamControl.line": "Steam steuert gerade das TDP",
-    "tdp.steamControl.recover": "Zurückholen",
-    "tdp.conflict.hide": "Nicht mehr anzeigen",
-    "tdp.conflict.take.title": "TDP-Steuerung übernehmen",
-    "tdp.conflict.take.body": "Es wurden mehrere gleichzeitig aktive TDP-Manager erkannt. Damit Spiele zuverlässig laufen, darf nur einer die Steuerung übernehmen.",
-    "tdp.conflict.take.confirm": "Andere deaktivieren und selbst verwalten",
-    "tdp.conflict.take.later": "Jetzt nicht",
-    "tdp.conflict.take.fine": "Umkehrbar. Wird nur einmal angezeigt.",
+    "tdp.control.panel": "TDP mit dem Kontrollzentrum steuern",
+    "tdp.monitor.notice": "Das Kontrollzentrum steuert die TDP nicht, es zeigt nur den Verbrauch an",
+    "tdp.monitor.reactivateFailed": "Das Kontrollzentrum konnte die TDP-Steuerung nicht übernehmen. Prüfe, ob ein anderes Programm die TDP steuert, und versuche es erneut.",
+    "tdp.steamControl.line": "SteamOS Manager steuert die TDP",
+    "tdp.conflict.take.title": "Wer steuert die TDP?",
+    "tdp.conflict.take.body": "Mehrere TDP-Manager sind aktiv. Spiele laufen besser, wenn nur einer die TDP steuert. Wählst du das Kontrollzentrum, werden die anderen deaktiviert.",
+    "tdp.conflict.leave": "TDP nicht mit dem Kontrollzentrum steuern",
+    "tdp.conflict.take.fine": "Du kannst das jederzeit unter Leistung ändern.",
+    "tdp.conflict.take.left": "Weiterhin aktiv: {names}. Deaktiviere sie unter Leistung oder in Decky.",
     "tdp.charger.title": "Ladegerätfehler erkannt",
     "tdp.charger.desc": "Die Stromversorgung ist in kurzer Zeit {n}-mal weggefallen und zurückgekommen. Ursache kann das Ladegerät, das Kabel oder der USB-C-Anschluss sein. Solange das passiert, können TDP und Laden schwanken. Am besten ein anderes Kabel oder Ladegerät ausprobieren.",
     "tdp.charger.dismiss": "Verstanden",
     "tdp.kernelSupport.title": "Dein Kernel kennt dieses Gerät noch nicht",
     "tdp.kernelSupport.desc": "Der Kernel enthält die Leistungsgrenzen dieses Modells noch nicht. Bis dahin steuert das Kontrollzentrum die TDP über den älteren Weg und wechselt von selbst auf den neuen, sobald du auf einen Kernel aktualisierst, der es unterstützt.",
     "tdp.kernelSupport.dismiss": "Verstanden",
-    "tdp.conflict.steamos.title": "TDP-Steuerung",
-    "tdp.conflict.steamos.desc": "Die TDP-Steuerung ist aktiviert. Deaktiviere sie, um die Leistung über Steam oder den Desktop anzupassen.",
+    "tdp.conflict.steamos.desc": "Derzeit steuert das Kontrollzentrum die TDP. Um die Leistung über Steam oder den Desktop anzupassen, übergib die Steuerung an SteamOS Manager.",
     "tdp.conflict.steamos.detected": "Leistungsverwaltung erkannt.",
-    "tdp.conflict.steamos.release": "TDP-Steuerung abgeben",
+    "tdp.conflict.steamos.release": "Steuerung an SteamOS Manager übergeben",
     "tdp.conflict.card.title": "Andere TDP-Manager sind aktiv",
     "tdp.conflict.card.desc": "Sie überschreiben sich gegenseitig und die TDP schwankt. Lass nur das Kontrollzentrum die TDP steuern.",
     "tdp.conflict.card.desc.powerstation": "Zwei Manager können die TDP nicht gleichzeitig steuern, weil sie ihre Werte laufend überschreiben.",
-    "tdp.conflict.sdtdp": "SimpleDeckyTDP",
-    "tdp.conflict.sdtdp.desc": "Anderes Plugin · schreibt die TDP",
+    "tdp.conflict.plugin.desc": "Kann ebenfalls die TDP verwalten.",
     "tdp.conflict.hhd": "Handheld Daemon",
     "tdp.conflict.hhd.desc": "Verwaltet die System-TDP",
     "tdp.conflict.powerstation": "PowerStation",
     "tdp.conflict.powerstation.desc": "PowerStation und das Kontrollzentrum versuchen, dieselben Leistungslimits zu halten.",
-    "tdp.conflict.powerstation.disablePdc": "TDP im Kontrollzentrum deaktivieren",
-    "tdp.conflict.disable": "Deaktivieren",
-    "tdp.conflict.cede": "An das Kontrollzentrum übergeben",
+    "tdp.conflict.powerstation.disablePdc": "Steuerung an PowerStation übergeben",
+    "tdp.conflict.disable": "{name} deaktivieren",
     "tdp.auto.title": "Auto‑TDP",
     "tdp.auto.title.level": "Automatische Leistung",
     "tdp.auto.experimental": "Experimentell",
@@ -7908,6 +7946,22 @@ const ptBR$4 = {
     "up.phase.restore": "Deixando o jogo como estava",
     "up.phase.done": "Pronto",
     "up.foreign.restore": "Recolocar o OptiScaler que tinha",
+    "up.external.title": "Mods externos",
+    "up.external.remove": "Remover",
+    "up.external.restore": "Recolocar",
+    "up.external.saved": "Removido. Uma cópia fica guardada.",
+    "up.external.savedLinked": "Removido. A pasta do jogo é um link: a cópia continua guardada.",
+    "up.external.unknown": "Não identificado. Pode fazer parte do jogo.",
+    "up.external.linked": "A pasta do jogo é um link. Remova o mod manualmente.",
+    "up.external.helixsr": "É removido com o próprio instalador.",
+    "up.external.locked": "Para alterá-los, remova antes o upscaler do Panel de Control.",
+    "up.external.confirm.title": "Remover {name}?",
+    "up.external.confirm.body": "Ele será removido deste jogo e uma cópia ficará guardada para você recolocar quando quiser. Os arquivos que o jogo também possa usar continuam na pasta dele.",
+    "up.error.external_locked": "Remova antes o upscaler do Panel de Control",
+    "up.error.external_missing": "Esse mod não está mais no jogo",
+    "up.error.external_failed": "Não foi possível mover os arquivos do mod",
+    "up.error.external_half_moved": "Só parte do mod foi movida. Libere espaço e tente de novo",
+    "up.error.external_conflict": "Há arquivos novos no lugar. A cópia continua guardada.",
     "up.foreign.adopt": "Trocar pelo do Panel de Control",
     "up.lsfg.light": "Modo desempenho",
     "up.lsfg.lightHint": "Reduz o consumo da GPU em troca de qualidade.",
@@ -8922,7 +8976,7 @@ const ptBR$4 = {
     "settings.desktop.desc": "Ativa controles separados de CPU, GPU dedicada e ventoinha neste PC Linux. O modo inicial é Livre e nada muda até você selecionar outro modo.",
     "settings.desktop.auto.desc": "Ativado automaticamente neste computador de mesa. Livre deixa o hardware e o firmware intactos.",
     "settings.telemetry": "Aprender com meu uso",
-    "settings.tdpcontrol": "Controlar TDP",
+    "settings.tdpcontrol": "Controlar o TDP com o Painel de Controle",
     "settings.tdpcontrol.desc": "Permite que o Painel de Controle mantenha o TDP configurado. Desative para usar o Steam ou outro gerenciador; o Painel de Controle apenas monitorará.",
     "settings.battmax": "Potência máxima na bateria",
     "settings.battmax.desc": "Permite aumentar o TDP até o máximo do dispositivo também na bateria. Oferece mais desempenho, mas a bateria acaba muito mais rápido.",
@@ -9092,6 +9146,9 @@ const ptBR$4 = {
     "tdp.ownership.minimum": "O aparelho não fica abaixo de {applied} W.",
     "tdp.ownership.boostFloor": "Fica em {applied} W na média. O aparelho permite picos curtos de até {boost} W.",
     "tdp.ownership.rejectedUnknown": "O aparelho não permite esse valor agora.",
+    "tdp.ownership.untouched": "O Painel de Controle deixa a potência como está. Escolha um valor para que ele a gerencie.",
+    "tdp.ownership.yielded": "A potência muda o tempo todo e outro plugin pode gerenciá-la. O Painel de Controle parou de corrigi-la até você escolher quem fica no comando.",
+    "tdp.ownership.elsewhere": "Outro programa está gerenciando a potência agora. O valor escolhido aqui será aplicado quando o Painel de Controle voltar a gerenciá-la.",
     "tdp.ownership.conflict": "Algo no aparelho está mudando o limite de potência.",
     "tdp.ownership.rejected": "O aparelho não permite {target} W agora. Continua em {applied} W.",
     "tdp.ownership.rejectedNoValue": "O aparelho não permite {target} W agora.",
@@ -9108,39 +9165,34 @@ const ptBR$4 = {
     "tdp.suggest.title": "Aprendi que este jogo roda entre {lo}–{hi} W",
     "tdp.suggest.value": "{w} W",
     "tdp.suggest.apply": "Aplicar {w} W",
-    "tdp.monitor.notice": "Controle de TDP desligado · apenas monitorar",
-    "tdp.monitor.reactivate": "Reativar o controle de TDP",
-    "tdp.monitor.reactivateFailed": "Não foi possível reativar o controle de TDP. Verifique se outro gerenciador está controlando o TDP antes de tentar novamente.",
-    "tdp.steamControl.line": "O Steam está controlando o TDP",
-    "tdp.steamControl.recover": "Recuperar",
-    "tdp.conflict.hide": "Não mostrar novamente",
-    "tdp.conflict.take.title": "Vou assumir o controle do TDP",
-    "tdp.conflict.take.body": "Detectei outros gerenciadores de TDP rodando ao mesmo tempo. Para os jogos rodarem bem, apenas um deve estar no comando.",
-    "tdp.conflict.take.confirm": "Desligue-os e deixe-me gerenciar",
-    "tdp.conflict.take.later": "Agora não",
-    "tdp.conflict.take.fine": "Reversível. Exibe apenas uma vez.",
+    "tdp.control.panel": "Controlar o TDP com o Painel de Controle",
+    "tdp.monitor.notice": "O Painel de Controle não controla o TDP, só mostra o consumo",
+    "tdp.monitor.reactivateFailed": "O Painel de Controle não conseguiu assumir o controle do TDP. Verifique se outro gerenciador não o está controlando e tente novamente.",
+    "tdp.steamControl.line": "O SteamOS Manager controla o TDP",
+    "tdp.conflict.take.title": "Quem controla o TDP?",
+    "tdp.conflict.take.body": "Há mais de um gerenciador de TDP ativo, e os jogos rodam melhor com apenas um no comando. Se você escolher o Painel de Controle, os outros são desativados.",
+    "tdp.conflict.leave": "Não controlar o TDP com o Painel de Controle",
+    "tdp.conflict.take.fine": "Você pode mudar isso quando quiser em Potência.",
+    "tdp.conflict.take.left": "Ainda ativos: {names}. Desative-os em Potência ou pelo Decky.",
     "tdp.charger.title": "Falha detectada no carregador",
     "tdp.charger.desc": "A energia caiu e voltou {n} vezes em pouco tempo. Pode ser o carregador, o cabo ou a porta USB-C. Enquanto isso acontecer, o TDP e o carregamento podem variar. Vale testar outro cabo ou carregador.",
     "tdp.charger.dismiss": "Entendi",
     "tdp.kernelSupport.title": "Seu kernel ainda não conhece esta máquina",
     "tdp.kernelSupport.desc": "O kernel ainda não traz os limites de potência deste modelo. Enquanto isso, o Painel de Controle gerencia o TDP pelo caminho antigo e vai passar sozinho para o novo quando você atualizar para um kernel que dê suporte a ele.",
     "tdp.kernelSupport.dismiss": "Entendi",
-    "tdp.conflict.steamos.title": "Controle de TDP",
-    "tdp.conflict.steamos.desc": "O controle de TDP do Painel de Controle está ativado. Desative-o para ajustar a potência pelo Steam ou pela área de trabalho.",
+    "tdp.conflict.steamos.desc": "Agora quem controla é o Painel de Controle. Para ajustar a potência pelo Steam ou pela área de trabalho, dê o controle ao SteamOS Manager.",
     "tdp.conflict.steamos.detected": "Gerenciador de energia detectado.",
-    "tdp.conflict.steamos.release": "Parar de controlar o TDP",
+    "tdp.conflict.steamos.release": "Dar o controle ao SteamOS Manager",
     "tdp.conflict.card.title": "Outros gerenciadores de TDP estão ativos",
     "tdp.conflict.card.desc": "Eles se sobrepõem mutuamente e o TDP flutua. Deixe apenas o Painel de Controle no comando.",
     "tdp.conflict.card.desc.powerstation": "Dois gerenciadores não podem controlar o TDP ao mesmo tempo: eles se sobrepõem continuamente.",
-    "tdp.conflict.sdtdp": "SimpleDeckyTDP",
-    "tdp.conflict.sdtdp.desc": "Outro plugin · define o TDP",
+    "tdp.conflict.plugin.desc": "Também pode gerenciar o TDP.",
     "tdp.conflict.hhd": "Handheld Daemon",
     "tdp.conflict.hhd.desc": "Gerencia o TDP do sistema",
     "tdp.conflict.powerstation": "PowerStation",
     "tdp.conflict.powerstation.desc": "PowerStation e o Painel de Controle tentam manter os mesmos limites de energia.",
-    "tdp.conflict.powerstation.disablePdc": "Desativar TDP no Painel de Controle",
-    "tdp.conflict.disable": "Desativar",
-    "tdp.conflict.cede": "Passar o controle para o Painel de Controle",
+    "tdp.conflict.powerstation.disablePdc": "Dar o controle ao PowerStation",
+    "tdp.conflict.disable": "Desativar {name}",
     "tdp.autotdp.title": "Seu Auto-TDP",
     "tdp.autotdp.p1": "Escolha os FPS que deseja manter e defina o mesmo limite no jogo.",
     "tdp.autotdp.p2": "Ele começa no TDP inicial escolhido ou em um valor confiável já aprendido para este jogo.",
@@ -10018,6 +10070,22 @@ const fr$4 = {
     "up.phase.restore": "Remise du jeu dans son état d'origine",
     "up.phase.done": "Terminé",
     "up.foreign.restore": "Remettre l'OptiScaler d'avant",
+    "up.external.title": "Mods externes",
+    "up.external.remove": "Retirer",
+    "up.external.restore": "Remettre",
+    "up.external.saved": "Retiré. Une copie est conservée.",
+    "up.external.savedLinked": "Retiré. Le dossier du jeu est un lien : la copie reste conservée.",
+    "up.external.unknown": "Non identifié. Il peut faire partie du jeu.",
+    "up.external.linked": "Le dossier du jeu est un lien. Retirez le mod à la main.",
+    "up.external.helixsr": "Se retire avec son propre installateur.",
+    "up.external.locked": "Pour les modifier, retirez d'abord l'upscaler de Panel de Control.",
+    "up.external.confirm.title": "Retirer {name} ?",
+    "up.external.confirm.body": "Il sera retiré de ce jeu et une copie sera conservée pour que vous puissiez le remettre quand vous voulez. Les fichiers que le jeu peut aussi utiliser restent dans son dossier.",
+    "up.error.external_locked": "Retirez d'abord l'upscaler de Panel de Control",
+    "up.error.external_missing": "Ce mod n'est plus dans le jeu",
+    "up.error.external_failed": "Impossible de déplacer les fichiers du mod",
+    "up.error.external_half_moved": "Seule une partie du mod a été déplacée. Libérez de l'espace et réessayez",
+    "up.error.external_conflict": "De nouveaux fichiers ont pris sa place. La copie est conservée.",
     "up.foreign.adopt": "Le remplacer par celui de Panel de Control",
     "up.lsfg.light": "Mode performance",
     "up.lsfg.lightHint": "Réduit la consommation GPU au détriment de la qualité.",
@@ -11032,7 +11100,7 @@ const fr$4 = {
     "settings.desktop.desc": "Active des contrôles séparés pour le CPU, la carte graphique dédiée et les ventilateurs sur ce PC Linux. Démarre en mode Libre et ne modifie rien tant que vous n'avez pas choisi de mode.",
     "settings.desktop.auto.desc": "Activé automatiquement sur ce PC de bureau. Le mode Libre ne touche ni au matériel ni au firmware.",
     "settings.telemetry": "Apprendre de mon utilisation",
-    "settings.tdpcontrol": "Contrôler le TDP",
+    "settings.tdpcontrol": "Contrôler le TDP avec le Centre de contrôle",
     "settings.tdpcontrol.desc": "Permet au Centre de contrôle de maintenir le TDP configuré. Désactivez cette option pour utiliser Steam ou un autre gestionnaire ; le Centre de contrôle se limitera à la surveillance.",
     "settings.battmax": "Maximum sur batterie",
     "settings.battmax.desc": "Permet de monter le TDP jusqu'au maximum de l'appareil, même sur batterie. Plus de puissance, mais la batterie se vide bien plus vite.",
@@ -11172,6 +11240,9 @@ const fr$4 = {
     "tdp.ownership.minimum": "L'appareil ne descend pas sous {applied} W.",
     "tdp.ownership.boostFloor": "Reste à {applied} W en moyenne. L'appareil autorise de brefs pics jusqu'à {boost} W.",
     "tdp.ownership.rejectedUnknown": "L'appareil n'accepte pas cette valeur pour le moment.",
+    "tdp.ownership.untouched": "Le Centre de contrôle laisse la puissance telle quelle. Choisissez une valeur pour qu'il la gère.",
+    "tdp.ownership.yielded": "La puissance change sans arrêt et un autre plugin peut la gérer. Le Centre de contrôle ne la corrige plus tant que vous n'avez pas choisi qui s'en charge.",
+    "tdp.ownership.elsewhere": "Un autre programme gère la puissance pour le moment. La valeur choisie ici s'appliquera quand le Centre de contrôle la gérera à nouveau.",
     "tdp.ownership.conflict": "Quelque chose modifie la limite de puissance de l'appareil.",
     "tdp.ownership.rejected": "L'appareil n'accepte pas {target} W pour le moment. Il reste à {applied} W.",
     "tdp.ownership.rejectedNoValue": "L'appareil n'accepte pas {target} W pour le moment.",
@@ -11188,39 +11259,34 @@ const fr$4 = {
     "tdp.suggest.title": "Appris : ce jeu tourne entre {lo} et {hi} W",
     "tdp.suggest.value": "{w} W",
     "tdp.suggest.apply": "Appliquer {w} W",
-    "tdp.monitor.notice": "Contrôle du TDP désactivé · surveillance seule",
-    "tdp.monitor.reactivate": "Réactiver le contrôle du TDP",
-    "tdp.monitor.reactivateFailed": "Impossible de réactiver le contrôle du TDP. Vérifiez qu’aucun autre gestionnaire ne contrôle le TDP avant de réessayer.",
-    "tdp.steamControl.line": "Steam contrôle actuellement le TDP",
-    "tdp.steamControl.recover": "Récupérer",
-    "tdp.conflict.hide": "Ne plus afficher",
-    "tdp.conflict.take.title": "Prendre la main sur le TDP",
-    "tdp.conflict.take.body": "D'autres gestionnaires de TDP tournent en même temps. Pour que vos jeux fonctionnent bien, un seul doit garder la main.",
-    "tdp.conflict.take.confirm": "Les désactiver et prendre la main",
-    "tdp.conflict.take.later": "Pas maintenant",
-    "tdp.conflict.take.fine": "Réversible. Ne s'affiche qu'une fois.",
+    "tdp.control.panel": "Contrôler le TDP avec le Centre de contrôle",
+    "tdp.monitor.notice": "Le Centre de contrôle ne contrôle pas le TDP, il affiche seulement la consommation",
+    "tdp.monitor.reactivateFailed": "Le Centre de contrôle n'a pas pu prendre le contrôle du TDP. Vérifiez qu'aucun autre gestionnaire ne le contrôle, puis réessayez.",
+    "tdp.steamControl.line": "SteamOS Manager contrôle le TDP",
+    "tdp.conflict.take.title": "Qui contrôle le TDP ?",
+    "tdp.conflict.take.body": "Plusieurs gestionnaires de TDP sont actifs et les jeux tournent mieux avec un seul aux commandes. Si vous choisissez le Centre de contrôle, les autres sont désactivés.",
+    "tdp.conflict.leave": "Ne pas contrôler le TDP avec le Centre de contrôle",
+    "tdp.conflict.take.fine": "Vous pouvez changer cela à tout moment dans Puissance.",
+    "tdp.conflict.take.left": "Toujours actifs : {names}. Désactivez-les dans Puissance ou depuis Decky.",
     "tdp.charger.title": "Problème de chargeur détecté",
     "tdp.charger.desc": "L'alimentation s'est coupée puis rétablie {n} fois en peu de temps. Le chargeur, le câble ou le port USB-C peut être en cause. Tant que cela dure, le TDP et la charge peuvent varier. Essayez un autre câble ou chargeur.",
     "tdp.charger.dismiss": "Compris",
     "tdp.kernelSupport.title": "Votre noyau ne connaît pas encore cette machine",
     "tdp.kernelSupport.desc": "Le noyau n'inclut pas encore les limites de puissance de ce modèle. En attendant, le Centre de contrôle gère le TDP par l'ancienne voie et passera tout seul à la nouvelle dès que vous mettrez à jour vers un noyau qui le prend en charge.",
     "tdp.kernelSupport.dismiss": "Compris",
-    "tdp.conflict.steamos.title": "Contrôle du TDP",
-    "tdp.conflict.steamos.desc": "Le contrôle du TDP est activé dans le Centre de contrôle. Désactivez-le pour régler la puissance depuis Steam ou le bureau.",
+    "tdp.conflict.steamos.desc": "Le Centre de contrôle a la main pour l'instant. Pour régler la puissance depuis Steam ou le bureau, donnez le contrôle à SteamOS Manager.",
     "tdp.conflict.steamos.detected": "Gestionnaire de puissance détecté.",
-    "tdp.conflict.steamos.release": "Cesser de contrôler le TDP",
+    "tdp.conflict.steamos.release": "Donner le contrôle à SteamOS Manager",
     "tdp.conflict.card.title": "D'autres gestionnaires de TDP sont actifs",
     "tdp.conflict.card.desc": "Ils se marchent dessus et le TDP fluctue. Laissez le Centre de contrôle seul aux commandes.",
     "tdp.conflict.card.desc.powerstation": "Deux gestionnaires ne peuvent pas contrôler le TDP en même temps : chacun écrase sans cesse les réglages de l'autre.",
-    "tdp.conflict.sdtdp": "SimpleDeckyTDP",
-    "tdp.conflict.sdtdp.desc": "Autre plugin · modifie le TDP",
+    "tdp.conflict.plugin.desc": "Il peut aussi gérer le TDP.",
     "tdp.conflict.hhd": "Handheld Daemon",
     "tdp.conflict.hhd.desc": "Gère le TDP du système",
     "tdp.conflict.powerstation": "PowerStation",
     "tdp.conflict.powerstation.desc": "PowerStation et le Centre de contrôle tentent d'imposer les mêmes limites de puissance.",
-    "tdp.conflict.powerstation.disablePdc": "Désactiver le TDP du Centre de contrôle",
-    "tdp.conflict.disable": "Désactiver",
-    "tdp.conflict.cede": "Confier au Centre de contrôle",
+    "tdp.conflict.powerstation.disablePdc": "Donner le contrôle à PowerStation",
+    "tdp.conflict.disable": "Désactiver {name}",
     "tdp.auto.title": "Auto‑TDP",
     "tdp.auto.title.level": "Performances automatiques",
     "tdp.auto.experimental": "Expérimental",
@@ -13658,6 +13724,22 @@ const es$3 = {
     "up.phase.restore": "Dejando el juego como estaba",
     "up.phase.done": "Listo",
     "up.foreign.restore": "Volver a poner el OptiScaler que tenía",
+    "up.external.title": "Mods externos",
+    "up.external.remove": "Quitar",
+    "up.external.restore": "Volver a poner",
+    "up.external.saved": "Quitado. Se conserva una copia.",
+    "up.external.savedLinked": "Quitado. La carpeta del juego es un enlace: la copia sigue guardada.",
+    "up.external.unknown": "Sin identificar. Podría ser parte del juego.",
+    "up.external.linked": "La carpeta del juego es un enlace. Quita el mod a mano.",
+    "up.external.helixsr": "Se quita con su propio instalador.",
+    "up.external.locked": "Para cambiarlos, quita antes el escalador de Panel de Control.",
+    "up.external.confirm.title": "¿Quitar {name}?",
+    "up.external.confirm.body": "Se quitará de este juego y se conservará una copia para volver a ponerlo cuando quieras. Los archivos que también pueda usar el juego se quedan en su carpeta.",
+    "up.error.external_locked": "Quita antes el escalador de Panel de Control",
+    "up.error.external_missing": "Ese mod ya no está en el juego",
+    "up.error.external_failed": "No se pudieron mover los archivos del mod",
+    "up.error.external_half_moved": "Solo se movió una parte del mod. Libera espacio e inténtalo de nuevo",
+    "up.error.external_conflict": "Hay archivos nuevos en su lugar. La copia se conserva.",
     "up.foreign.adopt": "Cambiarlo por el de Panel de Control",
     "up.lsfg.light": "Modo rendimiento",
     "up.lsfg.lightHint": "Reduce el consumo de GPU a cambio de calidad.",
@@ -14690,7 +14772,7 @@ const es$3 = {
     "settings.desktop.desc": "Activa controles separados para CPU, gráfica dedicada y ventiladores en este PC Linux. Empieza en Libre y no cambia nada hasta que elijas un modo.",
     "settings.desktop.auto.desc": "Activado automáticamente en este equipo de sobremesa. El modo Libre deja el hardware y el firmware sin intervención.",
     "settings.telemetry": "Aprender de mi uso",
-    "settings.tdpcontrol": "Controlar el TDP",
+    "settings.tdpcontrol": "Controlar el TDP con Panel de Control",
     "settings.tdpcontrol.desc": "Permite que Panel de Control mantenga el TDP configurado. Desactívalo para usar Steam u otro gestor; Panel de Control solo supervisará.",
     "settings.battmax": "Máximo en batería",
     "settings.battmax.desc": "Permite subir el TDP hasta el máximo del equipo también con batería. Más potencia, pero la batería se agota mucho más rápido.",
@@ -14830,6 +14912,9 @@ const es$3 = {
     "tdp.ownership.minimum": "El equipo no baja de {applied} W.",
     "tdp.ownership.boostFloor": "Se mantiene en {applied} W de media. El equipo permite picos breves de hasta {boost} W.",
     "tdp.ownership.rejectedUnknown": "El equipo no permite ese valor ahora mismo.",
+    "tdp.ownership.untouched": "Panel de Control deja la potencia como está. Elige un valor para que la gestione.",
+    "tdp.ownership.yielded": "Algo cambia la potencia una y otra vez, y tienes otro plugin que puede gestionarla. Panel de Control ha dejado de corregirla hasta que elijas quién se encarga.",
+    "tdp.ownership.elsewhere": "Ahora la potencia la gestiona otro programa. El valor que elijas aquí se aplicará cuando Panel de Control vuelva a encargarse.",
     "tdp.ownership.conflict": "Algo en el equipo está cambiando el límite de potencia.",
     "tdp.ownership.rejected": "El equipo no permite {target} W ahora mismo. Sigue en {applied} W.",
     "tdp.ownership.rejectedNoValue": "El equipo no permite {target} W ahora mismo.",
@@ -14847,39 +14932,34 @@ const es$3 = {
     "tdp.suggest.value": "{w} W",
     "tdp.suggest.apply": "Aplicar {w} W",
     // Control de TDP + conflictos con otros gestores
-    "tdp.monitor.notice": "Control de TDP desactivado · modo monitoreo",
-    "tdp.monitor.reactivate": "Reactivar control de TDP",
-    "tdp.monitor.reactivateFailed": "No se pudo reactivar el control de TDP. Comprueba que ningún otro gestor esté controlando el TDP antes de reintentar.",
-    "tdp.steamControl.line": "Steam está controlando el TDP",
-    "tdp.steamControl.recover": "Recuperar",
-    "tdp.conflict.hide": "No volver a mostrar",
-    "tdp.conflict.take.title": "Tomo el control del TDP",
-    "tdp.conflict.take.body": "Detecté otros gestores de TDP funcionando a la vez. Para que los juegos vayan bien, debe mandar solo uno.",
-    "tdp.conflict.take.confirm": "Desactivarlos y gestionar yo",
-    "tdp.conflict.take.later": "Ahora no",
-    "tdp.conflict.take.fine": "Reversible. Solo aparece una vez.",
+    "tdp.control.panel": "Controlar el TDP con Panel de Control",
+    "tdp.monitor.notice": "Panel de Control no controla el TDP, solo muestra el consumo",
+    "tdp.monitor.reactivateFailed": "Panel de Control no pudo tomar el control del TDP. Comprueba que ningún otro gestor lo esté controlando y vuelve a intentarlo.",
+    "tdp.steamControl.line": "SteamOS Manager controla el TDP",
+    "tdp.conflict.take.title": "¿Quién controla el TDP?",
+    "tdp.conflict.take.body": "Hay más de un gestor de TDP activo y los juegos van mejor si manda solo uno. Si eliges Panel de Control, se desactivan los demás.",
+    "tdp.conflict.leave": "No controlar el TDP con Panel de Control",
+    "tdp.conflict.take.fine": "Puedes cambiarlo cuando quieras en Potencia.",
+    "tdp.conflict.take.left": "Siguen activos: {names}. Desactívalos en Potencia o desde Decky.",
     "tdp.charger.title": "Fallo detectado en el cargador",
     "tdp.charger.desc": "La corriente se ha ido y ha vuelto {n} veces en poco tiempo. Puede ser el cargador, el cable o el puerto USB-C. Mientras pase, el TDP y la carga pueden variar. Conviene probar con otro cable o cargador.",
     "tdp.charger.dismiss": "Entendido",
     "tdp.kernelSupport.title": "Tu kernel aún no conoce esta máquina",
     "tdp.kernelSupport.desc": "El kernel todavía no trae los límites de potencia de este modelo. Mientras tanto, Panel de Control gestiona el TDP por la vía antigua y pasará solo a la nueva cuando actualices a un kernel que lo soporte.",
     "tdp.kernelSupport.dismiss": "Entendido",
-    "tdp.conflict.steamos.title": "Control del TDP",
-    "tdp.conflict.steamos.desc": "El control de TDP de Panel de Control está activado. Desactívalo para ajustar la potencia desde Steam o el escritorio.",
+    "tdp.conflict.steamos.desc": "Ahora lo controla Panel de Control. Si prefieres ajustar la potencia desde Steam o el escritorio, dale el control a SteamOS Manager.",
     "tdp.conflict.steamos.detected": "Gestor de potencia detectado.",
-    "tdp.conflict.steamos.release": "Dejar de controlar el TDP",
+    "tdp.conflict.steamos.release": "Dar el control a SteamOS Manager",
     "tdp.conflict.card.title": "Hay otros gestores de TDP activos",
     "tdp.conflict.card.desc": "Se pisan entre ellos y el TDP fluctúa. Deja solo a Panel de Control al mando.",
     "tdp.conflict.card.desc.powerstation": "Dos gestores no pueden controlar el TDP a la vez: se sobrescriben continuamente.",
-    "tdp.conflict.sdtdp": "SimpleDeckyTDP",
-    "tdp.conflict.sdtdp.desc": "Otro plugin · escribe el TDP",
+    "tdp.conflict.plugin.desc": "También puede gestionar el TDP.",
     "tdp.conflict.hhd": "Handheld Daemon",
     "tdp.conflict.hhd.desc": "Gestiona el TDP del sistema",
     "tdp.conflict.powerstation": "PowerStation",
     "tdp.conflict.powerstation.desc": "PowerStation y PdC intentan mantener los mismos límites de potencia.",
-    "tdp.conflict.powerstation.disablePdc": "Desactivar TDP en PdC",
-    "tdp.conflict.disable": "Desactivar",
-    "tdp.conflict.cede": "Ceder a PdC",
+    "tdp.conflict.powerstation.disablePdc": "Dar el control a PowerStation",
+    "tdp.conflict.disable": "Desactivar {name}",
     "tdp.auto.title": "Auto‑TDP",
     "tdp.auto.title.level": "Rendimiento automático",
     "tdp.auto.experimental": "Experimental",
@@ -15791,6 +15871,22 @@ const en$3 = {
     "up.phase.restore": "Putting the game back as it was",
     "up.phase.done": "Done",
     "up.foreign.restore": "Put back the OptiScaler it had",
+    "up.external.title": "External mods",
+    "up.external.remove": "Remove",
+    "up.external.restore": "Put back",
+    "up.external.saved": "Removed. A copy is kept.",
+    "up.external.savedLinked": "Removed. The game folder is a link: the copy stays safe.",
+    "up.external.unknown": "Not identified. It could be part of the game.",
+    "up.external.linked": "The game folder is a link. Remove the mod by hand.",
+    "up.external.helixsr": "Removed with its own installer.",
+    "up.external.locked": "To change them, first remove Panel de Control's upscaler.",
+    "up.external.confirm.title": "Remove {name}?",
+    "up.external.confirm.body": "It will be removed from this game and a copy kept, so you can put it back whenever you want. Files the game may also use stay in its folder.",
+    "up.error.external_locked": "Remove Panel de Control's upscaler first",
+    "up.error.external_missing": "That mod is no longer in the game",
+    "up.error.external_failed": "The mod's files could not be moved",
+    "up.error.external_half_moved": "Only part of the mod was moved. Free up space and try again",
+    "up.error.external_conflict": "There are new files in its place. The copy is kept.",
     "up.foreign.adopt": "Swap it for Panel de Control's",
     "up.lsfg.light": "Performance mode",
     "up.lsfg.lightHint": "Reduces GPU usage at the cost of quality.",
@@ -16824,7 +16920,7 @@ const en$3 = {
     "settings.desktop.desc": "Enable separate CPU, discrete-GPU and fan controls on this Linux PC. It starts in Free and changes nothing until you select a mode.",
     "settings.desktop.auto.desc": "Enabled automatically on this desktop computer. Free leaves hardware and firmware untouched.",
     "settings.telemetry": "Learn from my usage",
-    "settings.tdpcontrol": "Control the TDP",
+    "settings.tdpcontrol": "Control TDP with Panel de Control",
     "settings.tdpcontrol.desc": "Allow Panel de Control to maintain your configured TDP. Turn this off to use Steam or another manager; Panel de Control will only monitor it.",
     "settings.battmax": "Max power on battery",
     "settings.battmax.desc": "Allow raising TDP to the device maximum on battery too. More performance, but the battery drains much faster.",
@@ -16964,6 +17060,9 @@ const en$3 = {
     "tdp.ownership.minimum": "This device won't go below {applied} W.",
     "tdp.ownership.boostFloor": "Holds {applied} W on average. The device still allows short peaks up to {boost} W.",
     "tdp.ownership.rejectedUnknown": "This device won't allow that value right now.",
+    "tdp.ownership.untouched": "Panel de Control is leaving the power as it is. Pick a value for Panel de Control to manage it.",
+    "tdp.ownership.yielded": "Something keeps changing the power, and another plugin you have can manage it. Panel de Control has stopped correcting it until you choose who is in charge.",
+    "tdp.ownership.elsewhere": "Another program is managing the power right now. The value you pick here will apply once Panel de Control is in charge again.",
     "tdp.ownership.conflict": "Something on this device is changing the power limit.",
     "tdp.ownership.rejected": "This device won't allow {target} W right now. Staying at {applied} W.",
     "tdp.ownership.rejectedNoValue": "This device won't allow {target} W right now.",
@@ -16981,39 +17080,34 @@ const en$3 = {
     "tdp.suggest.value": "{w} W",
     "tdp.suggest.apply": "Apply {w} W",
     // TDP control + conflicts with other managers
-    "tdp.monitor.notice": "TDP control off · monitor only",
-    "tdp.monitor.reactivate": "Re-enable TDP control",
-    "tdp.monitor.reactivateFailed": "Could not re-enable TDP control. Check that no other power manager is controlling TDP before retrying.",
-    "tdp.steamControl.line": "Steam is controlling TDP",
-    "tdp.steamControl.recover": "Recover",
-    "tdp.conflict.hide": "Don't show again",
-    "tdp.conflict.take.title": "I'll take over the TDP",
-    "tdp.conflict.take.body": "I detected other TDP managers running at the same time. For games to run well, only one should be in charge.",
-    "tdp.conflict.take.confirm": "Turn them off and let me manage",
-    "tdp.conflict.take.later": "Not now",
-    "tdp.conflict.take.fine": "Reversible. Only shows once.",
+    "tdp.control.panel": "Control TDP with Panel de Control",
+    "tdp.monitor.notice": "Panel de Control isn't controlling the TDP, it only shows the power draw",
+    "tdp.monitor.reactivateFailed": "Panel de Control could not take control of the TDP. Check that no other manager is controlling it and try again.",
+    "tdp.steamControl.line": "SteamOS Manager controls the TDP",
+    "tdp.conflict.take.title": "Who controls the TDP?",
+    "tdp.conflict.take.body": "More than one TDP manager is active, and games run better with only one in charge. If you pick Panel de Control, the others are turned off.",
+    "tdp.conflict.leave": "Don't control TDP with Panel de Control",
+    "tdp.conflict.take.fine": "You can change this any time in Power.",
+    "tdp.conflict.take.left": "Still active: {names}. Turn them off in Power or from Decky.",
     "tdp.charger.title": "Charger fault detected",
     "tdp.charger.desc": "Power dropped and came back {n} times in a short while. It may be the charger, the cable or the USB-C port. While it happens, TDP and charging can vary. Try another cable or charger.",
     "tdp.charger.dismiss": "Got it",
     "tdp.kernelSupport.title": "Your kernel doesn't know this machine yet",
     "tdp.kernelSupport.desc": "The kernel doesn't include this model's power limits yet. In the meantime, Control Panel manages TDP through the older path and will switch to the new one by itself once you update to a kernel that supports it.",
     "tdp.kernelSupport.dismiss": "Got it",
-    "tdp.conflict.steamos.title": "TDP control",
-    "tdp.conflict.steamos.desc": "TDP control in Panel de Control is enabled. Disable it to adjust power from Steam or the desktop.",
+    "tdp.conflict.steamos.desc": "Panel de Control is in control now. To adjust power from Steam or the desktop instead, give control to SteamOS Manager.",
     "tdp.conflict.steamos.detected": "Power manager detected.",
-    "tdp.conflict.steamos.release": "Stop controlling TDP",
+    "tdp.conflict.steamos.release": "Give control to SteamOS Manager",
     "tdp.conflict.card.title": "Other TDP managers are active",
     "tdp.conflict.card.desc": "They override each other and the TDP fluctuates. Leave only Panel de Control in charge.",
     "tdp.conflict.card.desc.powerstation": "Two managers cannot control TDP at the same time: they continuously override each other.",
-    "tdp.conflict.sdtdp": "SimpleDeckyTDP",
-    "tdp.conflict.sdtdp.desc": "Another plugin · writes the TDP",
+    "tdp.conflict.plugin.desc": "It can also manage the TDP.",
     "tdp.conflict.hhd": "Handheld Daemon",
     "tdp.conflict.hhd.desc": "Manages the system TDP",
     "tdp.conflict.powerstation": "PowerStation",
     "tdp.conflict.powerstation.desc": "PowerStation and Panel de Control try to maintain the same power limits.",
-    "tdp.conflict.powerstation.disablePdc": "Disable TDP in Panel de Control",
-    "tdp.conflict.disable": "Disable",
-    "tdp.conflict.cede": "Hand to PdC",
+    "tdp.conflict.powerstation.disablePdc": "Give control to PowerStation",
+    "tdp.conflict.disable": "Disable {name}",
     "tdp.auto.title": "Auto‑TDP",
     "tdp.auto.title.level": "Auto performance",
     "tdp.auto.experimental": "Experimental",
@@ -18105,7 +18199,7 @@ let selection = THEME_ACCENT_ID;
 let themeRgb = null;
 let current$4 = DEFAULT_ACCENT;
 let currentRgb = hexToRgbTriplet(current$4.hex);
-const listeners$q = new Set();
+const listeners$r = new Set();
 function recompute() {
     const next = selection !== THEME_ACCENT_ID
         ? resolveAccent(selection)
@@ -18114,7 +18208,7 @@ function recompute() {
         return;
     current$4 = next;
     currentRgb = hexToRgbTriplet(next.hex);
-    listeners$q.forEach((l) => l());
+    listeners$r.forEach((l) => l());
 }
 function getAccentId() {
     return `${current$4.id}:${current$4.hex}`;
@@ -18134,9 +18228,9 @@ function themeAccentHex() {
     return themeRgb ? rgbTripletToHex(themeRgb) : null;
 }
 function subscribeAccent(cb) {
-    listeners$q.add(cb);
+    listeners$r.add(cb);
     return () => {
-        listeners$q.delete(cb);
+        listeners$r.delete(cb);
     };
 }
 function currentAccentHex() {
@@ -18250,13 +18344,13 @@ function readThemeTokens(doc) {
 }
 let current$3 = { color: {}, radius: {} };
 let version$2 = 0;
-const listeners$p = new Set();
+const listeners$q = new Set();
 function applyThemeTokens(next) {
     if (JSON.stringify(next) === JSON.stringify(current$3))
         return;
     current$3 = next;
     version$2++;
-    listeners$p.forEach((l) => l());
+    listeners$q.forEach((l) => l());
 }
 function themeColorOverride(name) {
     return current$3.color[name];
@@ -18274,9 +18368,9 @@ function getThemeTokensVersion() {
     return version$2;
 }
 function subscribeThemeTokens(cb) {
-    listeners$p.add(cb);
+    listeners$q.add(cb);
     return () => {
-        listeners$p.delete(cb);
+        listeners$q.delete(cb);
     };
 }
 
@@ -25845,18 +25939,18 @@ function onQamLeftEdge(doc, handler) {
 /** How far down from the top of the screen the custom HUD reaches at the top centre, in CSS pixels of Steam's main
  *  window: Panel's own in-game notices sit below it instead of on top of it. Zero when nothing is there. */
 let reach = 0;
-const listeners$o = new Set();
+const listeners$p = new Set();
 const topCentreReach = () => reach;
 function setTopCentreReach(next) {
     const rounded = Math.max(0, Math.round(next));
     if (rounded === reach)
         return;
     reach = rounded;
-    listeners$o.forEach((wake) => wake());
+    listeners$p.forEach((wake) => wake());
 }
 function onTopCentreReach(wake) {
-    listeners$o.add(wake);
-    return () => { listeners$o.delete(wake); };
+    listeners$p.add(wake);
+    return () => { listeners$p.delete(wake); };
 }
 
 /**
@@ -26713,11 +26807,14 @@ function makoName(engine, version) {
     return match && Number(match[1]) === engine ? `Mako ${match[1]}.${match[2]}` : `Mako ${engine}`;
 }
 
-function useOverlayLive(appid, optiscaler) {
+/** `reading` false keeps the last values and asks nothing: these reads reach the game's logs while it plays. */
+function useOverlayLive(appid, optiscaler, reading = true) {
     const [state, setState] = SP_REACT.useState({ live: null, lossless: null });
     SP_REACT.useEffect(() => {
         setState({ live: null, lossless: null });
-        if (!appid)
+    }, [appid, optiscaler]);
+    SP_REACT.useEffect(() => {
+        if (!appid || !reading)
             return;
         let alive = true;
         let timer;
@@ -26740,7 +26837,7 @@ function useOverlayLive(appid, optiscaler) {
         };
         void read();
         return () => { alive = false; clearTimeout(timer); clearTimeout(expiry); };
-    }, [appid, optiscaler]);
+    }, [appid, optiscaler, reading]);
     const [makoSpatial, setMakoSpatial] = SP_REACT.useState(null);
     // "adaptive": generating towards a target FPS. Mako doesn't publish the multiplier it picks, only the saved one.
     const [makoMultiplier, setMakoMultiplier] = SP_REACT.useState(null);
@@ -26753,7 +26850,9 @@ function useOverlayLive(appid, optiscaler) {
         setMakoMultiplier(null);
         setMakoSpatial(null);
         setMakoFgName(null);
-        if (!appid)
+    }, [appid]);
+    SP_REACT.useEffect(() => {
+        if (!appid || !reading)
             return;
         let alive = true;
         let timer;
@@ -26801,7 +26900,7 @@ function useOverlayLive(appid, optiscaler) {
         };
         void read();
         return () => { alive = false; clearTimeout(timer); clearTimeout(expiry); };
-    }, [appid]);
+    }, [appid, reading]);
     return { ...state, makoResolutionWarning, makoMultiplier, makoSpatial, makoName: makoName$1, ...(makoFgName ? { makoFgName } : {}) };
 }
 
@@ -26814,7 +26913,7 @@ const GONE_AFTER_MS = 10000;
 let game = null;
 let generation$1 = 0;
 let state$2 = EMPTY$4;
-const listeners$n = new Set();
+const listeners$o = new Set();
 // sessionStorage: survives a reload of Steam's UI, gone once Steam restarts (and the game with it).
 function readStore() {
     try {
@@ -26849,7 +26948,7 @@ function publish$8(next) {
     state$2 = next;
     if (!next.busy)
         remember$1();
-    for (const listener of listeners$n)
+    for (const listener of listeners$o)
         listener();
 }
 function syncFpsCounterSession(appid) {
@@ -26863,8 +26962,8 @@ function fpsCounterSnapshot(appid) {
     return game === appid ? state$2 : EMPTY$4;
 }
 function subscribeFpsCounter(listener) {
-    listeners$n.add(listener);
-    return () => { listeners$n.delete(listener); };
+    listeners$o.add(listener);
+    return () => { listeners$o.delete(listener); };
 }
 async function toggleFpsCounter(appid, press) {
     if (game !== appid)
@@ -26905,7 +27004,7 @@ function startFpsCounterSession() {
         game = null;
         generation$1++;
         state$2 = EMPTY$4;
-        for (const listener of listeners$n)
+        for (const listener of listeners$o)
             listener();
     };
 }
@@ -27779,7 +27878,7 @@ async function prepareScalerTransition(game, direction, required = false, geProt
 
 const POLL_MS$i = 250;
 const MAX_MISSED_STATUS_READS = 3;
-const listeners$m = new Set();
+const listeners$n = new Set();
 const tracked = new Set();
 const transitions = new Map();
 const installRequests = new Map();
@@ -28049,8 +28148,8 @@ async function resumeGeInstall() {
     }
 }
 function onJobUpdate(listener) {
-    listeners$m.add(listener);
-    return () => { listeners$m.delete(listener); };
+    listeners$n.add(listener);
+    return () => { listeners$n.delete(listener); };
 }
 /** Wait for the tracked installer and its launch write; a timeout must not race a live installer. */
 function waitForJobCompletion(jobId) {
@@ -28069,7 +28168,7 @@ function waitForJobCompletion(jobId) {
     });
 }
 function emit$3(update) {
-    for (const listener of listeners$m)
+    for (const listener of listeners$n)
         listener(update);
 }
 async function applyLaunch(job, game, gePlan) {
@@ -28161,6 +28260,8 @@ const IN_GAME_MODES = ["off", "start", "always"];
 const IN_GAME_KEY = "pdc:upscalers:inGame";
 const COVERS_KEY = "pdc:upscalers:covers";
 const START_MS = 6000;
+/** Launchers and shader builds come first; a game that has shown no upscaler by then is not going to. */
+const START_SEARCH_MS = 600000;
 const OVERVIEW_RETRY_MS = [2000, 5000, 15000, 30000, 60000];
 const STYLE_ID$5 = "pdc-up-cover-style";
 const HOST_ID$2 = "pdc-up-ingame";
@@ -28181,7 +28282,7 @@ let installs = {};
 let engineCovers = {};
 let sectionOpen = false;
 let ghost = null;
-const listeners$l = new Set();
+const listeners$m = new Set();
 let overviewRequest = 0;
 let overviewPublished = 0;
 async function refreshOverview(accept) {
@@ -28193,7 +28294,7 @@ async function refreshOverview(accept) {
     }
 }
 function emit$2() {
-    for (const listener of [...listeners$l]) {
+    for (const listener of [...listeners$m]) {
         try {
             listener();
         }
@@ -28248,8 +28349,8 @@ function useCoverLabels() {
     SP_REACT.useEffect(() => {
         const update = () => { setEngines(engineCovers); setShown(readCoverBadges()); };
         update();
-        listeners$l.add(update);
-        return () => { listeners$l.delete(update); };
+        listeners$m.add(update);
+        return () => { listeners$m.delete(update); };
     }, []);
     return SP_REACT.useMemo(() => shown ? { ...engines, ...installed } : NO_COVERS, [engines, installed, shown]);
 }
@@ -28276,8 +28377,8 @@ function subscribeCoverBadges(listener) {
         last = next;
         listener();
     };
-    listeners$l.add(check);
-    return () => { listeners$l.delete(check); };
+    listeners$m.add(check);
+    return () => { listeners$m.delete(check); };
 }
 /** Games with a Panel upscaler or engine profile, for a report to describe. */
 function reportedAppids() {
@@ -28289,8 +28390,8 @@ function useInstalls() {
         const update = () => setValue(installs);
         // A publish between the first render and this effect would otherwise be lost until the next one.
         update();
-        listeners$l.add(update);
-        return () => { listeners$l.delete(update); };
+        listeners$m.add(update);
+        return () => { listeners$m.delete(update); };
     }, []);
     return value;
 }
@@ -28799,7 +28900,10 @@ const InGameBadge = () => {
         return () => { active = false; };
     }, [running?.liveAppid]);
     const liveAppid = running ? String(running.liveAppid) : null;
-    const live_ = useOverlayLive(liveAppid, !!badge || !!(liveAppid && standaloneName(liveAppid)));
+    const [startOver, setStartOver] = SP_REACT.useState(false);
+    const sectionShown = inSection && !!surface?.visible;
+    const reading = sectionShown || (gameInFront && (mode === "always" || (mode === "start" && !startOver)));
+    const live_ = useOverlayLive(liveAppid, !!badge || !!(liveAppid && standaloneName(liveAppid)), reading);
     const { live, lossless, makoResolutionWarning, makoMultiplier, makoSpatial } = live_;
     // A spatial-only or idle runtime may not say which model it loaded; the profile's version still does.
     const makoLabel = live_.makoName ?? (running && makoLabels[String(running.liveAppid)]) ?? "Mako";
@@ -28836,8 +28940,8 @@ const InGameBadge = () => {
             setGhostShot(ghost);
         };
         update();
-        listeners$l.add(update);
-        return () => { listeners$l.delete(update); };
+        listeners$m.add(update);
+        return () => { listeners$m.delete(update); };
     }, []);
     SP_REACT.useEffect(() => {
         let node = null;
@@ -28863,7 +28967,9 @@ const InGameBadge = () => {
     SP_REACT.useEffect(() => {
         startedFor.current = null;
         setStartWindow(false);
-        return () => { if (startTimer.current)
+        setStartOver(false);
+        const search = setTimeout(() => setStartOver(true), START_SEARCH_MS);
+        return () => { clearTimeout(search); if (startTimer.current)
             clearTimeout(startTimer.current); };
     }, [running?.liveAppid]);
     SP_REACT.useEffect(() => {
@@ -28871,9 +28977,8 @@ const InGameBadge = () => {
             return;
         startedFor.current = running.liveAppid;
         setStartWindow(true);
-        startTimer.current = setTimeout(() => setStartWindow(false), START_MS);
+        startTimer.current = setTimeout(() => { setStartWindow(false); setStartOver(true); }, START_MS);
     }, [running?.liveAppid, hasContent]);
-    const sectionShown = inSection && !!surface?.visible;
     const visible = hasContent && (sectionShown || (gameInFront && (mode === "always" || (mode === "start" && startWindow))));
     const scalerShown = !!observedProvider || (!!badge && (installedDll || !!live || !visible));
     if (!host)
@@ -29059,11 +29164,14 @@ function qamWindowReport(doc) {
         if (!doc || !view)
             return {};
         const panel = qamPanelWidth(doc);
+        const title = doc.querySelector("[data-pdc-title]");
         return {
             width: view.innerWidth,
             height: view.innerHeight,
             scale: view.devicePixelRatio,
             ...(panel === null ? {} : { panel_width: Math.round(panel) }),
+            // Steam's own class pads the title: 0 means Decky did not find Steam's styles.
+            ...(title ? { title_padding: parseFloat(view.getComputedStyle(title).paddingLeft) || 0 } : {}),
         };
     }
     catch {
@@ -30105,7 +30213,7 @@ function resolveShellState(storedMode, activeId, visibleIds, showHome) {
 }
 
 const KEY$a = "pdc:shellMode";
-const listeners$k = new Set();
+const listeners$l = new Set();
 let cache$7;
 function parse$1(value) {
     return value === "home" || value === "detail" || value === "tabs" ? value : null;
@@ -30120,11 +30228,11 @@ function setShellMode(mode) {
         return;
     cache$7 = mode;
     writeString(KEY$a, mode);
-    listeners$k.forEach((listener) => listener());
+    listeners$l.forEach((listener) => listener());
 }
 function subscribe$5(listener) {
-    listeners$k.add(listener);
-    return () => listeners$k.delete(listener);
+    listeners$l.add(listener);
+    return () => listeners$l.delete(listener);
 }
 function useShellMode() {
     return SP_REACT.useSyncExternalStore(subscribe$5, getShellMode, getShellMode);
@@ -30505,15 +30613,15 @@ function getUpdaterStrings(lang) {
 let sessionChecked = false;
 let sessionToasted = false;
 let session = { info: null, status: "idle" };
-const listeners$j = new Set();
+const listeners$k = new Set();
 const getSnapshot = () => session;
 function subscribe$4(listener) {
-    listeners$j.add(listener);
-    return () => { listeners$j.delete(listener); };
+    listeners$k.add(listener);
+    return () => { listeners$k.delete(listener); };
 }
 function publish$7(update) {
     session = { ...session, ...update };
-    listeners$j.forEach((listener) => listener());
+    listeners$k.forEach((listener) => listener());
 }
 function checkStatus(status) {
     return session.status === "installing" || session.status === "done" ? session.status : status;
@@ -30706,19 +30814,19 @@ function UpdateModal({ lang, latest, notes, closeModal, }) {
 }
 
 const UPDATE_DISMISSED_KEY = "pdc:updateDismissedVersion";
-const listeners$i = new Set();
+const listeners$j = new Set();
 const getDismissedVersion = () => readString(UPDATE_DISMISSED_KEY);
 function subscribe$3(listener) {
-    listeners$i.add(listener);
+    listeners$j.add(listener);
     const unhealed = onPrefsHealed(listener);
     return () => {
-        listeners$i.delete(listener);
+        listeners$j.delete(listener);
         unhealed();
     };
 }
 function dismiss(version) {
     writeString(UPDATE_DISMISSED_KEY, version);
-    listeners$i.forEach((listener) => listener());
+    listeners$j.forEach((listener) => listener());
 }
 const buttonStyle = {
     display: "flex",
@@ -30965,7 +31073,7 @@ function learningBadge({ inGame, telemetryOn, tdpSupported, fanSupported, autoTd
 // flash) reconciled against the authoritative RPC on startup. Never throws.
 
 const KEY$8 = "pdc:modules";
-const listeners$h = new Set();
+const listeners$i = new Set();
 let cache$6 = null;
 let pendingPower;
 function read$4() {
@@ -30981,7 +31089,7 @@ function read$4() {
 }
 function emit$1(next) {
     cache$6 = next;
-    listeners$h.forEach((l) => l());
+    listeners$i.forEach((l) => l());
 }
 /** Current user-disabled ids (stable reference until a change). */
 function getDisabled() {
@@ -31051,9 +31159,9 @@ onPrefsHealed(() => {
     emit$1(next); // no writeString — the value came from the backend, don't echo it back
 });
 function subscribeModules(cb) {
-    listeners$h.add(cb);
+    listeners$i.add(cb);
     return () => {
-        listeners$h.delete(cb);
+        listeners$i.delete(cb);
     };
 }
 /** React binding: the disabled set as a Set (re-renders on any change). The
@@ -31524,7 +31632,7 @@ const Loading = () => (SP_JSX.jsx("div", { style: { display: "flex", justifyCont
 const KEY$7 = "pdc:layout";
 const EMPTY$2 = createDefaultLayout();
 let cache$5 = null;
-const listeners$g = new Set();
+const listeners$h = new Set();
 function read$3() {
     try {
         const raw = readString(KEY$7);
@@ -31549,24 +31657,24 @@ function getLayout() {
 function saveLayout(next) {
     cache$5 = next;
     writeString(KEY$7, JSON.stringify(next));
-    listeners$g.forEach((l) => l());
+    listeners$h.forEach((l) => l());
 }
 function resetLayout() {
     cache$5 = EMPTY$2;
     removeString(KEY$7);
-    listeners$g.forEach((l) => l());
+    listeners$h.forEach((l) => l());
 }
 function reloadLayout() {
     const next = read$3();
     if (JSON.stringify(next) === JSON.stringify(getLayout()))
         return;
     cache$5 = next;
-    listeners$g.forEach((l) => l());
+    listeners$h.forEach((l) => l());
 }
 function subscribeLayout(cb) {
-    listeners$g.add(cb);
+    listeners$h.add(cb);
     return () => {
-        listeners$g.delete(cb);
+        listeners$h.delete(cb);
     };
 }
 function useLayout() {
@@ -31578,7 +31686,7 @@ function useLayout() {
 // knows a section's real blocks before its first visit.
 
 const KEY$6 = "pdc:present";
-const listeners$f = new Set();
+const listeners$g = new Set();
 let cache$4 = null;
 let version$1 = 0;
 function load$1() {
@@ -31607,7 +31715,7 @@ function state$1() {
 }
 function notify$2() {
     version$1++;
-    listeners$f.forEach((l) => l());
+    listeners$g.forEach((l) => l());
 }
 function markBlockPresent(sectionId, id, present) {
     const cur = state$1()[sectionId] ?? [];
@@ -31628,9 +31736,9 @@ onPrefsHealed(() => {
     notify$2();
 });
 function subscribePresent(cb) {
-    listeners$f.add(cb);
+    listeners$g.add(cb);
     return () => {
-        listeners$f.delete(cb);
+        listeners$g.delete(cb);
     };
 }
 function usePresentVersion() {
@@ -31676,10 +31784,10 @@ const SectionView = ({ sectionId, desktopMode = false }) => {
 let snapshot$2 = { state: null, error: false };
 let pending$3 = null;
 let readGeneration = 0;
-const listeners$e = new Set();
+const listeners$f = new Set();
 function publish$6(next) {
     snapshot$2 = next;
-    listeners$e.forEach((listener) => listener());
+    listeners$f.forEach((listener) => listener());
 }
 function invalidateDesktopRead() {
     readGeneration += 1;
@@ -31720,8 +31828,8 @@ function getDesktopSnapshot() {
     return snapshot$2.state;
 }
 function subscribeDesktopState(listener) {
-    listeners$e.add(listener);
-    return () => listeners$e.delete(listener);
+    listeners$f.add(listener);
+    return () => listeners$f.delete(listener);
 }
 function useDesktopState(poll = false) {
     const current = SP_REACT.useSyncExternalStore(subscribeDesktopState, () => snapshot$2, () => snapshot$2);
@@ -32462,6 +32570,17 @@ function useController() {
 
 const [MandosProvider, useMandos] = createSectionContext("useMandos");
 
+const listeners$e = new Set();
+/** Panel's watts just changed because the user moved Steam's own slider. */
+function subscribeSteamTdpAdopted(listener) {
+    listeners$e.add(listener);
+    return () => { listeners$e.delete(listener); };
+}
+function notifySteamTdpAdopted() {
+    for (const listener of listeners$e)
+        listener();
+}
+
 const Point = ({ icon, color, text }) => (SP_JSX.jsxs("div", { style: { display: "flex", gap: theme.space.sm, alignItems: "flex-start" }, children: [SP_JSX.jsx("div", { style: {
                 flex: "0 0 auto",
                 width: 26,
@@ -33133,6 +33252,31 @@ function readSteamPerformanceProfile(runningGameId) {
         return "unknown";
     }
 }
+/** Steam knows this game is in front, but still points at the profile of a different one. */
+function steamProfileIsFromAnotherGame(runningGameId) {
+    try {
+        const store = resolveSteamPerformanceStore();
+        const current = validProfileId(store?.nCurrentGameID);
+        const active = validProfileId(store?.nActiveProfileGameID);
+        if (current === null || active === null)
+            return false;
+        const stale = current !== STEAM_GLOBAL_PROFILE_GAME_ID
+            && active !== STEAM_GLOBAL_PROFILE_GAME_ID
+            && active !== current
+            && appIdFromSteamGameId(current) === String(runningGameId);
+        if (stale) {
+            recordSteamPerformanceDiagnostic("profile", {
+                status: "active_profile_from_another_game",
+                current_game_id: current,
+                active_profile_game_id: active,
+            });
+        }
+        return stale;
+    }
+    catch {
+        return false;
+    }
+}
 function subscribeSteamPerformanceState(onChange, client) {
     let registration;
     try {
@@ -33178,7 +33322,7 @@ function subscribeSteamPerformanceState(onChange, client) {
 }
 
 let cachedClient = null;
-const RETRY_MS$3 = 5000;
+const RETRY_MS$4 = 5000;
 const TIMEOUT_MS = 4000;
 function exportsMatching(tokens) {
     const runtime = currentSteamRuntime();
@@ -33252,19 +33396,25 @@ function hydrate(client, key) {
     const id = key.join("/");
     if (state.pending.has(id) || Date.now() < (state.retryAfter.get(id) ?? 0))
         return;
-    state.retryAfter.set(id, Date.now() + RETRY_MS$3);
+    state.retryAfter.set(id, Date.now() + RETRY_MS$4);
     const load = loadState(key);
     if (!load)
         return;
     state.pending.add(id);
     void Promise.resolve().then(() => client.fetchQuery({ queryKey: key, queryFn: () => boundedRead(load), retry: false }))
-        .catch(() => { state.retryAfter.set(id, Date.now() + RETRY_MS$3); })
+        .catch(() => { state.retryAfter.set(id, Date.now() + RETRY_MS$4); })
         .finally(() => { state.pending.delete(id); });
+}
+let viteClient = null;
+/** Current Steam clients have no webpack table, but Decky still lists their loaded modules. */
+function loadedQueryClient() {
+    viteClient ?? (viteClient = DFL.findModuleExport((value) => (!!value && typeof value === "object" && typeof value.getQueryData === "function" && typeof value.getQueryCache === "function")) ?? null);
+    return viteClient;
 }
 function queryClient() {
     const runtime = currentSteamRuntime();
     if (!runtime?.m)
-        return null;
+        return loadedQueryClient();
     if (cachedClient?.runtime === runtime)
         return cachedClient.client;
     const candidates = new Set();
@@ -33293,6 +33443,18 @@ function readQuery(key) {
         return null;
     }
 }
+/** Tells when Steam loads what the machine supports. Null when this client cannot tell. */
+function subscribeSteamOsState(listener) {
+    try {
+        return queryClient()?.getQueryCache?.().subscribe?.((event) => {
+            if (event?.type === "updated" && event.query?.queryKey?.[0] === "SteamOSService")
+                listener();
+        }) ?? null;
+    }
+    catch {
+        return null;
+    }
+}
 function settingsStore() {
     const store = window.settingsStore;
     return typeof store?.GetClientSetting === "function" ? store : null;
@@ -33303,6 +33465,8 @@ async function activeDisplayResolution() {
     const mode = display?.modes?.find(item => item.id === display.current_mode_id);
     return mode && mode.width > 0 && mode.height > 0 ? [mode.width, mode.height] : null;
 }
+/** What the machine supports, for clients where it cannot be asked for: Steam drops it while none of its pages shows it. */
+let steamOsState = null;
 function createPerformanceSettingsDeps() {
     return {
         store: () => resolveSteamPerformanceStore(),
@@ -33329,7 +33493,13 @@ function createPerformanceSettingsDeps() {
             };
         },
         gamescope: () => readQuery(["GamescopeService", "State"]),
-        steamOs: () => readQuery(["SteamOSService", "State", "Manager"]),
+        steamOs: () => {
+            const state = readQuery(["SteamOSService", "State", "Manager"]);
+            if (cachedClient)
+                return state;
+            steamOsState = state ?? steamOsState;
+            return steamOsState;
+        },
     };
 }
 
@@ -33339,6 +33509,18 @@ function runSteamPerformanceTransaction(operation) {
     transaction = next.catch(() => undefined);
     return next;
 }
+let panelWrites = 0;
+/** Marks what `write` sends to Steam's settings as Panel's, so it is not read as the user moving Steam's slider. */
+function asPanelWrite(write) {
+    panelWrites += 1;
+    try {
+        return write();
+    }
+    finally {
+        panelWrites -= 1;
+    }
+}
+function panelIsWriting() { return panelWrites > 0; }
 async function reapplyPowerSettings(stableAppid, liveAppid, alive) {
     const sameContext = () => {
         const current = readRunningGame();
@@ -33373,12 +33555,12 @@ async function reapplyPowerSettings(stableAppid, liveAppid, alive) {
         if (validValue && typeof setValue === "function") {
             if (!sameContext())
                 return requested;
-            await setValue(value);
+            await asPanelWrite(() => setValue(value));
             requested = true;
         }
         if (!sameContext())
             return requested;
-        await setEnabled(enabled);
+        await asPanelWrite(() => setEnabled(enabled));
         requested = true;
     }
     if (requested)
@@ -33418,7 +33600,7 @@ async function reapplyResetPowerSettings(stableAppid, liveAppid, isCurrent) {
     for (const setEnabled of setters) {
         if (!sameContext())
             return false;
-        await setEnabled(false);
+        await asPanelWrite(() => setEnabled(false));
     }
     if (!sameContext())
         return false;
@@ -33759,6 +33941,7 @@ function useTdp() {
         refresh();
     }, [appid, refresh]);
     SP_REACT.useEffect(() => slider.detach, [slider]);
+    SP_REACT.useEffect(() => subscribeSteamTdpAdopted(refresh), [refresh]);
     SP_REACT.useEffect(() => () => {
         if (commitTimerGpu.current)
             clearTimeout(commitTimerGpu.current);
@@ -34011,29 +34194,26 @@ function useTdp() {
     };
 }
 
-// Pure conflict logic (no window/@decky reaches) so it's unit-testable; the hook
-// feeds it the Decky-globals + RPC results.
-const SDTDP_NAME = "SimpleDeckyTDP";
-/** SimpleDeckyTDP is a rival only when it's installed AND not disabled in Decky. */
-function sdtdpActive(installed, disabled) {
-    return installed.includes(SDTDP_NAME) && !disabled.includes(SDTDP_NAME);
-}
+// No window/@decky reaches here, so it stays unit-testable.
 function tdpConflict(i) {
     const rivals = {
-        sdtdp: i.sdtdp,
+        plugins: i.plugins,
         hhd: i.hhdManaging,
         powerstation: i.powerstationActive,
         ...(i.steamOsManagerActive ? { steamOsManager: true } : {}),
     };
     const conflict = i.weControl &&
         i.tdpSupported &&
-        (i.sdtdp || i.hhdManaging || i.powerstationActive || i.steamOsManagerActive === true);
-    const takeoverAvailable = conflict && !i.powerstationActive && !i.steamOsManagerActive;
+        (i.plugins.length > 0 || i.hhdManaging || i.powerstationActive || i.steamOsManagerActive === true);
+    // SteamOS Manager only writes when the user moves Steam's own slider, so it does not
+    // stop Panel from offering to turn off a plugin that rewrites on its own.
+    const takeoverAvailable = conflict && !i.powerstationActive
+        && (i.plugins.length > 0 || !i.steamOsManagerActive);
     return { conflict, rivals, takeoverAvailable };
 }
 /** SteamOS Manager is the only manager flagged: the card it triggers can be closed for good. */
 function steamOnlyConflict(rivals) {
-    return rivals.steamOsManager === true && !rivals.sdtdp && !rivals.hhd && !rivals.powerstation;
+    return rivals.steamOsManager === true && rivals.plugins.length === 0 && !rivals.hhd && !rivals.powerstation;
 }
 function conflictCardVisible(result, hidden) {
     return result.conflict && !(hidden && steamOnlyConflict(result.rivals));
@@ -34057,12 +34237,12 @@ async function disablePlugin(name) {
 
 // Detects rival TDP managers and exposes reversible actions to disable them.
 // `supported`/`weControl` come from the caller's TDP state so this hook only polls
-// the light get_tdp_conflict + reads Decky's plugin list.
+// the light get_tdp_conflict.
 function useTdpConflict(supported, weControl) {
     const [hhdManaging, setHhdManaging] = SP_REACT.useState(false);
     const [powerstationActive, setPowerstationActive] = SP_REACT.useState(false);
     const [steamOsManagerActive, setSteamOsManagerActive] = SP_REACT.useState(false);
-    const [sdtdp, setSdtdp] = SP_REACT.useState(false);
+    const [plugins, setPlugins] = SP_REACT.useState([]);
     const alive = SP_REACT.useRef(true);
     const refetch = SP_REACT.useCallback(async () => {
         const res = await getTdpConflict().catch(() => null);
@@ -34072,8 +34252,8 @@ function useTdpConflict(supported, weControl) {
             setHhdManaging(!!res.hhd_managing);
             setPowerstationActive(!!res.powerstation_active);
             setSteamOsManagerActive(res.steamos_manager_active === true);
+            setPlugins(res.plugins ?? []);
         }
-        setSdtdp(sdtdpActive(installedPlugins(), disabledPlugins()));
     }, []);
     SP_REACT.useEffect(() => {
         alive.current = true;
@@ -34085,15 +34265,15 @@ function useTdpConflict(supported, weControl) {
         };
     }, [refetch]);
     const { conflict, rivals, takeoverAvailable } = tdpConflict({
-        sdtdp,
+        plugins,
         hhdManaging,
         powerstationActive,
         steamOsManagerActive,
         weControl,
         tdpSupported: supported,
     });
-    const disableSdtdp = SP_REACT.useCallback(async () => {
-        await disablePlugin(SDTDP_NAME);
+    const disableRival = SP_REACT.useCallback(async (name) => {
+        await disablePlugin(name);
         await refetch();
     }, [refetch]);
     const takeHhd = SP_REACT.useCallback(async () => {
@@ -34101,19 +34281,22 @@ function useTdpConflict(supported, weControl) {
         await refetch();
     }, [refetch]);
     const takeAll = SP_REACT.useCallback(async () => {
-        if (sdtdp)
-            await disablePlugin(SDTDP_NAME);
-        if (hhdManaging)
-            await takeTdpControl().catch(() => { });
+        const left = [];
+        for (const name of plugins)
+            if (!(await disablePlugin(name)))
+                left.push(name);
+        if (hhdManaging && !(await takeTdpControl().catch(() => null))?.ok)
+            left.push("Handheld Daemon");
         await refetch();
-    }, [sdtdp, hhdManaging, refetch]);
+        return left;
+    }, [plugins, hhdManaging, refetch]);
     return {
         conflict,
         rivals,
         steamOsManagerActive,
         takeoverAvailable,
         monitorOnly: monitorOnly(supported, weControl),
-        disableSdtdp,
+        disableRival,
         takeHhd,
         takeAll,
     };
@@ -34121,17 +34304,25 @@ function useTdpConflict(supported, weControl) {
 
 const [PotenciaProvider, usePotencia] = createSectionContext("usePotencia");
 
-const NoticeDismissButton = ({ label, onActivate }) => (SP_JSX.jsx(DFL.Focusable, { onActivate: onActivate, onClick: onActivate, noFocusRing: true, style: {
-        marginTop: theme.space.sm,
+const NoticeButton = ({ label, onActivate, look }) => (SP_JSX.jsx(DFL.Focusable, { onActivate: onActivate, onClick: onActivate, noFocusRing: true, style: {
+        width: "100%",
+        boxSizing: "border-box",
         padding: `${theme.space.sm}px ${theme.space.md}px`,
         borderRadius: theme.shape.container,
+        fontSize: theme.font.body,
+        fontWeight: 650,
+        lineHeight: 1.25,
+        textAlign: "center",
+        whiteSpace: "normal",
+        ...look,
+    }, children: label }));
+const NoticeDismissButton = (props) => (SP_JSX.jsx(NoticeButton, { ...props, look: {
+        marginTop: theme.space.sm,
         background: theme.color.surface,
         boxShadow: `inset 0 0 0 1px ${theme.color.hairline}`,
         color: theme.color.textPrimary,
-        fontSize: theme.font.body,
-        fontWeight: 650,
-        textAlign: "center",
-    }, children: label }));
+    } }));
+const NoticeActionButton = (props) => (SP_JSX.jsx(NoticeButton, { ...props, look: { background: theme.color.accent, color: theme.color.onAccent } }));
 const NoticeCard = ({ icon, tone, title, description, dismissLabel, onDismiss }) => (SP_JSX.jsxs("div", { style: {
         ...theme.card,
         padding: theme.space.md,
@@ -34163,22 +34354,10 @@ const RivalRow = ({ name, desc, action, onAction }) => (SP_JSX.jsxs("div", { sty
         borderRadius: theme.shape.container,
         background: theme.color.surface,
         boxShadow: `inset 0 0 0 1px ${theme.color.hairline}`,
-    }, children: [SP_JSX.jsxs("div", { style: { flex: "1 1 auto", minWidth: 0 }, children: [SP_JSX.jsx("div", { style: { fontSize: theme.font.body, fontWeight: 600, color: theme.color.textPrimary }, children: name }), SP_JSX.jsx("div", { style: { fontSize: theme.font.caption, color: theme.color.textMuted }, children: desc })] }), SP_JSX.jsx(DFL.Focusable, { onActivate: onAction, onClick: onAction, noFocusRing: true, style: {
-                flex: "0 0 auto",
-                width: "100%",
-                boxSizing: "border-box",
-                padding: `${theme.space.sm}px ${theme.space.md}px`,
-                borderRadius: theme.shape.container,
-                background: theme.color.accent,
-                color: theme.color.onAccent,
-                fontSize: theme.font.body,
-                fontWeight: 650,
-                lineHeight: 1.25,
-                textAlign: "center",
-                whiteSpace: "normal",
-            }, children: action })] }));
-const TdpConflictCard = ({ rivals, onDisableSdtdp, onTakeHhd, onDisablePdcTdp, onHide, }) => {
+    }, children: [SP_JSX.jsxs("div", { style: { flex: "1 1 auto", minWidth: 0 }, children: [SP_JSX.jsx("div", { style: { fontSize: theme.font.body, fontWeight: 600, color: theme.color.textPrimary }, children: name }), SP_JSX.jsx("div", { style: { fontSize: theme.font.caption, color: theme.color.textMuted }, children: desc })] }), SP_JSX.jsx(NoticeActionButton, { label: action, onActivate: onAction })] }));
+const TdpConflictCard = ({ rivals, onDisableRival, onTakeHhd, onDisablePdcTdp, onHide, }) => {
     const { t } = useI18n();
+    const steam = steamOnlyConflict(rivals);
     return (SP_JSX.jsxs("div", { style: {
             ...theme.card,
             padding: theme.space.md,
@@ -34193,21 +34372,21 @@ const TdpConflictCard = ({ rivals, onDisableSdtdp, onTakeHhd, onDisablePdcTdp, o
                     fontSize: theme.font.body,
                     fontWeight: 700,
                     color: theme.color.warn,
-                }, children: [SP_JSX.jsx(LuTriangleAlert, { size: 16, color: theme.color.warn }), " ", t(rivals.steamOsManager ? "tdp.conflict.steamos.title" : "tdp.conflict.card.title")] }), SP_JSX.jsx("div", { style: {
+                }, children: [SP_JSX.jsx(LuTriangleAlert, { size: 16, color: theme.color.warn }), " ", t(steam ? "tdp.conflict.take.title" : "tdp.conflict.card.title")] }), SP_JSX.jsx("div", { style: {
                     fontSize: theme.font.caption,
                     color: theme.color.textMuted,
                     marginTop: theme.space.xs,
                     lineHeight: 1.4,
-                }, children: t(rivals.steamOsManager
+                }, children: t(steam
                     ? "tdp.conflict.steamos.desc"
                     : rivals.powerstation
                         ? "tdp.conflict.card.desc.powerstation"
-                        : "tdp.conflict.card.desc") }), rivals.sdtdp && (SP_JSX.jsx(RivalRow, { name: t("tdp.conflict.sdtdp"), desc: t("tdp.conflict.sdtdp.desc"), action: t("tdp.conflict.disable"), onAction: onDisableSdtdp })), rivals.hhd && (SP_JSX.jsx(RivalRow, { name: t("tdp.conflict.hhd"), desc: t("tdp.conflict.hhd.desc"), action: t("tdp.conflict.cede"), onAction: onTakeHhd })), rivals.steamOsManager && (SP_JSX.jsx(RivalRow, { name: "SteamOS Manager", desc: t("tdp.conflict.steamos.detected"), action: t("tdp.conflict.steamos.release"), onAction: onDisablePdcTdp })), rivals.powerstation && (SP_JSX.jsx(RivalRow, { name: t("tdp.conflict.powerstation"), desc: t("tdp.conflict.powerstation.desc"), action: t("tdp.conflict.powerstation.disablePdc"), onAction: onDisablePdcTdp })), onHide && SP_JSX.jsx(NoticeDismissButton, { label: t("tdp.conflict.hide"), onActivate: onHide })] }));
+                        : "tdp.conflict.card.desc") }), rivals.plugins.map((name) => (SP_JSX.jsx(RivalRow, { name: name, desc: t("tdp.conflict.plugin.desc"), action: t("tdp.conflict.disable", { name }), onAction: () => onDisableRival(name) }, name))), rivals.hhd && (SP_JSX.jsx(RivalRow, { name: t("tdp.conflict.hhd"), desc: t("tdp.conflict.hhd.desc"), action: t("tdp.control.panel"), onAction: onTakeHhd })), steam && (SP_JSX.jsx(RivalRow, { name: "SteamOS Manager", desc: t("tdp.conflict.steamos.detected"), action: t("tdp.conflict.steamos.release"), onAction: onDisablePdcTdp })), rivals.powerstation && (SP_JSX.jsx(RivalRow, { name: t("tdp.conflict.powerstation"), desc: t("tdp.conflict.powerstation.desc"), action: t("tdp.conflict.powerstation.disablePdc"), onAction: onDisablePdcTdp })), (rivals.plugins.length > 0 || rivals.hhd) && !rivals.powerstation && !steam && (SP_JSX.jsx(NoticeDismissButton, { label: t("tdp.conflict.leave"), onActivate: onDisablePdcTdp })), onHide && SP_JSX.jsx(NoticeDismissButton, { label: t("tdp.control.panel"), onActivate: onHide })] }));
 };
 
-// Take-over modal: one gesture disables every rival. "Not now" closes; the
-// persistent card carries on while the conflict lasts.
-const TdpConflictBody = ({ onTakeAll, closeModal }) => {
+// One manager only: Panel (disabling every rival) or the others (Panel lets go).
+// Closing it decides nothing; the persistent card carries on while the conflict lasts.
+const TdpConflictBody = ({ onTakeAll, onLeave, closeModal }) => {
     const { t } = useI18n();
     return (SP_JSX.jsxs("div", { style: {
             display: "flex",
@@ -34228,11 +34407,14 @@ const TdpConflictBody = ({ onTakeAll, closeModal }) => {
                 }, children: SP_JSX.jsx(LuZap, { size: 28, color: theme.color.onAccent }) }), SP_JSX.jsx("div", { style: { fontSize: theme.font.value, fontWeight: 700, color: theme.color.textPrimary }, children: t("tdp.conflict.take.title") }), SP_JSX.jsx("div", { style: { fontSize: theme.font.body, color: theme.color.textMuted, lineHeight: 1.45 }, children: t("tdp.conflict.take.body") }), SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", flexDirection: "column", gap: theme.space.sm, width: "100%", maxWidth: 300 }, children: [SP_JSX.jsx(DFL.DialogButton, { onClick: () => {
                             onTakeAll();
                             closeModal?.();
-                        }, children: t("tdp.conflict.take.confirm") }), SP_JSX.jsx(DFL.DialogButton, { onClick: () => closeModal?.(), children: t("tdp.conflict.take.later") })] }), SP_JSX.jsx("div", { style: { fontSize: theme.font.caption, color: theme.color.textMuted }, children: t("tdp.conflict.take.fine") })] }));
+                        }, children: t("tdp.control.panel") }), SP_JSX.jsx(DFL.DialogButton, { onClick: () => {
+                            onLeave();
+                            closeModal?.();
+                        }, children: t("tdp.conflict.leave") })] }), SP_JSX.jsx("div", { style: { fontSize: theme.font.caption, color: theme.color.textMuted }, children: t("tdp.conflict.take.fine") })] }));
 };
-const TdpConflictModal = ({ onTakeAll, closeModal }) => (SP_JSX.jsx(DFL.ModalRoot, { closeModal: closeModal, bAllowFullSize: true, children: SP_JSX.jsx(FocusRoot, { children: SP_JSX.jsx(TdpConflictBody, { onTakeAll: onTakeAll, closeModal: closeModal }) }) }));
-function openTdpConflictModal(onTakeAll) {
-    showModal(SP_JSX.jsx(TdpConflictModal, { onTakeAll: onTakeAll }), window);
+const TdpConflictModal = ({ onTakeAll, onLeave, closeModal }) => (SP_JSX.jsx(DFL.ModalRoot, { closeModal: closeModal, bAllowFullSize: true, children: SP_JSX.jsx(FocusRoot, { children: SP_JSX.jsx(TdpConflictBody, { onTakeAll: onTakeAll, onLeave: onLeave, closeModal: closeModal }) }) }));
+function openTdpConflictModal(onTakeAll, onLeave) {
+    showModal(SP_JSX.jsx(TdpConflictModal, { onTakeAll: onTakeAll, onLeave: onLeave }), window);
 }
 
 const STICKY_TRAY_INSET = 16;
@@ -34441,18 +34623,22 @@ const PotenciaProviderMount = ({ children, showProfileSelector = false }) => {
             conflict.takeoverAvailable &&
             !tdp.seen_tdp_conflict_takeover) {
             shownTakeover.current = true;
-            openTdpConflictModal(() => void conflictRef.current.takeAll());
+            openTdpConflictModal(() => void conflictRef.current.takeAll().then((left) => {
+                if (left.length)
+                    toaster.toast({ title: t("tdp.conflict.card.title"), body: t("tdp.conflict.take.left", { names: left.join(", ") }) });
+            }), () => void onDisablePdcTdp());
             setSeenTdpConflictTakeover(true).then(() => refresh()).catch(() => { });
         }
-    }, [conflict.conflict, conflict.takeoverAvailable, tdp, refresh]);
+    }, [conflict.conflict, conflict.takeoverAvailable, tdp, refresh, onDisablePdcTdp, t]);
     return (SP_JSX.jsxs(PotenciaProvider, { value: {
             ...tdpCtl,
             monitorOnly: conflict.monitorOnly,
             autoTdpEnabled,
             onReactivate,
-            steamOsManagerActive: conflict.steamOsManagerActive,
+            // With another TDP manager active, it is not SteamOS Manager that would be in charge.
+            steamOsManagerActive: conflict.steamOsManagerActive && steamOnlyConflict({ ...conflict.rivals, steamOsManager: true }),
             onReleaseControl: onDisablePdcTdp,
-        }, children: [conflictCardVisible(conflict, tdp?.hide_tdp_steamos_card === true) && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpConflictCard, { rivals: conflict.rivals, onDisableSdtdp: () => void conflict.disableSdtdp(), onTakeHhd: () => void conflict.takeHhd(), onDisablePdcTdp: () => void onDisablePdcTdp(), onHide: steamOnlyConflict(conflict.rivals) ? () => void onHideSteamCard() : undefined }) })), tdp?.kernel_support?.visible && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeCard, { icon: SP_JSX.jsx(LuCpu, { size: 16, color: theme.color.accent }), tone: theme.color.accent, title: t("tdp.kernelSupport.title"), description: t("tdp.kernelSupport.desc"), dismissLabel: t("tdp.kernelSupport.dismiss"), onDismiss: () => void onDismissKernelSupport() }) })), tdp?.charger_unstable?.visible && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeCard, { icon: SP_JSX.jsx(LuPlugZap, { size: 16, color: theme.color.warn }), tone: theme.color.warn, title: t("tdp.charger.title"), description: t("tdp.charger.desc", { n: tdp.charger_unstable.transitions }), dismissLabel: t("tdp.charger.dismiss"), onDismiss: () => void onDismissCharger() }) })), tdp && showProfileSelector && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(ProfileSelector, { scope: tdpCtl.scope, gameName: tdpCtl.game?.name ?? null, hasGameProfile: tdp.has_game_profile, globalLabel: t("tdp.scope.global"), inheritHint: t(tdp.game_power_owner?.supported === true && tdp.game_power_owner.owner === "steam"
+        }, children: [conflictCardVisible(conflict, tdp?.hide_tdp_steamos_card === true) && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpConflictCard, { rivals: conflict.rivals, onDisableRival: (name) => void conflict.disableRival(name), onTakeHhd: () => void conflict.takeHhd(), onDisablePdcTdp: () => void onDisablePdcTdp(), onHide: steamOnlyConflict(conflict.rivals) ? () => void onHideSteamCard() : undefined }) })), tdp?.kernel_support?.visible && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeCard, { icon: SP_JSX.jsx(LuCpu, { size: 16, color: theme.color.accent }), tone: theme.color.accent, title: t("tdp.kernelSupport.title"), description: t("tdp.kernelSupport.desc"), dismissLabel: t("tdp.kernelSupport.dismiss"), onDismiss: () => void onDismissKernelSupport() }) })), tdp?.charger_unstable?.visible && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeCard, { icon: SP_JSX.jsx(LuPlugZap, { size: 16, color: theme.color.warn }), tone: theme.color.warn, title: t("tdp.charger.title"), description: t("tdp.charger.desc", { n: tdp.charger_unstable.transitions }), dismissLabel: t("tdp.charger.dismiss"), onDismiss: () => void onDismissCharger() }) })), tdp && showProfileSelector && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(ProfileSelector, { scope: tdpCtl.scope, gameName: tdpCtl.game?.name ?? null, hasGameProfile: tdp.has_game_profile, globalLabel: t("tdp.scope.global"), inheritHint: t(tdp.game_power_owner?.supported === true && tdp.game_power_owner.owner === "steam"
                         ? "steam.performance.profile.game" : "tdp.inherit"), onScope: tdpCtl.onScope }) })), children] }));
 };
 const SECTION_PROVIDERS = {
@@ -42627,7 +42813,7 @@ const GameCover = ({ urls, name, width = 46, }) => {
 };
 
 const navigation$5 = createThemeNavigationAccess({ allowInactiveContext: true });
-const RETRY_MS$2 = 50;
+const RETRY_MS$3 = 50;
 /** Gives gamepad focus to `target` once `active`, a tick later so Steam has finished the activation that led here.
  *  `onFocused` runs only when focus really moved; a refused focus is retried once. */
 function useDeferredFocus(target, active, onFocused) {
@@ -42642,7 +42828,7 @@ function useDeferredFocus(target, active, onFocused) {
             if (navigation$5.focus(element))
                 onFocused?.(element);
             else if (retry)
-                timer = window.setTimeout(() => attempt(false), RETRY_MS$2);
+                timer = window.setTimeout(() => attempt(false), RETRY_MS$3);
         };
         timer = window.setTimeout(() => attempt(true), 0);
         return () => window.clearTimeout(timer);
@@ -45068,10 +45254,10 @@ const Switch = ({ on }) => (SP_JSX.jsx("span", { style: {
             background: on ? theme.color.onAccent : "rgba(255,255,255,0.55)",
         } }) }));
 /** One line of a ListCard: a switch, a value, or a chevron that opens something. */
-const ListRow = ({ label, onPress, detail, caption, wrapTitle, on, chevron, danger, busy, spinner, disabled, first, rowRef }) => {
+const ListRow = ({ label, onPress, detail, caption, wrapTitle, on, chevron, danger, busy, spinner, disabled, first, rowRef, returnKey }) => {
     const press = onPress ? () => { if (!disabled && !busy)
         onPress(); } : undefined;
-    return (SP_JSX.jsxs(DFL.Focusable, { ref: rowRef, role: on === undefined ? undefined : "switch", "aria-checked": on, onActivate: press, onClick: press, style: {
+    return (SP_JSX.jsxs(DFL.Focusable, { ref: rowRef, "data-pdc-return-key": returnKey, role: on === undefined ? undefined : "switch", "aria-checked": on, onActivate: press, onClick: press, style: {
             display: "flex", alignItems: "center", gap: theme.space.sm,
             ...(wrapTitle && { flexWrap: "wrap", rowGap: 2 }), padding: `${theme.space.sm + 3}px ${theme.space.md}px`,
             borderTop: first ? "none" : `1px solid ${theme.color.hairline}`, opacity: disabled ? 0.45 : 1, cursor: "pointer",
@@ -46970,7 +47156,7 @@ function gameRunning() {
     const id = window.SteamUIStore?.MainRunningAppID;
     return typeof id === "number" && id > 0;
 }
-const pause = () => new Promise((resolve) => setTimeout(resolve, POLL_MS$c));
+const pause$1 = () => new Promise((resolve) => setTimeout(resolve, POLL_MS$c));
 /**
  * Puts Steam on the `lsfg-vk` branch and returns how to put the previous one back; `noop` when Steam was already
  * there. The way back throws `lsfg4_branch_stuck` when Steam stays (it went offline meanwhile): no game was switched,
@@ -47045,7 +47231,7 @@ async function prepareVersion(version, appid, onPhase) {
             // The right branch already selected can still hold an old build: ask Steam for it once.
             if (!queued)
                 queued = queueLosslessUpdate();
-            await pause();
+            await pause$1();
             state = await readiness(version, appid);
         }
     }
@@ -47801,7 +47987,7 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
                                         await startMako(startEngine, consent);
                                         setSelection(startEngine === 5 ? "mako5" : "mako");
                                         focusFirstIn(picker.current);
-                                    }, true) }) })] })), lsfgUnavailable && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.lsfg.armNoLayer") }), isLsfg && status?.foreign && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuArrowLeftRight, { size: 16 }), children: t("up.lsfg.foreign") }), !status.foreign_backup && SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.lsfg.adopt"), busy: busy, disabled: disabled || !status.dll, onPress: () => void run(async () => { const adopted = await adoptForeignLsfg(); setStatus(adopted); }) }) })] })), showUpdate && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: enginePhase === "updating" ? t("up.engine.downloading", { name: updateName }) : t("up.engine.update", { name: updateName }), busy: enginePhase === "updating", disabled: blocked, onPress: () => void updateEngine() }) })), (current !== "off" || !!profile || !!makoProfile || !!installedRoute) && !(isLsfg && status?.foreign) && !(isMako && !makoProfile && makoLeftover.leftover) && (SP_JSX.jsx(ActionButton$1, { label: switching ? switchStepText(t, switching) : enginePhase && !(showUpdate && enginePhase === "updating") ? t(`up.engine.${enginePhase}`) : activating ? t("up.activating") : t(action, { name: isMako ? makoNames[current] : isLossless4 ? LOSSLESS4 : current === "off" && makoPick ? makoNames[makoPick] : current === "off" && lsfgPick === "lsfg4" ? LOSSLESS4 : current === "lsfg" || (current === "off" && profile) ? lossless3Name : t(`up.fg.pick.${current === "off" ? installedRoute ?? "optiscaler" : current}`) }), busy: busy || (enginePhase !== null && !(showUpdate && enginePhase === "updating")), disabled: disabled || enginePhase !== null || modFgNeedsInstall || modFgGameRunning || (isMako ? (!selectedActive && (!mako?.supported || (makoEngine === 4 && !mako.dll) || mako.reason === "mako_identity_ambiguous" || (!makoProfile && !!installedRoute && !onApplyOptiscaler))) : isLsfg ? (lsfgUnavailable || (!selectedActive && !lsfgNeedsRepair && (!lsfgCanStart || (!!installedRoute && !onApplyOptiscaler)))) : !(current === "off" && (profile || makoProfile) && !installedRoute) && (!onApplyOptiscaler || optiscalerDisabled)), onPress: () => void applySelection() })), message && SP_JSX.jsx("span", { style: { fontSize: theme.font.caption, color: theme.color.warn }, children: t(message.key, message.params) })] }), renderAdvanced?.(restore)] }));
+                                    }, true) }) })] })), lsfgUnavailable && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.lsfg.armNoLayer") }), isLsfg && status?.foreign && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuArrowLeftRight, { size: 16 }), children: t("up.lsfg.foreign") }), SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.lsfg.adopt"), busy: busy, disabled: disabled || !status.dll, onPress: () => void run(async () => { const adopted = await adoptForeignLsfg(); setStatus(adopted); }) }) })] })), showUpdate && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: enginePhase === "updating" ? t("up.engine.downloading", { name: updateName }) : t("up.engine.update", { name: updateName }), busy: enginePhase === "updating", disabled: blocked, onPress: () => void updateEngine() }) })), (current !== "off" || !!profile || !!makoProfile || !!installedRoute) && !(isLsfg && status?.foreign) && !(isMako && !makoProfile && makoLeftover.leftover) && (SP_JSX.jsx(ActionButton$1, { label: switching ? switchStepText(t, switching) : enginePhase && !(showUpdate && enginePhase === "updating") ? t(`up.engine.${enginePhase}`) : activating ? t("up.activating") : t(action, { name: isMako ? makoNames[current] : isLossless4 ? LOSSLESS4 : current === "off" && makoPick ? makoNames[makoPick] : current === "off" && lsfgPick === "lsfg4" ? LOSSLESS4 : current === "lsfg" || (current === "off" && profile) ? lossless3Name : t(`up.fg.pick.${current === "off" ? installedRoute ?? "optiscaler" : current}`) }), busy: busy || (enginePhase !== null && !(showUpdate && enginePhase === "updating")), disabled: disabled || enginePhase !== null || modFgNeedsInstall || modFgGameRunning || (isMako ? (!selectedActive && (!mako?.supported || (makoEngine === 4 && !mako.dll) || mako.reason === "mako_identity_ambiguous" || (!makoProfile && !!installedRoute && !onApplyOptiscaler))) : isLsfg ? (lsfgUnavailable || (!selectedActive && !lsfgNeedsRepair && (!lsfgCanStart || (!!installedRoute && !onApplyOptiscaler)))) : !(current === "off" && (profile || makoProfile) && !installedRoute) && (!onApplyOptiscaler || optiscalerDisabled)), onPress: () => void applySelection() })), message && SP_JSX.jsx("span", { style: { fontSize: theme.font.caption, color: theme.color.warn }, children: t(message.key, message.params) })] }), renderAdvanced?.(restore)] }));
 };
 async function clearLsfgLaunch(appids, consent) {
     let failed = false;
@@ -48502,6 +48688,83 @@ function MhguHd({ game, pack, disabled, onDetail }) {
                             ? SP_JSX.jsx(ListRow, { first: true, label: t("up.userFile.waiting"), caption: t("up.mhgu.hd.waiting"), spinner: true, detail: t("up.cancel"), onPress: cancelUserFileWatch })
                             : SP_JSX.jsx(ListRow, { first: true, label: t("up.mhgu.hd.install"), chevron: true, busy: busy, disabled: disabled, caption: t("up.mhgu.hd.size", { download: size(pack.download_size), size: size(pack.size) }), onPress: () => void install() }), installed && SP_JSX.jsx(ListRow, { danger: true, label: t("up.mhgu.hd.remove"), busy: busy, disabled: disabled, onPress: () => void remove() })] }), SP_JSX.jsx(Note, { children: t("up.mhgu.hd.note") }), error && SP_JSX.jsx(Note, { tone: "warn", children: t(errorKey) })] });
 }
+
+// The confirmation remounts the panel, so the row that asked is gone when its answer arrives: the next one follows it.
+const FOLLOW_MS$1 = 5000;
+let last = null;
+/** Mods found beside the game that Panel didn't install. A removed one keeps its row, to be put back from there. */
+const ExternalMods = ({ appid, mods, disabled, errorText, onChanged }) => {
+    const { t } = useI18n();
+    const [busy, setBusy] = SP_REACT.useState(null);
+    const [error, setError] = SP_REACT.useState(null);
+    const mounted = SP_REACT.useRef(true);
+    const changed = SP_REACT.useRef(onChanged);
+    changed.current = onChanged;
+    const follow = async (job) => {
+        setBusy(job.id);
+        setError(null);
+        const code = await job.done;
+        if (!mounted.current)
+            return;
+        if (code)
+            setError(errorText(code));
+        await changed.current();
+        if (mounted.current)
+            setBusy(null);
+    };
+    SP_REACT.useEffect(() => {
+        mounted.current = true;
+        if (last?.appid === appid && (last.settledAt === undefined || Date.now() - last.settledAt < FOLLOW_MS$1))
+            void follow(last);
+        return () => { mounted.current = false; };
+    }, [appid]);
+    const items = [
+        ...mods.found,
+        ...mods.saved.map(({ id, copy, name, at, restorable }) => ({
+            id, copy, removable: restorable,
+            name: mods.saved.filter((mod) => mod.id === id).length > 1 ? `${name} (${new Date(at * 1000).toLocaleString()})` : name,
+        })),
+    ].sort((a, b) => Number(b.removable) - Number(a.removable) || a.name.localeCompare(b.name));
+    if (!items.length)
+        return null;
+    // A removed mod keeps its row: focus and progress follow it from one state to the other.
+    const rowKey = (item) => items.find((other) => other.id === item.id) === item ? item.id : item.copy ?? item.id;
+    const change = async (item) => {
+        const action = item.copy ? "external_mod_restore" : "external_mod_remove";
+        try {
+            await (item.copy ? restoreExternalUpscalerMod(appid, item.copy) : removeExternalUpscalerMod(appid, item.id));
+            recordUiEvent$1("upscalers", action, { appid, mod: item.id });
+            return null;
+        }
+        catch (cause) {
+            const code = upscalerErrorCode(cause);
+            recordUiEvent$1("upscalers", action, { appid, mod: item.id, code }, false);
+            return code;
+        }
+    };
+    const run = (item) => {
+        const job = { appid, id: rowKey(item), done: change(item) };
+        last = job;
+        void job.done.then(() => { job.settledAt = Date.now(); });
+        if (mounted.current)
+            void follow(job);
+    };
+    const press = (item) => {
+        if (item.copy)
+            return run(item);
+        holdPage();
+        confirmDestructive({
+            title: t("up.external.confirm.title", { name: item.name }),
+            desc: t("up.external.confirm.body", { name: item.name }),
+            confirmLabel: t("up.external.remove"),
+            cancelLabel: t("up.cancel"),
+            onConfirm: () => run(item),
+        });
+    };
+    const locked = mods.locked && items.some((item) => item.removable);
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Label, { children: t("up.external.title") }), SP_JSX.jsx(ListCard, { children: items.map((item, index) => (SP_JSX.jsx(ListRow, { returnKey: `external-${rowKey(item)}`, first: index === 0, label: item.name, caption: item.copy ? t(item.removable ? "up.external.saved" : "up.external.savedLinked") : item.removable ? undefined
+                        : t(item.id.startsWith("file:") ? "up.external.unknown" : item.id === "helixsr" ? "up.external.helixsr" : "up.external.linked"), detail: item.removable && !mods.locked ? t(item.copy ? "up.external.restore" : "up.external.remove") : undefined, busy: busy === rowKey(item), disabled: item.removable && !mods.locked && (disabled || busy !== null), onPress: item.removable && !mods.locked ? () => press(item) : undefined }, rowKey(item)))) }), locked && SP_JSX.jsx(Note, { children: t("up.external.locked") }), error && SP_JSX.jsx(Note, { tone: "warn", children: error })] }));
+};
 
 async function replaceForeignInstallation(adopt, install, start, refresh) {
     await start(async () => {
@@ -49661,7 +49924,7 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
                         : SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(notice) })), strain && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(`up.steamMachine.${strain}`) }), gameFsrMako && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuInfo, { size: 16 }), children: t("up.input.gameFsrMako") }), recommendedInput && notice !== "up.notice.dx11Launch" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuInfo, { size: 16 }), children: t("up.input.recommended", { input: recommendedInput, name: badgeLabel(selected, choice.model, choice.build).full }) }), detail && !spatial && !detail.native && (installedOptiscaler || detail.analysis.foreign_identity?.engine === "helixsr") && (SP_JSX.jsx(ImageControls, { appid: appid, disabled: running || foreignBusy || (gameRunning && !installedOptiscaler) || switchingScaler || !!detail.updating, gameRunning: gameRunning, revision: JSON.stringify(install?.options ?? null), ref: imageControls, onDirty: setImageDirty, onSavedForNextLaunch: () => setApplied("restart") }, `${appid}:${detail.analysis.target}:${install?.build ?? "foreign"}`)), detail && !detail.native && helix && SP_JSX.jsx(Note, { children: t("up.helix.pick.fsr") }), detail && !detail.native && selected?.engine === "proton" && SP_JSX.jsx(Note, { children: t("up.proton.note") }), detail && !pendingModel && !spatial && !detail.native && !externalHelix && !running && (status === "broken" || dirty || imageDirty || install) && (SP_JSX.jsx("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.sm, paddingTop: theme.space.sm, borderTop: `1px solid ${theme.color.hairline}` }, children: status === "broken" || (install?.repair_build && choice.build === install.repair_build) ? (SP_JSX.jsxs(Row$3, { children: [install?.repair_build && deactivate, SP_JSX.jsx(ActionButton$1, { primary: true, label: t("up.repair"), onPress: reinstall, disabled: blocked || gameRunning })] })) : !install ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [activationInput && SP_JSX.jsx(Note, { children: t("up.input.activate", { input: guidance?.fixedQuality ? activationInput + " (" + t("up.quality.quality") + ")" : activationInput }) }), SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { primary: true, label: t("up.activate", { name: badgeLabel(selected, choice.model, choice.build).full }), onPress: () => apply(), disabled: blocked }) })] })) : dirty || imageDirty ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [dirty && changes.map((line) => (SP_JSX.jsx("span", { style: { fontSize: theme.font.caption + 1, color: theme.color.textMuted, textAlign: "center" }, children: line }, line))), SP_JSX.jsxs(Row$3, { children: [SP_JSX.jsx(ActionButton$1, { label: t("up.discard"), onPress: () => { discard(); imageControls.current?.discard(); } }), SP_JSX.jsx(ActionButton$1, { primary: true, label: t("up.save"), onPress: saveAll, disabled: blocked })] })] })) : (SP_JSX.jsx(Row$3, { children: deactivate })) })), applied === "now" && !message && SP_JSX.jsx(Note, { children: t("up.live.appliedNow") }), (applied === "restart" || awaitingExit) && !message && gameRunning && (SP_JSX.jsxs(InView, { children: [SP_JSX.jsx(Note, { children: t(awaitingExit ? "up.live.appliedOnExit" : "up.live.appliedNext") }), SP_JSX.jsxs(Row$3, { children: [awaitingExit && SP_JSX.jsx(ActionButton$1, { label: t("up.discard"), onPress: discard }), SP_JSX.jsx(ActionButton$1, { primary: awaitingExit, label: t("up.restart.button"), onPress: askRestart })] })] })), applied === "restarting" && SP_JSX.jsx(Note, { children: t("up.restart.doing") }), detail && playing && !comparing && (SP_JSX.jsx(DuringPlay, { appid: appid, optiscaler: installedOptiscaler, fpsCounter: detail.recipe_info?.fps_counter !== false, fg: installedOptiscaler && install?.options.fg === "on", live: live, onGenerating: setGenerating, focusCompare: compareClosed, onCompareFocused: () => setCompareClosed(false), onCompare: () => { setCompareClosed(false); setComparing(true); } })), detail && install && comparing && (SP_JSX.jsx(CompareView, { appid: appid, gameRunning: gameRunning, onClose: () => { setCompareClosed(true); setComparing(false); } }))] }), detail && !recomp && (!standalone || appid === "12210") && (SP_JSX.jsx(FrameGenRow, { duo: duo, disabled: running || foreignBusy, onApplyOptiscaler: (fg, route, consent) => applyFrameGeneration(fg, route, undefined, consent), optiscalerDisabled: blocked || !!standalone, appid: appid, liveAppid: game.liveAppid, isNonSteam: game.isNonSteam, gameRunning: gameRunning, recommendedRoutes: solution ? solution.fg_plan?.routes ?? {} : undefined, routes: detail.native || !selectedFgPlan || replacesFsr ? {} : routes, canConfigureModFg: installedOptiscaler, inputs: detail.native || gameFsrMako ? {} : inputs, optiscaler: { fg: choice.fg ?? "off", route }, fgMultiplier: choice.fg_multiplier ?? install?.options.fg_multiplier ?? 2, installedRoute: install?.options.fg === "on" ? install.options.fg_route ?? detail.fg_plan?.route ?? detail.fg_plan?.source ?? "game" : null, gpu: overview.gpu, xemfgAvailable: overview.xemfg_available === true, anrSettings: detail.recipe_info?.anr_settings, onOptiscaler: (fg, fg_route) => changeChoice({ ...choice, fg, fg_route: fg_route ?? choice.fg_route ?? null }), onMultiplier: (fg_multiplier) => changeChoice({ ...choice, fg_multiplier }), onApplyMultiplier: (fg_multiplier) => applyFrameGeneration("on", route, fg_multiplier), renderAdvanced: (restore) => detail.native ? restore && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { role: "separator", style: { borderTop: `1px solid ${theme.color.hairline}`, marginTop: theme.space.md, paddingTop: theme.space.sm } }), SP_JSX.jsx(Fold, { label: t("up.advanced"), open: advanced, onToggle: toggleAdvanced }), advanced && SP_JSX.jsx(ListCard, { children: restore })] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { role: "separator", style: { borderTop: `1px solid ${theme.color.hairline}`, marginTop: theme.space.md, paddingTop: theme.space.sm } }), SP_JSX.jsx(Fold, { label: t("up.advanced"), open: advanced, onToggle: toggleAdvanced }), advanced && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(ListCard, { children: [restore, detail.foreign_backup && !install && !detail.analysis.foreign && (SP_JSX.jsx(ListRow, { label: t("up.foreign.restore"), disabled: foreignBusy || running || gameRunning, onPress: () => void foreignAction(restoreForeignUpscaler) })), playing && installedOptiscaler && detail.recipe_info?.fps_counter !== false && (SP_JSX.jsx(ListRow, { label: t("up.play.fpsStyle"), chevron: true, onPress: () => void nextCounterStyle() })), nativeVulkanAvailable && SP_JSX.jsx(ListRow, { label: t("up.vulkan.native"), caption: t("up.vulkan.native.caption"), on: nativeVulkan, disabled: running || foreignBusy, onPress: () => changeChoice({ ...choice, vulkan_native: !nativeVulkan }) }), installedOptiscaler && !running && SP_JSX.jsx(AdvancedIni, { appid: appid }), SP_JSX.jsx(ListRow, { label: t("up.exe"), detail: detail.analysis.manual && detail.analysis.exe ? detail.analysis.exe.split("/").pop() : t("up.exe.auto"), chevron: true, disabled: running, onPress: () => void pickExe() }), detail.analysis.manual && (SP_JSX.jsx(ListRow, { label: t("up.detect.auto"), disabled: running, onPress: () => void clearExe() })), install && !running && SP_JSX.jsx(ListRow, { label: t("up.verify"), chevron: true, busy: verifying, onPress: () => void check() }), install && !running && (SP_JSX.jsx(ListRow, { danger: true, label: t("up.remove"), caption: t("up.remove.caption"), onPress: () => start(() => uninstallUpscaler(appid)) }))] }), counterStyleFailed && SP_JSX.jsx(Note, { tone: "warn", children: t("up.live.failed") }), (selectedModels?.length ?? 0) > 1 && SP_JSX.jsx(Note, { children: t("up.model.help") }), blockedBuilds.map((b) => (SP_JSX.jsx(Note, { children: t(buildBlocker(b, inputs, protonEnv) === "needsProton" ? "up.proton.needsProton" : "up.helix.needsFsr31", { name: buildLabel(b) }) }, b.id))), coming.map((b) => SP_JSX.jsx(Note, { children: t("up.build.soonLine", { name: buildLabel(b) }) }, b.id)), detail.history.length > 1 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Label, { children: t("up.history") }), [...detail.history].reverse().slice(0, 5).map((entry) => {
                                             const build = builds.find((b) => b.id === entry.build);
                                             return (SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: theme.space.xs, fontSize: theme.font.caption }, children: [SP_JSX.jsx("span", { style: { textDecoration: entry.result === "loaded" ? "line-through" : "none" }, children: build ? buildLabel(build) : entry.build }), SP_JSX.jsx("span", { style: { color: statusColor(entry.result) }, children: t(`up.history.${entry.result}`) })] }, `${entry.at}`));
-                                        })] }))] }))] })) })), running && job && SP_JSX.jsx(JobProgress, { job: job }), running && SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.cancel"), onPress: async () => { await cancelUpscalersJob(); } }) }), message && SP_JSX.jsx(InView, { children: SP_JSX.jsx(Note, { tone: "warn", children: message }) }), !running && job?.state === "error" && !job.automatic && job.kind === "install" && RETRYABLE.has(job.error ?? "") && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.retry"), onPress: retry }) }))] }));
+                                        })] }))] }))] })) })), detail?.external_mods && (SP_JSX.jsx(ExternalMods, { appid: appid, mods: detail.external_mods, disabled: running || foreignBusy || gameRunning || !!detail.updating, errorText: (code) => errorText(t, code), onChanged: async () => { await load(); onChanged(); } })), running && job && SP_JSX.jsx(JobProgress, { job: job }), running && SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.cancel"), onPress: async () => { await cancelUpscalersJob(); } }) }), message && SP_JSX.jsx(InView, { children: SP_JSX.jsx(Note, { tone: "warn", children: message }) }), !running && job?.state === "error" && !job.automatic && job.kind === "install" && RETRYABLE.has(job.error ?? "") && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.retry"), onPress: retry }) }))] }));
 };
 const StatusIcon = ({ status }) => {
     if (status === "active")
@@ -50372,7 +50635,7 @@ function ThemeCard({ card, operation, onOpen }) {
         queueMicrotask(() => { activating.current = false; });
         onOpen();
     };
-    return (SP_JSX.jsx(DFL.Focusable, { "data-testid": `theme-card-${card.id}`, "data-pdc-part": "surface-action", "data-pdc-focus-radius": "true", role: "button", "aria-labelledby": `${nameId} ${statusId}`, "aria-describedby": descriptionId, "aria-disabled": busy, onActivate: activate, onClick: activate, style: {
+    return (SP_JSX.jsx(DFL.Focusable, { "data-testid": `theme-card-${card.id}`, "data-pdc-part": "surface-action", "data-pdc-focus-radius": "true", "data-pdc-return-key": `theme-card-${card.id}`, role: "button", "aria-labelledby": `${nameId} ${statusId}`, "aria-describedby": descriptionId, "aria-disabled": busy, onActivate: activate, onClick: activate, style: {
             display: "block",
             width: "100%",
             minWidth: 0,
@@ -51081,7 +51344,17 @@ function TemasSection() {
 function ThemeCards({ controller, cards }) {
     if (cards.length === 0)
         return null;
-    return (SP_JSX.jsx("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.sm }, children: cards.map((card) => (SP_JSX.jsx(ThemeCard, { card: card, operation: controller.operation, onOpen: () => openThemeDetailsModal(card.id, () => void controller.refresh()) }, card.id))) }));
+    const inUse = cards.filter((card) => card.active);
+    const rest = cards.filter((card) => !card.active);
+    const item = (card) => (SP_JSX.jsx(ThemeCard, { card: card, operation: controller.operation, onOpen: () => openThemeDetailsModal(card.id, () => void controller.refresh()) }, card.id));
+    // One flat keyed list: a card that changes group keeps its node, and with it the controller's focus.
+    return (SP_JSX.jsx("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.sm }, children: [
+            ...inUse.map(item),
+            inUse.length > 0 && rest.length > 0
+                ? SP_JSX.jsx("div", { role: "separator", style: { height: 1, margin: `${theme.space.xs}px 0`, background: theme.color.hairline } }, "divider")
+                : null,
+            ...rest.map(item),
+        ] }));
 }
 function OperationError({ controller }) {
     const { t } = useI18n();
@@ -55056,6 +55329,16 @@ function conflictKey(conflict) {
 }
 
 const BLEND_GAME_ART_OPACITY = 0.45;
+/**
+ * On Home, blending with the library's rotation would leave a random game's picture behind while the player
+ * moves through others, so the selected game's own art is shown. A picture fixed by hand stays.
+ */
+function homeArtMode(background, rotationRef) {
+    const { gameArt, pinned, selectedRefs } = background;
+    if (gameArt !== "blend" || !rotationRef?.startsWith("steam:"))
+        return gameArt;
+    return rotationRef === pinned || selectedRefs?.includes(rotationRef) ? "blend" : "game";
+}
 /** Per-game background wins, then the selected mode decides how Steam's game art shows over it. */
 function chooseBackground(mode, rotationRef, selectedAppId, perGame) {
     const perGameRef = selectedAppId ? perGame[selectedAppId] : undefined;
@@ -55791,7 +56074,7 @@ class BackgroundLayer {
 const SETTLE_MS$1 = 1500;
 // A longer setTimeout overflows and fires at once.
 const MAX_TIMER_MS = 2 ** 31 - 1;
-const RETRY_MS$1 = 60000;
+const RETRY_MS$2 = 60000;
 class GameMediaDirector {
     constructor(lookup, onChange, neighbors = () => [], onRequest = () => undefined) {
         this.lookup = lookup;
@@ -55851,7 +56134,7 @@ class GameMediaDirector {
         if (generation !== this.generation)
             return;
         const fallback = media.trailer && media.theme ? 7 * 24 * 60 : 30;
-        const ttl = media.retry ? RETRY_MS$1 : media.refreshAfterMs ?? fallback * 60000;
+        const ttl = media.retry ? RETRY_MS$2 : media.refreshAfterMs ?? fallback * 60000;
         this.cache.set(appid, { media, expires: Date.now() + ttl });
     }
     async resolve(appid, generation) {
@@ -55867,7 +56150,7 @@ class GameMediaDirector {
         const cached = this.cache.get(appid);
         const media = cached?.media;
         const remaining = (cached?.expires ?? 0) - Date.now();
-        this.schedule(appid, remaining > 0 ? remaining : RETRY_MS$1);
+        this.schedule(appid, remaining > 0 ? remaining : RETRY_MS$2);
         this.waiting = false;
         this.settled = media && (media.trailer || media.theme) ? { appid, media } : null;
         this.onChange();
@@ -58528,8 +58811,10 @@ class AmbientRuntime {
         }
         this.syncGameTheme(audio, settings, false);
         // Until the trailer is ready the selected game shows its own background, or Steam's art for it.
-        const artMode = wantsTrailers && this.gameMedia.pending() ? "game" : settings.background.gameArt;
-        const choice = chooseBackground(artMode, this.snapshot.current?.ref ?? null, selectedAppId, settings.background.perGame);
+        const rotationRef = this.snapshot.current?.ref ?? null;
+        const configuredMode = surface === "home" ? homeArtMode(settings.background, rotationRef) : settings.background.gameArt;
+        const artMode = wantsTrailers && this.gameMedia.pending() ? "game" : configuredMode;
+        const choice = chooseBackground(artMode, rotationRef, selectedAppId, settings.background.perGame);
         const hostClaim = this.channel.activeClaim();
         const hosted = hostClaim?.mode === "host" && surface !== "other" && hostClaim.surfaces.includes(surface);
         // A host replaces Steam's Home, so its native game art must travel through the media channel.
@@ -59496,7 +59781,7 @@ const MAX_THEME_IMAGE_REF = 512;
 /** Long sides Panel serves; the backend's `image_scaler.BUCKETS` must match. */
 const THEME_IMAGE_BUCKETS = [1280, 1920, 2560];
 const REFRESH_MS = 30000;
-const RETRY_MS = 5000;
+const RETRY_MS$1 = 5000;
 /** Snaps the screen's long side up to a served size, never above 1440p; unknown or invalid means the cap. */
 function themeImageBucket(maxSide) {
     const cap = THEME_IMAGE_BUCKETS[THEME_IMAGE_BUCKETS.length - 1];
@@ -59585,7 +59870,7 @@ class ThemeImages {
             this.images = next;
             this.notify();
         }, () => {
-            this.nextRefreshAt = this.now() + RETRY_MS;
+            this.nextRefreshAt = this.now() + RETRY_MS$1;
         }).finally(() => {
             if (this.loading === request)
                 this.loading = null;
@@ -62176,7 +62461,7 @@ const es$1 = {
     "ambient.bg.pick.hint": "Toca para marcar o desmarcar qué fondos entran.",
     "ambient.bg.restoreTile": "Recuperar {name}",
     "ambient.bg.gameArt.desc.mine": "Solo tu fondo; la portada del juego no se ve.",
-    "ambient.bg.gameArt.desc.blend": "Tu fondo con la portada del juego suave por encima.",
+    "ambient.bg.gameArt.desc.blend": "Tu fondo con la portada del juego suave por encima. Con «Biblioteca», solo la del juego elegido.",
     "ambient.bg.gameArt.desc.game": "Al pasar por un juego se ve su portada, como en Steam.",
     "ambient.add.folder.formats": "Imágenes JPG, PNG, WebP, AVIF o GIF y vídeos MP4 o WebM",
     "ambient.add.url.formats": "Enlace directo al archivo, por ejemplo …/fondo.jpg o …/bucle.mp4",
@@ -62541,7 +62826,7 @@ const en$1 = {
     "ambient.bg.pick.hint": "Tap to choose which backgrounds are used.",
     "ambient.bg.restoreTile": "Bring back {name}",
     "ambient.bg.gameArt.desc.mine": "Only your background; the game's art stays hidden.",
-    "ambient.bg.gameArt.desc.blend": "Your background with the game's art softly on top.",
+    "ambient.bg.gameArt.desc.blend": "Your background with the game's art softly on top. With \"Library\", only the selected game's.",
     "ambient.bg.gameArt.desc.game": "Hovering a game shows its art, like Steam does.",
     "ambient.add.folder.formats": "JPG, PNG, WebP, AVIF or GIF images and MP4 or WebM videos",
     "ambient.add.url.formats": "A direct link to the file, e.g. …/wallpaper.jpg or …/loop.mp4",
@@ -62906,7 +63191,7 @@ const it$1 = {
     "ambient.bg.pick.hint": "Tocca per scegliere quali sfondi usare.",
     "ambient.bg.restoreTile": "Recupera {name}",
     "ambient.bg.gameArt.desc.mine": "Solo il tuo sfondo; la copertina del gioco non si vede.",
-    "ambient.bg.gameArt.desc.blend": "Il tuo sfondo con la copertina del gioco leggera sopra.",
+    "ambient.bg.gameArt.desc.blend": "Il tuo sfondo con la copertina del gioco leggera sopra. Con «Libreria», solo quella del gioco scelto.",
     "ambient.bg.gameArt.desc.game": "Passando su un gioco si vede la sua copertina, come in Steam.",
     "ambient.add.folder.formats": "Immagini JPG, PNG, WebP, AVIF o GIF e video MP4 o WebM",
     "ambient.add.url.formats": "Link diretto al file, es. …/sfondo.jpg o …/loop.mp4",
@@ -63269,7 +63554,7 @@ const de$1 = {
     "ambient.bg.pick.hint": "Antippen, um auszuwählen, welche Hintergründe genutzt werden.",
     "ambient.bg.restoreTile": "{name} zurückholen",
     "ambient.bg.gameArt.desc.mine": "Nur dein Hintergrund; das Spielbild bleibt verborgen.",
-    "ambient.bg.gameArt.desc.blend": "Dein Hintergrund mit dem Spielbild sanft darüber.",
+    "ambient.bg.gameArt.desc.blend": "Dein Hintergrund mit dem Spielbild sanft darüber. Bei „Bibliothek“ nur das des gewählten Spiels.",
     "ambient.bg.gameArt.desc.game": "Beim Auswählen eines Spiels erscheint sein Bild, wie bei Steam.",
     "ambient.add.folder.formats": "JPG-, PNG-, WebP-, AVIF- oder GIF-Bilder und MP4- oder WebM-Videos",
     "ambient.add.url.formats": "Direkter Link zur Datei, z. B. …/bild.jpg oder …/loop.mp4",
@@ -63634,7 +63919,7 @@ const ptBR$1 = {
     "ambient.bg.pick.hint": "Toque para escolher quais fundos entram.",
     "ambient.bg.restoreTile": "Recuperar {name}",
     "ambient.bg.gameArt.desc.mine": "Só o seu fundo; a arte do jogo não aparece.",
-    "ambient.bg.gameArt.desc.blend": "Seu fundo com a arte do jogo suave por cima.",
+    "ambient.bg.gameArt.desc.blend": "Seu fundo com a arte do jogo suave por cima. Com “Biblioteca”, só a do jogo escolhido.",
     "ambient.bg.gameArt.desc.game": "Ao passar por um jogo aparece a arte dele, como no Steam.",
     "ambient.add.folder.formats": "Imagens JPG, PNG, WebP, AVIF ou GIF e vídeos MP4 ou WebM",
     "ambient.add.url.formats": "Link direto para o arquivo, por ex. …/fundo.jpg ou …/loop.mp4",
@@ -64001,7 +64286,7 @@ const fr$1 = {
     "ambient.bg.pick.hint": "Toucher pour choisir les fonds utilisés.",
     "ambient.bg.restoreTile": "Rétablir {name}",
     "ambient.bg.gameArt.desc.mine": "Seulement votre fond ; l’image du jeu reste masquée.",
-    "ambient.bg.gameArt.desc.blend": "Votre fond avec l’image du jeu en douceur par-dessus.",
+    "ambient.bg.gameArt.desc.blend": "Votre fond avec l’image du jeu en douceur par-dessus. Avec « Bibliothèque », seulement celle du jeu choisi.",
     "ambient.bg.gameArt.desc.game": "Survoler un jeu affiche son image, comme dans Steam.",
     "ambient.add.folder.formats": "Images JPG, PNG, WebP, AVIF ou GIF et vidéos MP4 ou WebM",
     "ambient.add.url.formats": "Un lien direct vers le fichier, ex. …/wallpaper.jpg ou …/loop.mp4",
@@ -67488,7 +67773,7 @@ const CpuCard = ({ state, scope, game, onScope, onSetSmt, onSetBoost, onSetCores
     const cores = state.cores;
     const tpc = threadsPerCore(state.cores, state.threads);
     const turbo = turboFraction(state.base_khz, state.max_khz);
-    const peak = boostOn ? state.max_khz : state.base_khz;
+    const peak = boostOn ? state.max_khz : (state.base_khz ?? state.max_khz);
     // How many physical cores are active (for both the pip viz and the slider).
     const activeCores = state.active_cores ?? cores ?? 0;
     const coreThreads = state.core_threads === undefined
@@ -70869,7 +71154,8 @@ const PowerArc = ({ watts, limits, onAc, actualWatts = null, auto = false, setpo
     const measuredWatts = levels ? null : actualWatts;
     // Auto owns the dial presentation: firmware rails and readback remain diagnostics,
     // while the player sees the single TDP value maintained by the controller.
-    const targetWatts = auto ? (setpoint ?? watts) : watts;
+    const unknown = watts === null && setpoint === null;
+    const targetWatts = (auto ? setpoint : null) ?? watts ?? limits.min;
     const heroWatts = auto ? targetWatts : (appliedWatts ?? targetWatts);
     const targetOnly = !auto && appliedWatts === null && (baseMarkerWatts !== null || slowMarkerWatts !== null || fastMarkerWatts !== null);
     const safeScaleMax = auto
@@ -70900,11 +71186,11 @@ const PowerArc = ({ watts, limits, onAc, actualWatts = null, auto = false, setpo
     const [ex, ey] = polar(end);
     // HW boost: watts drawn above the applied PL1 via SPPT/FPPT. Null when no draw
     // sensor; shown only when it's a real extra.
-    const boost = auto ? null : boostWatts(heroWatts, measuredWatts);
+    const boost = auto || unknown ? null : boostWatts(heroWatts, measuredWatts);
     const hasBoost = boost !== null && boost > 0;
     // Where the boost segment ends on the arc (null → nothing to draw). The clamp to
     // the ceiling and the same-rounded-gate-as-boostWatts live in the pure helper.
-    const boostEnd = auto
+    const boostEnd = auto || unknown
         ? null
         : boostEndFraction(heroWatts, measuredWatts, limits.min, scaleMax);
     // Marker at the fixed target you set. A small number by it appears only when it
@@ -70946,7 +71232,7 @@ const PowerArc = ({ watts, limits, onAc, actualWatts = null, auto = false, setpo
     const ghostFraction = ghost === null ? null : fraction$1(ghost.value, limits.min, safeScaleMax);
     const ghostColor = ghostFraction === null ? null : arcColor(ghostFraction);
     const [gx, gy] = ghostFraction === null ? [0, 0] : polarAt(START + ghostFraction * SWEEP, GHOST_R);
-    return (SP_JSX.jsxs("div", { style: { position: "relative", width: "100%", maxWidth: "var(--pdc-power-arc-width, 240px)", margin: "2px auto 0" }, children: [SP_JSX.jsxs("svg", { viewBox: "0 0 200 180", style: { width: "100%", display: "block", overflow: "visible" }, children: [auto && (SP_JSX.jsx("path", { "data-testid": "auto-tdp-halo", "aria-hidden": "true", d: fullArc, fill: "none", stroke: color, strokeOpacity: 0.28, strokeWidth: SW + 5, strokeLinecap: "round", pathLength: 1000, strokeDasharray: `${1000 * gaugeFraction} 1000`, style: { filter: `drop-shadow(0 0 9px ${color})` } })), SP_JSX.jsx("path", { d: fullArc, fill: "none", stroke: "rgba(255,255,255,0.08)", strokeWidth: SW, strokeLinecap: "round" }), chargerHeadroom && (SP_JSX.jsx("path", { d: arcPath(START + fMax * SWEEP, START + fMaxAc * SWEEP), fill: "none", stroke: onAc ? "rgba(255,180,84,0.55)" : "rgba(255,180,84,0.14)", strokeWidth: SW, strokeLinecap: "round", style: { transition: "stroke 220ms ease" } })), baseFraction > 0 && (SP_JSX.jsx("path", { "data-testid": auto ? "auto-tdp-gauge" : "tdp-gauge", d: fullArc, fill: "none", stroke: baseColor, strokeWidth: SW, strokeLinecap: "round", pathLength: 1000, strokeDasharray: `${1000 * baseFraction} 1000`, style: { transition: "stroke-dasharray 240ms ease, stroke 240ms ease", filter: `drop-shadow(0 0 6px ${baseColor})` } })), realAboveSafe && (SP_JSX.jsx("path", { "data-testid": "tdp-extra-fill", d: arcPath(START + fSafeTop * SWEEP, START + f * SWEEP), fill: "none", stroke: theme.color.extra, strokeWidth: SW, strokeLinecap: "round", style: { filter: `drop-shadow(0 0 7px ${theme.color.extra})` } })), extra !== null && targetDiverged && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("path", { "data-testid": "tdp-extra-trail", d: arcPath(START + Math.min(f, fTarget) * SWEEP, START + Math.max(f, fTarget) * SWEEP, trailRadius), fill: "none", stroke: extraColor, strokeWidth: 2.5, strokeDasharray: "2.5 3", strokeLinecap: "round" }), SP_JSX.jsx("circle", { cx: dotX, cy: dotY, r: 3, fill: extraColor })] })), [lowBound, highBound].map((bound, i) => bound && (SP_JSX.jsxs("g", { "data-testid": i === 0 ? "tdp-safe-min" : "tdp-safe-max", children: [SP_JSX.jsx("line", { x1: bound.x1, y1: bound.y1, x2: bound.x2, y2: bound.y2, stroke: "rgba(255,255,255,0.35)", strokeWidth: 1.2 }), SP_JSX.jsx("text", { x: bound.lx, y: bound.ly + 3, fill: theme.color.textMuted, fontSize: "var(--pdc-graph-font-small, 8px)", textAnchor: "middle", children: i === 0 ? safeMin : safeScaleMax })] }, i))), boostEnd !== null && (SP_JSX.jsx("path", { d: arcPath(START + f * SWEEP, START + boostEnd * SWEEP), fill: "none", stroke: theme.color.boost, strokeWidth: SW, strokeLinecap: "round", style: { filter: `drop-shadow(0 0 7px ${theme.color.boost})` } })), !auto && (SP_JSX.jsx("line", { x1: tx1, y1: ty1, x2: tx2, y2: ty2, stroke: "rgba(255,255,255,0.90)", strokeWidth: 2.5, strokeLinecap: "round" })), showTargetLabel && (SP_JSX.jsxs("text", { x: lx, y: ly + 3, fill: "rgba(255,255,255,0.90)", fontSize: "var(--pdc-graph-font-small, 9px)", fontWeight: 700, textAnchor: "middle", children: [Math.round(markerWatts), suffix] })), !auto && slowMarkerWatts !== null && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("line", { x1: slx1, y1: sly1, x2: slx2, y2: sly2, stroke: theme.color.accent, strokeWidth: 2.5, strokeLinecap: "round" }), SP_JSX.jsxs("text", { x: sllx, y: slly + 3, fill: theme.color.accent, fontSize: "var(--pdc-graph-font-small, 9px)", fontWeight: 700, textAnchor: "middle", children: ["Slow \u2264 ", Math.round(slowMarkerWatts), " W"] })] })), !auto && fastMarkerWatts !== null && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("line", { x1: fx1, y1: fy1, x2: fx2, y2: fy2, stroke: theme.color.boost, strokeWidth: 2.5, strokeLinecap: "round" }), SP_JSX.jsxs("text", { x: flx, y: fly + 3, fill: theme.color.boost, fontSize: "var(--pdc-graph-font-small, 9px)", fontWeight: 700, textAnchor: "middle", children: ["Fast \u2264 ", Math.round(fastMarkerWatts), " W"] })] })), !targetLabelAtMinimum && (SP_JSX.jsxs("text", { x: sx, y: sy + 16, fill: theme.color.textMuted, fontSize: "var(--pdc-graph-font-small, 10px)", textAnchor: "middle", children: [limits.min, suffix] })), ghostFraction !== null && ghostColor !== null && (SP_JSX.jsxs("g", { "data-testid": "power-arc-ghost", children: [SP_JSX.jsx("path", { d: arcPath(START, end, GHOST_R), fill: "none", stroke: "rgba(255,255,255,0.06)", strokeWidth: GHOST_SW, strokeLinecap: "round" }), ghostFraction > 0 && (SP_JSX.jsx("path", { d: arcPath(START, end, GHOST_R), fill: "none", stroke: ghostColor, strokeOpacity: 0.55, strokeWidth: GHOST_SW, strokeLinecap: "round", pathLength: 1000, strokeDasharray: `${1000 * ghostFraction} 1000`, style: { transition: "stroke-dasharray 240ms ease, stroke 240ms ease" } })), SP_JSX.jsx("circle", { cx: gx, cy: gy, r: 4.2, fill: theme.color.surfaceRaised, stroke: ghostColor, strokeWidth: 2 })] })), SP_JSX.jsxs("text", { x: ex, y: ey + 16, fill: theme.color.textMuted, fontSize: "var(--pdc-graph-font-small, 10px)", textAnchor: "middle", children: [scaleMax, suffix, chargerHeadroom ? " ⚡" : ""] })] }), SP_JSX.jsxs("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", pointerEvents: "none" }, children: [heroLabel ? (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", fontWeight: 700, letterSpacing: "0.14em", color: auto ? theme.color.accent : color }, children: heroLabel })) : !auto && SP_JSX.jsx("div", { style: { lineHeight: 0 }, children: SP_JSX.jsx(ZoneIcon, { size: 26, color: extra === null ? color : extraColor }) }), SP_JSX.jsxs("div", { style: { fontSize: "var(--pdc-power-value, 32px)", fontWeight: 700, color: theme.color.textPrimary, lineHeight: 1.15 }, children: [Math.round(heroWatts), SP_JSX.jsx("span", { style: { fontSize: "var(--pdc-power-unit, 16px)", color: theme.color.textMuted }, children: levels ? `/${limits.max}` : " W" })] }), extra !== null && targetDiverged && (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", color: extraColor, marginTop: 1 }, children: t("tdp.extra.requested", { w: Math.round(markerWatts) }) })), targetOnly && (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 9px)", color: theme.color.textMuted, marginTop: 1, letterSpacing: "0.08em" }, children: t("tdp.arc.target") })), hasBoost && (SP_JSX.jsxs("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", color: theme.color.boost, marginTop: 2, letterSpacing: "0.02em", fontWeight: 700 }, children: ["+", boost, " W \u00B7 ", t("tdp.arc.boostHw")] })), overclocked && (SP_JSX.jsx("div", { style: {
+    return (SP_JSX.jsxs("div", { style: { position: "relative", width: "100%", maxWidth: "var(--pdc-power-arc-width, 240px)", margin: "2px auto 0" }, children: [SP_JSX.jsxs("svg", { viewBox: "0 0 200 180", style: { width: "100%", display: "block", overflow: "visible" }, children: [auto && (SP_JSX.jsx("path", { "data-testid": "auto-tdp-halo", "aria-hidden": "true", d: fullArc, fill: "none", stroke: color, strokeOpacity: 0.28, strokeWidth: SW + 5, strokeLinecap: "round", pathLength: 1000, strokeDasharray: `${1000 * gaugeFraction} 1000`, style: { filter: `drop-shadow(0 0 9px ${color})` } })), SP_JSX.jsx("path", { d: fullArc, fill: "none", stroke: "rgba(255,255,255,0.08)", strokeWidth: SW, strokeLinecap: "round" }), chargerHeadroom && (SP_JSX.jsx("path", { d: arcPath(START + fMax * SWEEP, START + fMaxAc * SWEEP), fill: "none", stroke: onAc ? "rgba(255,180,84,0.55)" : "rgba(255,180,84,0.14)", strokeWidth: SW, strokeLinecap: "round", style: { transition: "stroke 220ms ease" } })), baseFraction > 0 && (SP_JSX.jsx("path", { "data-testid": auto ? "auto-tdp-gauge" : "tdp-gauge", d: fullArc, fill: "none", stroke: baseColor, strokeWidth: SW, strokeLinecap: "round", pathLength: 1000, strokeDasharray: `${1000 * baseFraction} 1000`, style: { transition: "stroke-dasharray 240ms ease, stroke 240ms ease", filter: `drop-shadow(0 0 6px ${baseColor})` } })), realAboveSafe && (SP_JSX.jsx("path", { "data-testid": "tdp-extra-fill", d: arcPath(START + fSafeTop * SWEEP, START + f * SWEEP), fill: "none", stroke: theme.color.extra, strokeWidth: SW, strokeLinecap: "round", style: { filter: `drop-shadow(0 0 7px ${theme.color.extra})` } })), extra !== null && targetDiverged && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("path", { "data-testid": "tdp-extra-trail", d: arcPath(START + Math.min(f, fTarget) * SWEEP, START + Math.max(f, fTarget) * SWEEP, trailRadius), fill: "none", stroke: extraColor, strokeWidth: 2.5, strokeDasharray: "2.5 3", strokeLinecap: "round" }), SP_JSX.jsx("circle", { cx: dotX, cy: dotY, r: 3, fill: extraColor })] })), [lowBound, highBound].map((bound, i) => bound && (SP_JSX.jsxs("g", { "data-testid": i === 0 ? "tdp-safe-min" : "tdp-safe-max", children: [SP_JSX.jsx("line", { x1: bound.x1, y1: bound.y1, x2: bound.x2, y2: bound.y2, stroke: "rgba(255,255,255,0.35)", strokeWidth: 1.2 }), SP_JSX.jsx("text", { x: bound.lx, y: bound.ly + 3, fill: theme.color.textMuted, fontSize: "var(--pdc-graph-font-small, 8px)", textAnchor: "middle", children: i === 0 ? safeMin : safeScaleMax })] }, i))), boostEnd !== null && (SP_JSX.jsx("path", { d: arcPath(START + f * SWEEP, START + boostEnd * SWEEP), fill: "none", stroke: theme.color.boost, strokeWidth: SW, strokeLinecap: "round", style: { filter: `drop-shadow(0 0 7px ${theme.color.boost})` } })), !auto && !unknown && (SP_JSX.jsx("line", { x1: tx1, y1: ty1, x2: tx2, y2: ty2, stroke: "rgba(255,255,255,0.90)", strokeWidth: 2.5, strokeLinecap: "round" })), showTargetLabel && (SP_JSX.jsxs("text", { x: lx, y: ly + 3, fill: "rgba(255,255,255,0.90)", fontSize: "var(--pdc-graph-font-small, 9px)", fontWeight: 700, textAnchor: "middle", children: [Math.round(markerWatts), suffix] })), !auto && slowMarkerWatts !== null && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("line", { x1: slx1, y1: sly1, x2: slx2, y2: sly2, stroke: theme.color.accent, strokeWidth: 2.5, strokeLinecap: "round" }), SP_JSX.jsxs("text", { x: sllx, y: slly + 3, fill: theme.color.accent, fontSize: "var(--pdc-graph-font-small, 9px)", fontWeight: 700, textAnchor: "middle", children: ["Slow \u2264 ", Math.round(slowMarkerWatts), " W"] })] })), !auto && fastMarkerWatts !== null && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("line", { x1: fx1, y1: fy1, x2: fx2, y2: fy2, stroke: theme.color.boost, strokeWidth: 2.5, strokeLinecap: "round" }), SP_JSX.jsxs("text", { x: flx, y: fly + 3, fill: theme.color.boost, fontSize: "var(--pdc-graph-font-small, 9px)", fontWeight: 700, textAnchor: "middle", children: ["Fast \u2264 ", Math.round(fastMarkerWatts), " W"] })] })), !targetLabelAtMinimum && (SP_JSX.jsxs("text", { x: sx, y: sy + 16, fill: theme.color.textMuted, fontSize: "var(--pdc-graph-font-small, 10px)", textAnchor: "middle", children: [limits.min, suffix] })), ghostFraction !== null && ghostColor !== null && (SP_JSX.jsxs("g", { "data-testid": "power-arc-ghost", children: [SP_JSX.jsx("path", { d: arcPath(START, end, GHOST_R), fill: "none", stroke: "rgba(255,255,255,0.06)", strokeWidth: GHOST_SW, strokeLinecap: "round" }), ghostFraction > 0 && (SP_JSX.jsx("path", { d: arcPath(START, end, GHOST_R), fill: "none", stroke: ghostColor, strokeOpacity: 0.55, strokeWidth: GHOST_SW, strokeLinecap: "round", pathLength: 1000, strokeDasharray: `${1000 * ghostFraction} 1000`, style: { transition: "stroke-dasharray 240ms ease, stroke 240ms ease" } })), SP_JSX.jsx("circle", { cx: gx, cy: gy, r: 4.2, fill: theme.color.surfaceRaised, stroke: ghostColor, strokeWidth: 2 })] })), SP_JSX.jsxs("text", { x: ex, y: ey + 16, fill: theme.color.textMuted, fontSize: "var(--pdc-graph-font-small, 10px)", textAnchor: "middle", children: [scaleMax, suffix, chargerHeadroom ? " ⚡" : ""] })] }), SP_JSX.jsxs("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", pointerEvents: "none" }, children: [heroLabel ? (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", fontWeight: 700, letterSpacing: "0.14em", color: auto ? theme.color.accent : color }, children: heroLabel })) : !auto && !unknown && SP_JSX.jsx("div", { style: { lineHeight: 0 }, children: SP_JSX.jsx(ZoneIcon, { size: 26, color: extra === null ? color : extraColor }) }), SP_JSX.jsxs("div", { style: { fontSize: "var(--pdc-power-value, 32px)", fontWeight: 700, color: theme.color.textPrimary, lineHeight: 1.15 }, children: [unknown ? "—" : Math.round(heroWatts), SP_JSX.jsx("span", { style: { fontSize: "var(--pdc-power-unit, 16px)", color: theme.color.textMuted }, children: levels ? `/${limits.max}` : " W" })] }), extra !== null && targetDiverged && (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", color: extraColor, marginTop: 1 }, children: t("tdp.extra.requested", { w: Math.round(markerWatts) }) })), targetOnly && (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 9px)", color: theme.color.textMuted, marginTop: 1, letterSpacing: "0.08em" }, children: t("tdp.arc.target") })), hasBoost && (SP_JSX.jsxs("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", color: theme.color.boost, marginTop: 2, letterSpacing: "0.02em", fontWeight: 700 }, children: ["+", boost, " W \u00B7 ", t("tdp.arc.boostHw")] })), overclocked && (SP_JSX.jsx("div", { style: {
                             fontSize: "var(--pdc-power-caption, 8px)",
                             fontWeight: 700,
                             lineHeight: 1.4,
@@ -70966,7 +71252,7 @@ const PowerArc = ({ watts, limits, onAc, actualWatts = null, auto = false, setpo
                             borderRadius: theme.shape.chip,
                             padding: "1px 5px",
                             marginTop: 2,
-                        }, children: t("tdp.arc.auto") })) : (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", letterSpacing: "0.14em", textTransform: "uppercase", color: extra === null ? color : extraColor, marginTop: overclocked ? 3 : undefined }, children: extra === null ? t(`tdp.zone.${zone.key}`) : t("tdp.extra.label") })), ghost !== null && ghostColor !== null && (SP_JSX.jsxs("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", color: theme.color.textMuted, marginTop: 3, fontVariantNumeric: "tabular-nums" }, children: [ghost.label, " ", SP_JSX.jsx("b", { style: { color: ghostColor }, children: Math.round(ghost.value) })] }))] })] }));
+                        }, children: t("tdp.arc.auto") })) : !unknown && (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", letterSpacing: "0.14em", textTransform: "uppercase", color: extra === null ? color : extraColor, marginTop: overclocked ? 3 : undefined }, children: extra === null ? t(`tdp.zone.${zone.key}`) : t("tdp.extra.label") })), ghost !== null && ghostColor !== null && (SP_JSX.jsxs("div", { style: { fontSize: "var(--pdc-power-caption, 10px)", color: theme.color.textMuted, marginTop: 3, fontVariantNumeric: "tabular-nums" }, children: [ghost.label, " ", SP_JSX.jsx("b", { style: { color: ghostColor }, children: Math.round(ghost.value) })] }))] })] }));
 };
 
 const HEIGHT = 32;
@@ -71053,6 +71339,8 @@ const AdvancedBoost = ({ gamePeak, levels, mode, bounds, ppt = null, biosNoticeA
     const [open, setOpen] = SP_REACT.useState(false);
     const off2 = offsetOf(levels.pl2, levels.pl1);
     const off3 = offsetOf(levels.pl3, levels.pl2);
+    // A chip without the slow rail must not leave a hidden floor under the fast one.
+    const fastBase = bounds.pl2 ? levels.pl2 : levels.pl1;
     const heldPl2 = Math.max(levels.pl2, bounds.pl2?.min ?? 0);
     const heldPl3 = Math.max(levels.pl3, bounds.pl3?.min ?? 0);
     const modeColor = mode === "estable" ? theme.color.ok : mode === "auto" ? theme.color.accent : theme.color.warn;
@@ -71098,7 +71386,7 @@ const AdvancedBoost = ({ gamePeak, levels, mode, bounds, ppt = null, biosNoticeA
                         }, children: [SP_JSX.jsxs("span", { children: [isDeckPpt ? "SlowPPT" : "SPPT", " ", heldPl2, " W"] }), SP_JSX.jsxs("span", { children: [isDeckPpt ? "FastPPT" : "FPPT", " ", heldPl3, " W"] })] }), isDeckPpt && mode !== "estable" && ppt && (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-boost-caption, 12px)", color: theme.color.textMuted, marginTop: theme.space.xs }, children: t("tdp.deckPpt.applied", {
                             slow: ppt.applied.slow ?? "—",
                             fast: ppt.applied.fast ?? "—",
-                        }) })), needsBios && (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-boost-caption, 12px)", color: theme.color.warn, marginTop: theme.space.xs }, children: t("tdp.deckPpt.biosRequired") })), mode === "custom" && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [bounds.pl2 && railRow(isDeckPpt ? "SlowPPT" : t("tdp.level.slow"), levels.pl2, Math.max(levels.pl1, bounds.pl2.min), bounds.pl2, (v) => onSetLevels(Math.max(0, v - levels.pl1), off3)), bounds.pl3 && railRow(isDeckPpt ? "FastPPT" : t("tdp.level.fast"), levels.pl3, Math.max(levels.pl2, bounds.pl3.min), bounds.pl3, (v) => onSetLevels(off2, Math.max(0, v - levels.pl2)))] }))] }))] }));
+                        }) })), needsBios && (SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-boost-caption, 12px)", color: theme.color.warn, marginTop: theme.space.xs }, children: t("tdp.deckPpt.biosRequired") })), mode === "custom" && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [bounds.pl2 && railRow(isDeckPpt ? "SlowPPT" : t("tdp.level.slow"), levels.pl2, Math.max(levels.pl1, bounds.pl2.min), bounds.pl2, (v) => onSetLevels(Math.max(0, v - levels.pl1), off3)), bounds.pl3 && railRow(isDeckPpt ? "FastPPT" : t("tdp.level.fast"), levels.pl3, Math.max(fastBase, bounds.pl3.min), bounds.pl3, (v) => onSetLevels(bounds.pl2 ? off2 : 0, Math.max(0, v - fastBase)))] }))] }))] }));
 };
 
 /**
@@ -71145,16 +71433,7 @@ const TdpMonitorNotice = ({ steam = false, onReactivate }) => {
             display: "flex",
             flexDirection: "column",
             gap: theme.space.sm,
-        }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: theme.space.sm, fontSize: theme.font.body, color: theme.color.textMuted }, children: [SP_JSX.jsx(LuActivity, { size: 16, color: theme.color.textMuted, style: { flex: "0 0 auto" } }), t(steam ? "tdp.steamControl.line" : "tdp.monitor.notice")] }), failed && SP_JSX.jsx("div", { role: "alert", children: t("tdp.monitor.reactivateFailed") }), onReactivate && (SP_JSX.jsx(DFL.Focusable, { onActivate: reactivate, onClick: reactivate, noFocusRing: true, style: {
-                    alignSelf: "flex-start",
-                    padding: `${theme.space.sm}px ${theme.space.md}px`,
-                    borderRadius: theme.shape.control,
-                    background: theme.color.accent,
-                    color: theme.color.onAccent,
-                    fontSize: theme.font.body,
-                    fontWeight: 650,
-                    whiteSpace: "nowrap",
-                }, children: t(steam ? "tdp.steamControl.recover" : "tdp.monitor.reactivate") }))] }));
+        }, children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: theme.space.sm, fontSize: theme.font.body, color: theme.color.textMuted }, children: [SP_JSX.jsx(LuActivity, { size: 16, color: theme.color.textMuted, style: { flex: "0 0 auto" } }), t(steam ? "tdp.steamControl.line" : "tdp.monitor.notice")] }), failed && SP_JSX.jsx("div", { role: "alert", children: t("tdp.monitor.reactivateFailed") }), onReactivate && SP_JSX.jsx(NoticeActionButton, { label: t("tdp.control.panel"), onActivate: reactivate })] }));
 };
 
 function ownershipView(ownership, physicalMin) {
@@ -71233,12 +71512,26 @@ function ownershipView(ownership, physicalMin) {
         boostFloor,
     };
 }
+/** Someone else sets the power for now: Panel's stored watts are not the ones in use. */
+function powerIsNotPanels(ownership) {
+    return [
+        "yielded_to_plugin", "awaiting_first_choice", "external_owner", "steam_download_mode", "game_power_owner",
+    ].includes(ownership.reason);
+}
 // Only what the user needs to know, attributed to the device: it refuses, caps or ignores
 // the limit, or something else keeps changing it. States that work, settle or are
 // corrected automatically stay in the logs.
 function ownershipMessage(ownership, physicalMin, onAc) {
     if (["control_disabled", "firmware_mode"].includes(ownership.reason))
         return null;
+    if (ownership.reason === "awaiting_first_choice") {
+        return { key: "tdp.ownership.untouched", vars: {}, warn: false };
+    }
+    if (ownership.reason === "yielded_to_plugin") {
+        return { key: "tdp.ownership.yielded", vars: {}, warn: true };
+    }
+    if (powerIsNotPanels(ownership))
+        return { key: "tdp.ownership.elsewhere", vars: {}, warn: false };
     const view = ownershipView(ownership, physicalMin);
     if (ownership.low_battery_limited
         && (ownership.status === "rejected" || (ownership.status === "settling" && ownership.failures > 0))
@@ -71287,12 +71580,13 @@ function ownershipMessage(ownership, physicalMin, onAc) {
     return null;
 }
 
-const TdpOwnershipStatus = ({ ownership, onAc, physicalMin }) => {
+const TdpOwnershipStatus = ({ ownership, onAc, physicalMin, unit }) => {
     const { t } = useI18n();
     const message = ownershipMessage(ownership, physicalMin, onAc);
     if (!message)
         return null;
-    return (SP_JSX.jsx("div", { style: { fontSize: theme.font.caption, color: message.warn ? theme.color.warn : theme.color.textMuted }, children: t(message.key, message.vars) }));
+    const inWatts = Object.keys(message.vars).length > 0;
+    return (SP_JSX.jsx("div", { style: { fontSize: theme.font.caption, color: message.warn ? theme.color.warn : theme.color.textMuted }, children: isLevelUnit(unit) && inWatts ? t("tdp.ownership.rejectedUnknown") : t(message.key, message.vars) }));
 };
 
 const STEAM_DECK_NOMINAL_MAX_W = 15;
@@ -71367,12 +71661,13 @@ const TdpSection = ({ tdp, scope, power, onWatts, onGpuLevel, onSetLevels, onSet
     const ownership = ownershipView(tdp.ownership, tdp.limits.min);
     // In the extra range the dial and the note already say the firmware decides.
     const showOwnership = ownershipMessage(tdp.ownership, tdp.limits.min, tdp.on_ac) !== null
-        && !(zone !== null && ["constrained", "rejected", "conflict"].includes(ownership.kind));
+        && !(zone !== null && tdp.ownership.reason !== "yielded_to_plugin" && ["constrained", "rejected", "conflict"].includes(ownership.kind));
+    const notPanels = powerIsNotPanels(tdp.ownership);
     const deckPptActive = Boolean(tdp.ppt?.supported && view.mode !== "estable");
     const arcTarget = deckPptActive ? (tdp.ppt?.requested.slow ?? shownWatts) : shownWatts;
     const arcApplied = deckPptActive
-        ? (tdp.ppt?.applied.slow ?? null)
-        : (power?.applied ?? (monitorOnly ? tdp.applied_w : null));
+        ? (power?.applied ?? tdp.ppt?.applied.slow ?? null)
+        : (power?.applied ?? (monitorOnly || notPanels ? tdp.applied_w : null));
     const basePpt = deckPptActive ? shownWatts : null;
     const slowPpt = deckPptActive ? (tdp.ppt?.requested.slow ?? null) : null;
     const fastPpt = deckPptActive ? (tdp.ppt?.requested.fast ?? null) : null;
@@ -71408,11 +71703,11 @@ const TdpSection = ({ tdp, scope, power, onWatts, onGpuLevel, onSetLevels, onSet
     const onDial = editingGpu ? (level) => onGpuLevel?.(level) : onWatts;
     const onLinked = (next) => onGpuLevel?.(next ? null : Math.round(view.watts));
     const targetTabs = split ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(PowerTargetTabs, { target: target, cpuLevel: Math.round(cpuShown), gpuLevel: Math.round(gpuShown), linked: linked, onTarget: setTarget, onLinked: onLinked }) })) : null;
-    // Master switch off: keep the live arc, drop every write control.
+    // Master switch off: the arc shows the machine's own power, never Panel's stored one.
     if (monitorOnly) {
-        return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpMonitorNotice, { steam: steamControlled, onReactivate: onReactivate }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: DISABLED_OPACITY$1 }, children: SP_JSX.jsx(PowerArc, { watts: arcTarget, limits: visualLimits, onAc: tdp.on_ac, actualWatts: power?.watts ?? null, auto: isAutoOn, setpoint: power?.setpoint ?? null, appliedWatts: arcApplied, visualMax: pptVisualMax, baseMarkerWatts: basePpt, slowMarkerWatts: slowPpt, fastMarkerWatts: fastPpt, overclocked: tdp.overclock?.detected ?? false, unit: tdp.unit }) }) })] }));
+        return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpMonitorNotice, { steam: steamControlled, onReactivate: onReactivate }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { opacity: DISABLED_OPACITY$1 }, children: SP_JSX.jsx(PowerArc, { watts: arcApplied, limits: visualLimits, onAc: tdp.on_ac, actualWatts: power?.watts ?? null, visualMax: pptVisualMax, overclocked: tdp.overclock?.detected ?? false, unit: tdp.unit }) }) })] }));
     }
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [targetTabs, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(PowerArc, { watts: editingGpu ? gpuShown : arcTarget, limits: visualLimits, onAc: tdp.on_ac, actualWatts: power?.watts ?? null, auto: isAutoOn, setpoint: isAutoOn && editingGpu ? gpuShown : (power?.setpoint ?? null), appliedWatts: editingGpu ? null : arcApplied, visualMax: pptVisualMax, baseMarkerWatts: basePpt, slowMarkerWatts: slowPpt, fastMarkerWatts: fastPpt, overclocked: tdp.overclock?.detected ?? false, unit: tdp.unit, heroLabel: heroLabel, ghost: ghost, safeMin: deckPptActive ? null : tdp.limits.min, safeMax: deckPptActive ? null : activeMax, manualMax: deckPptActive ? null : (tdp.manual_max_ac ?? null) }) }), showOwnership && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpOwnershipStatus, { ownership: tdp.ownership, onAc: tdp.on_ac, physicalMin: tdp.limits.min }) })), !isAutoOn && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.SliderField, { value: Math.min(dialValue, sliderMax), min: requestMin, max: sliderMax, step: 1, showValue: true, onChange: onDial }) }), levelSummary && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: {
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [targetTabs, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(PowerArc, { watts: notPanels ? arcApplied : editingGpu ? gpuShown : arcTarget, limits: visualLimits, onAc: tdp.on_ac, actualWatts: power?.watts ?? null, auto: isAutoOn && !notPanels, setpoint: notPanels ? null : isAutoOn && editingGpu ? gpuShown : (power?.setpoint ?? null), appliedWatts: editingGpu ? null : arcApplied, visualMax: pptVisualMax, baseMarkerWatts: notPanels ? null : basePpt, slowMarkerWatts: notPanels ? null : slowPpt, fastMarkerWatts: notPanels ? null : fastPpt, overclocked: tdp.overclock?.detected ?? false, unit: tdp.unit, heroLabel: heroLabel, ghost: ghost, safeMin: deckPptActive ? null : tdp.limits.min, safeMax: deckPptActive ? null : activeMax, manualMax: deckPptActive ? null : (tdp.manual_max_ac ?? null) }) }), showOwnership && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpOwnershipStatus, { ownership: tdp.ownership, onAc: tdp.on_ac, physicalMin: tdp.limits.min, unit: tdp.unit }) })), !isAutoOn && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.SliderField, { value: Math.min(dialValue, sliderMax), min: requestMin, max: sliderMax, step: 1, showValue: true, onChange: onDial }) }), levelSummary && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: {
                                 textAlign: "center",
                                 color: theme.color.textMuted,
                                 fontSize: "var(--pdc-power-caption, 11px)",
@@ -71436,7 +71731,7 @@ const TdpSection = ({ tdp, scope, power, onWatts, onGpuLevel, onSetLevels, onSet
                                         "low-power": t("tdp.fwmode.low-power"),
                                         balanced: t("tdp.fwmode.balanced"),
                                         performance: t("tdp.fwmode.performance"),
-                                    }, onPick: onFirmwareMode }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 11px)", color: theme.color.textMuted, marginTop: 8 }, children: inFwMode ? t("tdp.fwmode.active") : t("tdp.fwmode.custom") }) })] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [editingGpu && gpuResolved ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(Presets, { resolved: gpuResolved, manageLabel: t("tdp.presets.manage"), hiddenLabel: t("tdp.presets.hidden"), onPick: (item) => onGpuLevel?.(item.watts), onEdit: onEditPresets }) })) : resolved && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(Presets, { resolved: resolved, manageLabel: t("tdp.presets.manage"), hiddenLabel: t("tdp.presets.hidden"), onPick: onApplyPreset, onEdit: onEditPresets }) })), showReset && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable, { style: {
+                                    }, onPick: onFirmwareMode }) }), (inFwMode || !notPanels) && SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { fontSize: "var(--pdc-power-caption, 11px)", color: theme.color.textMuted, marginTop: 8 }, children: inFwMode ? t("tdp.fwmode.active") : t("tdp.fwmode.custom") }) })] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [editingGpu && gpuResolved ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(Presets, { resolved: gpuResolved, manageLabel: t("tdp.presets.manage"), hiddenLabel: t("tdp.presets.hidden"), onPick: (item) => onGpuLevel?.(item.watts), onEdit: onEditPresets }) })) : resolved && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(Presets, { resolved: resolved, manageLabel: t("tdp.presets.manage"), hiddenLabel: t("tdp.presets.hidden"), onPick: onApplyPreset, onEdit: onEditPresets }) })), showReset && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable, { style: {
                                         display: "flex",
                                         justifyContent: "center",
                                         padding: "4px 0",
@@ -71456,7 +71751,7 @@ const TdpSection = ({ tdp, scope, power, onWatts, onGpuLevel, onSetLevels, onSet
                         color: theme.color.textMuted,
                         fontSize: "var(--pdc-power-caption, 11px)",
                         cursor: "pointer",
-                    }, onActivate: onReleaseControl, onClick: onReleaseControl, children: t("tdp.conflict.steamos.release") }) }))] }));
+                    }, onActivate: onReleaseControl, onClick: onReleaseControl, children: t(steamControlled ? "tdp.conflict.steamos.release" : "tdp.conflict.leave") }) }))] }));
 };
 
 const MIN_TARGET_FPS = 20;
@@ -71652,9 +71947,10 @@ const TdpWattsControl = ({ tdp, scope, power, onWatts, monitorOnly, steamControl
     const { requestMin, sliderMax } = wattsRange(tdp);
     const stored = scope === "global" ? tdp.global_watts : tdp.watts;
     const auto = !monitorOnly && (power?.auto_tdp ?? false);
-    const shown = auto ? (power?.setpoint ?? stored) : stored;
+    const inUse = power?.applied ?? tdp.applied_w;
+    const shown = monitorOnly ? inUse : auto ? (power?.setpoint ?? stored) : stored;
     const locked = monitorOnly || auto;
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [monitorOnly && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpMonitorNotice, { steam: steamControlled, onReactivate: onReactivate }) })), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: locked ? { opacity: DISABLED_OPACITY } : undefined, children: SP_JSX.jsx(DFL.SliderField, { label: t("customize.block.tdpWatts"), value: Math.min(shown, sliderMax), min: requestMin, max: sliderMax, step: 1, showValue: true, disabled: locked, onChange: onWatts }) }) })] }));
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [monitorOnly && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpMonitorNotice, { steam: steamControlled, onReactivate: onReactivate }) })), shown !== null && SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: locked ? { opacity: DISABLED_OPACITY } : undefined, children: SP_JSX.jsx(DFL.SliderField, { label: t("customize.block.tdpWatts"), value: monitorOnly ? shown : Math.min(shown, sliderMax), min: monitorOnly ? Math.min(requestMin, shown) : requestMin, max: monitorOnly ? Math.max(sliderMax, shown) : sliderMax, step: 1, showValue: true, disabled: locked, onChange: onWatts }) }) }), !monitorOnly && powerIsNotPanels(tdp.ownership) && ownershipMessage(tdp.ownership) && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(TdpOwnershipStatus, { ownership: tdp.ownership, unit: tdp.unit }) }))] }));
 };
 
 async function resetManagedGamePerformance(deps, context, owner, isCurrent) {
@@ -72027,7 +72323,7 @@ const TdpCoreBlock = () => {
     const tdp = c.tdp && c.autoTdpEnabled && autoView?.hideManualSuggestion
         ? { ...c.tdp, learned: { ...c.tdp.learned, enough: false } }
         : c.tdp;
-    return (SP_JSX.jsx(TdpSection, { tdp: tdp, scope: c.scope, power: power, onWatts: c.onWatts, onGpuLevel: c.onGpuLevel, onSetLevels: c.onSetLevels, onSetMode: c.onSetMode, onApplySuggestion: c.onApplySuggestion, onFirmwareMode: c.onFirmwareMode, onLowBatteryHold: c.onLowBatteryHold, monitorOnly: c.monitorOnly, onReactivate: c.onReactivate, presets: c.presets, refreshPresets: c.refreshPresets, onApplyPreset: c.onApplyPreset, consoleManaged: consoleManaged, steamControlled: c.steamOsManagerActive, onReleaseControl: c.steamOsManagerActive && !c.monitorOnly ? () => void c.onReleaseControl() : undefined }));
+    return (SP_JSX.jsx(TdpSection, { tdp: tdp, scope: c.scope, power: power, onWatts: c.onWatts, onGpuLevel: c.onGpuLevel, onSetLevels: c.onSetLevels, onSetMode: c.onSetMode, onApplySuggestion: c.onApplySuggestion, onFirmwareMode: c.onFirmwareMode, onLowBatteryHold: c.onLowBatteryHold, monitorOnly: c.monitorOnly, onReactivate: c.onReactivate, presets: c.presets, refreshPresets: c.refreshPresets, onApplyPreset: c.onApplyPreset, consoleManaged: consoleManaged, steamControlled: c.steamOsManagerActive, onReleaseControl: !c.monitorOnly ? () => void c.onReleaseControl() : undefined }));
 };
 const TdpWattsBlock = () => {
     const c = usePotencia();
@@ -72294,6 +72590,567 @@ function keepTitleBarSolid(title, titleClass) {
     };
 }
 
+const CHOICE_EVENT = "pdc_tdp_choice";
+const VALUE = "steamos_tdp_limit";
+const ENABLED = "steamos_tdp_limit_enabled";
+/** Field numbers of those two settings in the message Steam's interface sends for each edit. */
+const ENABLED_FIELD = 22001;
+const VALUE_FIELD = 22002;
+const EDIT_SETTLE_MS = 600;
+/** Steam loads a game's own settings in several notifications. */
+const STEAM_SETTLE_MS = 1500;
+const CHOICE_SETTLE_MS = 50;
+/** A game that has just opened, or Panel itself, can come before Steam says whose settings apply. */
+const OPENING_MS = 5000;
+const UNKNOWN_OWNER_MS = 10000;
+/** Steam moves its slider to another profile's values without a notification. */
+const WATCH_MS = 2000;
+/** SteamOS flattens the rails about 0.4 s after its setting changes. */
+const RAILS_SETTLE_MS = 1000;
+/** A busy machine can take longer, and with no limit left nobody else corrects it. */
+const LATE_RAILS_MS = 2500;
+/** Doubles up to the last: some systems never answer. */
+const RETRY_MS = 5000;
+const RETRY_MAX_MS = 60000;
+const EDIT_RETRY_MS = 500;
+const MAX_EDIT_RETRIES = 5;
+const MAX_PUSHES = 3;
+// Someone rewriting the slider without a pause is left alone; a value that held this long was no fight.
+const PUSHES_WINDOW_MS = 5 * 60000;
+/** Edits Panel has not taken yet: Steam or the plugin can stop at any moment. */
+const EDITS = "pdc-steam-tdp-edits";
+const GLOBAL = "global";
+/** The slider moved, by the user or by Panel, before Steam said whose it was. */
+const UNKNOWN = "unknown";
+const hasRange = (limits) => typeof limits?.tdp_limit_min === "number" && typeof limits.tdp_limit_max === "number";
+/** The setting a one-field edit changes and its new value, or null when the message is anything else. */
+function editedSetting(payload) {
+    if (typeof payload !== "string" || payload.length > 64)
+        return null;
+    try {
+        const bytes = atob(payload);
+        let at = 0;
+        const varint = () => {
+            let result = 0;
+            for (let shift = 0; at < bytes.length && shift < 28; shift += 7) {
+                const byte = bytes.charCodeAt(at);
+                at += 1;
+                result |= (byte & 127) << shift;
+                if (!(byte & 128))
+                    return result;
+            }
+            return null;
+        };
+        const tag = varint();
+        const value = tag !== null && (tag & 7) === 0 ? varint() : null;
+        if (tag === null || value === null || at !== bytes.length)
+            return null;
+        return tag >> 3 === ENABLED_FIELD && value > 1 ? null : { field: tag >> 3, value };
+    }
+    catch { /* Not a settings edit. */ }
+    return null;
+}
+const sameScope = (a, b) => a.appid === b.appid && a.owner === b.owner;
+const same = (a, b) => a.enabled === b.enabled && a.value === b.value;
+const isSlider = (slider) => typeof slider?.enabled === "boolean" && Number.isFinite(slider.value);
+function readEdits() {
+    try {
+        const stored = JSON.parse(localStorage.getItem(EDITS) ?? "[]");
+        return stored && typeof stored === "object" ? Object.values(stored) : [];
+    }
+    catch {
+        return [];
+    }
+}
+/** Steam's slider as it was before Panel moved it, and as Panel left it, for each set of Steam settings: the global one
+ *  and those of games with their own. Panel's backend keeps it: Steam writes its own storage seconds later, and loses
+ *  it when it restarts before. */
+let loans = {};
+/** Those kept by an earlier Panel in this same Steam, until their slider is seen: the user may have moved it meanwhile. */
+let unseen = new Set();
+async function recallLoans() {
+    const kept = Object.entries((await getSteamSliderLoans()));
+    loans = Object.fromEntries(kept.filter(([, loan]) => isSlider(loan?.before) && isSlider(loan.shown)));
+    // A Steam that has restarted since may just have lost Panel's last value.
+    unseen = new Set(Object.keys(loans).filter((owner) => loans[owner].steam === performance.timeOrigin));
+}
+/** False: it could not be kept. */
+function keepLoans(next) {
+    loans = next;
+    return keepSteamSliderLoans(next).catch(() => false);
+}
+function saveLoan(owner, before, shown, from) {
+    return keepLoans({ ...loans, [owner]: { before: loans[owner]?.before ?? before, shown, from, steam: performance.timeOrigin } });
+}
+function leftByPanel({ before, shown, from }, now) {
+    const halfReturned = { enabled: before.enabled, value: shown.value };
+    return [shown, from, halfReturned].some((left) => isSlider(left) && same(left, now));
+}
+/** What to put back, unless someone moved the slider after Panel. A damaged record never asks for what Steam does not offer. */
+function owedLoan(owner, now, min, max) {
+    const loan = loans[owner];
+    if (!loan || same(loan.before, now) || (loan.before.enabled && (loan.before.value < min || loan.before.value > max)))
+        return null;
+    return leftByPanel(loan, now) ? { ...loan.before, value: Math.max(min, Math.min(loan.before.value, max)) } : null;
+}
+function dropLoan(owner) {
+    const { [owner]: settled, ...others } = loans;
+    if (settled)
+        void keepLoans(others);
+}
+/** It was this one's if its slider shows what was left there. */
+function settleUnknownLoan(owner, now) {
+    const { [UNKNOWN]: moved, ...known } = loans;
+    if (!moved)
+        return;
+    if (same(moved.shown, now)) {
+        const chosen = same(moved.before, moved.shown);
+        known[owner] = { before: (chosen ? null : known[owner]?.before) ?? moved.before, shown: moved.shown };
+    }
+    void keepLoans(known);
+}
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function runningAppid() {
+    return readRunningGame()?.appid ?? null;
+}
+/** The running game, when Steam applies its global settings to it. */
+function gameOnGlobal() {
+    const game = readRunningGame();
+    return game && readSteamPerformanceProfile(game.liveAppid) === "global" ? game.appid : null;
+}
+/** Whose settings Steam's slider shows now, or null while Steam does not say. */
+function settingsOwner() {
+    const game = readRunningGame();
+    if (!game)
+        return GLOBAL;
+    const profile = readSteamPerformanceProfile(game.liveAppid);
+    return profile === "unknown" ? null : profile === "game" ? game.appid : GLOBAL;
+}
+/**
+ * One TDP value for Panel and Steam's own slider. An edit made in Steam's interface becomes Panel's setpoint; anything
+ * else that moves the slider (a game's stored settings, Panel choosing another value) brings it back to Panel's.
+ */
+function startSteamTdpSync() {
+    const deps = createPerformanceSettingsDeps();
+    let alive = true;
+    let timer;
+    let lateRails;
+    let dueAt = Infinity;
+    /** Oldest first, one for each set of settings in a row: moving another profile's slider does not undo this one's. */
+    const edits = [];
+    let taking;
+    const recovered = readEdits().filter((edit) => isSlider(edit?.shown) && isSlider({ ...edit.shown, ...edit.moved }) && Number.isFinite(edit.at))
+        .map((edit) => ({ ...edit, retries: 0, at: performance.now() - (Date.now() - edit.at) }));
+    const keepEdits = () => {
+        const pending = [...(taking ? [taking] : []), ...edits, ...recovered];
+        try {
+            localStorage.setItem(EDITS, JSON.stringify(pending.map((edit) => ({ ...edit, at: Date.now() - (performance.now() - edit.at) }))));
+        }
+        catch { /* They are still taken, unless Steam stops first. */ }
+    };
+    let choice = true;
+    let leaving = null;
+    let unknown = null;
+    /** The game's profile in Panel the last time Steam's own was on, or when it was first found off. */
+    let inSteams = null;
+    let managed = false;
+    let seen = null;
+    let pushes = { target: -1, owner: null, count: 0, at: 0 };
+    let retryDelay = RETRY_MS;
+    let limitsKnown = false;
+    let recalled = false;
+    let range = null;
+    let unwatchLimits = null;
+    const schedule = (delay, restart = false) => {
+        if (!alive || (!restart && dueAt <= Date.now() + delay))
+            return;
+        clearTimeout(timer);
+        dueAt = Date.now() + delay;
+        timer = setTimeout(() => {
+            dueAt = Infinity;
+            void runSteamPerformanceTransaction(settle).catch(() => {
+                if (!alive)
+                    return;
+                recordSteamPerformanceDiagnostic("control", { status: "tdp_sync_failed" });
+                choice = true;
+                retry();
+            });
+        }, delay);
+    };
+    const retry = () => {
+        schedule(retryDelay);
+        retryDelay = Math.min(RETRY_MAX_MS, retryDelay * 2);
+    };
+    const readSlider = () => {
+        const store = window.settingsStore;
+        if (typeof store?.GetClientSetting !== "function")
+            return null;
+        const [enabled, setEnabled] = store.GetClientSetting(ENABLED);
+        const [value, setValue] = store.GetClientSetting(VALUE);
+        return typeof enabled === "boolean" && typeof value === "number" ? { enabled, value, setEnabled, setValue } : null;
+    };
+    const readSliderOrNull = () => { try {
+        return readSlider();
+    }
+    catch {
+        return null;
+    } };
+    /** Puts back what Steam's slider had. False: it is still owed, and goes on from where it stopped. */
+    async function putBack(owner, shownOwner, before) {
+        const theirs = () => !edits.length && settingsOwner() === shownOwner;
+        // The switch goes first: SteamOS applies a value set while it is on, and may then refuse to lift it.
+        for (const field of ["enabled", "value"]) {
+            const now = readSlider();
+            if (!now || !theirs())
+                return false;
+            void saveLoan(owner, before, { enabled: now.enabled, value: now.value });
+            try {
+                const sent = asPanelWrite(() => field === "enabled" ? now.setEnabled(before.enabled) : now.setValue(before.value));
+                if (alive)
+                    await sent;
+            }
+            catch { /* What the slider shows next is what counts. */ }
+            const done = () => readSlider()?.[field] === before[field];
+            for (let waited = 0; !done() && waited < RAILS_SETTLE_MS; waited += CHOICE_SETTLE_MS)
+                await pause(CHOICE_SETTLE_MS);
+            if (!theirs() || !done())
+                return false;
+        }
+        dropLoan(owner);
+        return true;
+    }
+    async function settle() {
+        if (!alive)
+            return;
+        if (!recalled)
+            await recallLoans();
+        recalled = true;
+        if (!alive)
+            return;
+        const limits = deps.steamOs();
+        unwatchLimits ?? (unwatchLimits = subscribeSteamOsState(() => { if (!limitsKnown)
+            schedule(STEAM_SETTLE_MS); }));
+        const offered = limits?.is_tdp_limit_available === true;
+        limitsKnown = offered && hasRange(limits);
+        const slider = readSlider();
+        if (!limits || (offered && !(slider && limitsKnown))) {
+            if (edits.length)
+                schedule(EDIT_RETRY_MS);
+            else
+                retry();
+            return;
+        }
+        if (!slider || !hasRange(limits) || !limitsKnown)
+            return; // offered again, it goes on with what is pending
+        const { tdp_limit_min: min, tdp_limit_max: max } = limits;
+        range = { min, max };
+        const { enabled, value, setEnabled, setValue } = slider;
+        const shownOwner = settingsOwner();
+        if (shownOwner !== null)
+            unknown = null;
+        else if (unknown?.appid !== runningAppid())
+            unknown = { appid: runningAppid(), since: Date.now() };
+        if (!edits.length && unknown && Date.now() - unknown.since < UNKNOWN_OWNER_MS) {
+            leaving = null;
+            choice = true;
+            schedule(STEAM_SETTLE_MS);
+            return;
+        }
+        const owner = shownOwner ?? GLOBAL;
+        if (shownOwner)
+            settleUnknownLoan(owner, slider);
+        if (shownOwner && !edits.length && !recovered.length && unseen.delete(owner) && loans[owner] && !leftByPanel(loans[owner], slider))
+            dropLoan(owner);
+        // On the profile on screen, a slider that shows something else has been moved since.
+        edits.unshift(...recovered.splice(0).filter((edit) => edit.owner !== shownOwner || edit.appid !== runningAppid() || same(edit.shown, slider)));
+        taking = edits.shift();
+        keepEdits();
+        const edited = taking;
+        let kept = false;
+        // Once another profile is on screen, the value read is no longer the one the user moved.
+        const onScreen = edited && (edited.owner === shownOwner || (edited.appid === runningAppid() && (edited.owner ?? GLOBAL) === owner));
+        // What the user moved counts even if Steam shows something else by now.
+        const moved = edited && !onScreen ? edited.shown : { enabled, value, ...edited?.moved };
+        const previous = seen;
+        if (!edited && !choice && previous?.owner === shownOwner && same(previous, slider))
+            return;
+        const onGlobal = edited ? null : gameOnGlobal();
+        const profile = onGlobal && await getSteamTdpSync().then((state) => state.appid === onGlobal ? state.steams_profile : null);
+        if (!alive || (!edited && edits.length))
+            return;
+        if (onGlobal && gameOnGlobal() !== onGlobal) {
+            choice = true;
+            schedule(STEAM_SETTLE_MS);
+            return;
+        }
+        if (onGlobal && profile) {
+            // A game that is closing or opening can look the same for a moment.
+            if (leaving?.appid !== onGlobal)
+                leaving = { appid: onGlobal, since: Date.now() };
+            if (inSteams?.appid !== onGlobal)
+                inSteams = { appid: onGlobal, profile: JSON.stringify(profile) };
+            const wait = leaving.since + (previous?.owner === onGlobal ? STEAM_SETTLE_MS : OPENING_MS) - Date.now();
+            if (wait > 0) {
+                choice = true;
+                schedule(wait);
+                return;
+            }
+            // Changed in Panel since: that is the user's latest choice.
+            await leaveSteamGameProfile(onGlobal, inSteams.profile !== JSON.stringify(profile), profile);
+            notifySteamTdpAdopted();
+        }
+        leaving = null;
+        choice = false;
+        seen = { enabled, value, owner: shownOwner };
+        if (edited) {
+            const editOwner = onScreen ? shownOwner : edited.owner;
+            const closed = edited.appid !== runningAppid();
+            const result = await adoptSteamTdp(moved.enabled ? moved.value : null, edited.appid, editOwner === null ? null : editOwner !== GLOBAL, (performance.now() - edited.at) / 1000, closed)
+                .catch(() => ({ ok: false, detail: "unreachable" }));
+            taking = undefined;
+            // The backend may not know yet about the game that just opened.
+            const retries = edited.retries < MAX_EDIT_RETRIES;
+            const unheard = result.detail === "stale-context" && !closed;
+            if (!result.ok && (result.detail === "unreachable" || unheard)) {
+                if (!edits.some((later) => sameScope(later, edited)))
+                    edits.unshift({ ...edited, retries: edited.retries + 1 });
+                keepEdits();
+                seen = previous;
+                if (retries)
+                    schedule(EDIT_RETRY_MS);
+                else
+                    retry();
+                return;
+            }
+            keepEdits();
+            recordSteamPerformanceDiagnostic("control", { status: result.ok ? "tdp_adopted_from_steam" : "tdp_edit_ignored" });
+            // With a scope the choice is kept, even when the chip could not take it yet.
+            kept = Boolean(result.scope);
+            if (kept)
+                notifySteamTdpAdopted();
+            // Chosen for one game, it must not outlive Panel's control as the whole machine's limit.
+            if (result.scope && !onScreen) {
+                const left = edited.owner ?? UNKNOWN;
+                const found = loans[left]?.before ?? (previous?.owner === edited.owner ? previous : null);
+                if (result.scope === "game" && edited.owner === GLOBAL && found)
+                    void saveLoan(left, found, edited.shown);
+                else
+                    dropLoan(left);
+            }
+            else if (result.scope === "game" && owner === GLOBAL) {
+                const found = previous && (previous.owner ?? GLOBAL) === owner ? previous : seen;
+                void saveLoan(shownOwner ?? UNKNOWN, loans[GLOBAL]?.before ?? found, seen);
+            }
+            else if (result.scope) {
+                dropLoan(shownOwner ?? UNKNOWN);
+                if (!shownOwner)
+                    void saveLoan(UNKNOWN, seen, seen);
+            }
+            else if (result.detail === "inactive" && onScreen) {
+                dropLoan(shownOwner ?? UNKNOWN); // the user's now, even where it matches what Panel left
+            }
+            // Whatever Steam says next, this is later than its profile.
+            if (result.scope === "game" && !shownOwner && edited.appid)
+                inSteams = { appid: edited.appid, profile: "" };
+        }
+        if (edits.length) {
+            schedule(CHOICE_SETTLE_MS);
+            return;
+        }
+        const panel = await getSteamTdpSync();
+        const now = readSlider();
+        if (alive && !edits.length && (settingsOwner() !== shownOwner || !now || !same(now, slider))) {
+            // Steam moved on to other settings meanwhile: this answer is not about them.
+            choice = true;
+            schedule(STEAM_SETTLE_MS);
+            return;
+        }
+        if (kept && !onScreen && edited?.owner && edited.owner === panel.appid)
+            inSteams = { appid: edited.owner, profile: JSON.stringify(panel.steams_profile) };
+        if (alive && !edits.length && (panel.appid !== runningAppid() || (panel.steams_profile && gameOnGlobal() === panel.appid))) {
+            // Panel had not heard yet about the game that opened or closed.
+            choice = true;
+            retry();
+            return;
+        }
+        if (owner === panel.appid)
+            inSteams = { appid: owner, profile: JSON.stringify(panel.steams_profile) };
+        if (alive && !edits.length && panel.release) {
+            // Panel has just put the machine's power back: Steam writes its limit again so the chip matches its slider.
+            settleUnknownLoan(owner, seen);
+            const before = owedLoan(owner, seen, min, max) ?? (managed && enabled ? seen : null);
+            if (!before) {
+                managed = false;
+                retryDelay = RETRY_MS;
+                dropLoan(owner);
+                return;
+            }
+            pushes.count = 0;
+            void saveLoan(owner, before, { enabled, value });
+            await prepareSteamTdpRelease(max, value);
+            if (!alive)
+                return;
+            if (!await putBack(owner, shownOwner, before)) {
+                if (!alive)
+                    return;
+                choice = true;
+                if (edits.length || settingsOwner() !== shownOwner)
+                    schedule(STEAM_SETTLE_MS);
+                else
+                    retry();
+                return;
+            }
+            managed = false;
+            retryDelay = RETRY_MS;
+            seen = { enabled: before.enabled, value: before.value, owner: shownOwner };
+            recordSteamPerformanceDiagnostic("control", { status: "tdp_returned_to_steam" });
+            await pause(RAILS_SETTLE_MS);
+            await restoreTdpAfterSteamSync(before.enabled, max).catch(() => undefined);
+            if (before.enabled)
+                return;
+            clearTimeout(lateRails);
+            lateRails = setTimeout(() => {
+                if (!edits.length && readSlider()?.enabled === false)
+                    void restoreTdpAfterSteamSync(false, max).catch(() => undefined);
+            }, LATE_RAILS_MS);
+            return;
+        }
+        if (!alive || edits.length)
+            return;
+        if (!panel.active) {
+            choice = true;
+            retry();
+            return;
+        }
+        retryDelay = RETRY_MS;
+        managed = true;
+        if (panel.watts === null || panel.max === null)
+            return;
+        const target = Math.min(max, Math.max(min, panel.watts));
+        const matches = enabled ? value === target : target >= Math.min(max, panel.max);
+        if (matches || pushes.target !== target || pushes.owner !== shownOwner || Date.now() - pushes.at > PUSHES_WINDOW_MS) {
+            pushes = { target, owner: shownOwner, count: 0, at: 0 };
+        }
+        if (matches || pushes.count >= MAX_PUSHES)
+            return;
+        const found = { enabled, value };
+        const lentTo = shownOwner ?? UNKNOWN;
+        const known = loans;
+        if (!await saveLoan(lentTo, found, { enabled: true, value: target }, { enabled: true, value })) {
+            // What it had would be lost: it stays as it is until it can be kept.
+            loans = known;
+            choice = true;
+            retry();
+            return;
+        }
+        const still = readSlider();
+        if (!alive || edits.length || settingsOwner() !== shownOwner || !still || !same(still, found)) {
+            choice = true;
+            schedule(STEAM_SETTLE_MS);
+            return;
+        }
+        pushes = { ...pushes, count: pushes.count + 1, at: Date.now() };
+        if (!enabled) {
+            // While the limit is off Steam answers a new value with the machine's maximum: switch it on and let that land.
+            await asPanelWrite(() => setEnabled(true));
+            await pause(RAILS_SETTLE_MS);
+            const { active, watts } = await getSteamTdpSync();
+            // Steam keeps a value per profile: this one belongs to the one it was read for.
+            if (!alive || edits.length || panel.appid !== runningAppid() || settingsOwner() !== shownOwner)
+                return;
+            if (!active || watts !== panel.watts) {
+                choice = true;
+                schedule(CHOICE_SETTLE_MS);
+                return;
+            }
+        }
+        if (value !== target)
+            await asPanelWrite(() => setValue(target));
+        seen = { enabled: true, value: target, owner: shownOwner };
+        recordSteamPerformanceDiagnostic("control", { status: "tdp_shown_in_steam" });
+        await pause(RAILS_SETTLE_MS);
+        if (alive)
+            await restoreTdpAfterSteamSync();
+    }
+    const settings = globalThis.SteamClient?.Settings;
+    const original = settings?.SetSetting;
+    const patched = typeof original !== "function" ? null : function (payload, ...rest) {
+        const change = panelIsWriting() ? null : editedSetting(payload);
+        if (alive && (change?.field === ENABLED_FIELD || change?.field === VALUE_FIELD)) {
+            const [appid, owner] = [runningAppid(), settingsOwner()];
+            const last = edits[edits.length - 1];
+            const pending = last && sameScope(last, { appid, owner }) ? last : null;
+            const known = pending?.shown ?? readSliderOrNull() ?? (seen?.owner === owner ? seen : null);
+            // Unread, a value moved says enough: Steam only shows it with the limit on.
+            const shown = known ?? (change.field === VALUE_FIELD || !change.value ? { enabled: true, value: change.value } : null);
+            if (shown) {
+                const { enabled, value } = shown;
+                const gesture = change.field === VALUE_FIELD ? { value: change.value } : { enabled: change.value !== 0 };
+                if (pending)
+                    edits.pop();
+                edits.push({
+                    appid, owner, retries: 0, at: performance.now(),
+                    moved: { ...pending?.moved, ...gesture }, shown: { enabled, value, ...gesture },
+                });
+                keepEdits();
+                schedule(EDIT_SETTLE_MS, true);
+            }
+        }
+        return original.call(this, payload, ...rest);
+    };
+    if (settings && patched)
+        settings.SetSetting = patched;
+    const onChoice = () => { choice = true; schedule(CHOICE_SETTLE_MS); };
+    addEventListener(CHOICE_EVENT, onChoice);
+    let subscription;
+    try {
+        const system = SteamClient.System;
+        subscription = system.RegisterForSettingsChanges(() => schedule(STEAM_SETTLE_MS));
+    }
+    catch { /* Older clients: Panel's own choices still reach the slider. */ }
+    const watch = setInterval(() => {
+        const slider = seen && !edits.length && readSlider();
+        if (seen && slider && !(seen.owner === settingsOwner() && same(seen, slider)))
+            schedule(STEAM_SETTLE_MS);
+    }, WATCH_MS);
+    const loaded = readSlider();
+    if (loaded)
+        seen = { enabled: loaded.enabled, value: loaded.value, owner: settingsOwner() };
+    schedule(STEAM_SETTLE_MS);
+    return () => {
+        alive = false;
+        clearTimeout(timer);
+        clearTimeout(lateRails);
+        clearInterval(watch);
+        removeEventListener(CHOICE_EVENT, onChoice);
+        subscription?.unregister?.();
+        unwatchLimits?.();
+        const slider = readSlider();
+        const shownOwner = settingsOwner();
+        const last = shownOwner ?? GLOBAL;
+        // With an edit still to be taken the slider is the user's. Without Steam's range, or while a game opens, it stays owed.
+        if (slider && range && !taking && !edits.length && (shownOwner || UNKNOWN in loans)) {
+            const { min, max } = range;
+            settleUnknownLoan(last, slider);
+            const before = owedLoan(last, slider, min, max) ?? (managed && slider.enabled ? { enabled: slider.enabled, value: slider.value } : null);
+            if (before) {
+                void prepareSteamTdpRelease(max, slider.value).catch(() => undefined);
+                void putBack(last, shownOwner, before).then(async (done) => {
+                    if (!done)
+                        return;
+                    await pause(RAILS_SETTLE_MS);
+                    await restoreTdpAfterSteamSync(before.enabled, max);
+                }).catch(() => undefined);
+            }
+            else
+                dropLoan(last);
+        }
+        // Another plugin may have wrapped it since: leave its wrapper, ours only passes through.
+        if (settings && patched && settings.SetSetting === patched)
+            settings.SetSetting = original;
+    };
+}
+
 function isSameGameReport(a, b) {
     return a.appid === b.appid && a.name === b.name;
 }
@@ -72330,6 +73187,7 @@ function startGameWatcher() {
     let inFlight;
     let nextRequestId = 0;
     let idleSince = null;
+    let foreignProfile = null;
     const pendingRequestIds = new Set();
     const clearActiveRequest = (request) => {
         if (inFlight?.id !== request.id)
@@ -72390,6 +73248,15 @@ function startGameWatcher() {
         // Steam can keep pointing at the last game long after it closed. Wait only while a running game may still be hydrating.
         if (profile === "unknown" && idleSince !== null && Date.now() - idleSince >= STALE_PROFILE_MS)
             profile = "global";
+        // The same can happen with another game already running: that profile is not this game's, so it must not lock it.
+        if (next && profile === "unknown" && steamProfileIsFromAnotherGame(next.liveAppid)) {
+            if (foreignProfile?.liveAppid !== next.liveAppid)
+                foreignProfile = { liveAppid: next.liveAppid, since: Date.now() };
+            if (Date.now() - foreignProfile.since >= STALE_PROFILE_MS)
+                profile = "global";
+        }
+        else
+            foreignProfile = null;
         desired = {
             appid: next ? next.appid : null,
             name: next ? next.name : null,
@@ -77843,7 +78710,7 @@ function createThemeUsage(today = () => new Date().toDateString()) {
 // Translate the existing tab without replacing its registration or content lifecycle.
 function QamTabTitle({ label, labelKey }) {
     SP_REACT.useSyncExternalStore(subscribeLanguage, getCurrentLanguage);
-    return SP_JSX.jsx("div", { className: DFL.staticClasses?.Title, children: label || translate(labelKey) });
+    return SP_JSX.jsx("div", { "data-pdc-title": "", className: DFL.staticClasses?.Title, children: label || translate(labelKey) });
 }
 
 const PinnedQamView = ({ token, target, lifecycle }) => (SP_JSX.jsx(QamPanelGate, { surfaceId: token, lifecycle: lifecycle, children: SP_JSX.jsx(I18nProvider, { children: SP_JSX.jsx(DFL.ErrorBoundary, { children: SP_JSX.jsx(ReportingBoundary, { where: `pinned:${token}`, children: SP_JSX.jsx(ControlCenter, { target: target }) }) }) }) }));
@@ -77912,7 +78779,7 @@ const PluginTitle = () => {
         // A theme switched later repaints the menu: the bar follows it.
         return keepTitleBarSolid(title.current, DFL.staticClasses?.Title);
     }, []);
-    return SP_JSX.jsx("div", { ref: title, className: DFL.staticClasses?.Title, children: translate("app.title") });
+    return SP_JSX.jsx("div", { ref: title, "data-pdc-title": "", className: DFL.staticClasses?.Title, children: translate("app.title") });
 };
 const ControlCenterContent = () => (SP_JSX.jsx(DFL.ErrorBoundary, { children: SP_JSX.jsx(ReportingBoundary, { where: "control-center", children: SP_JSX.jsx(ControlCenter, {}) }) }));
 const StandardPluginContent = ({ lifecycle }) => (SP_JSX.jsx(I18nProvider, { children: SP_JSX.jsx(StandardDeckyContent, { lifecycle: lifecycle, children: SP_JSX.jsx(ControlCenterContent, {}) }) }));
@@ -77951,7 +78818,7 @@ var index = definePlugin(() => {
         acknowledge: acknowledgeThemeInstallRollback,
     });
     const releaseClassMapReloadHost = configureClassMapReloadHost({
-        pending: getThemeClassMapReload,
+        pending: () => getThemeClassMapReload(detectBundler(globalThis)),
         acknowledge: acknowledgeThemeClassMapReload,
     });
     const releaseThemeActivationJournalHost = configurePanelThemeActivationJournalHost({
@@ -78067,6 +78934,7 @@ var index = definePlugin(() => {
     setWindowsProbe(windowsState);
     resumePendingInstalls();
     const stopSteamPerformanceOwnership = startSteamPerformanceOwnership();
+    const stopSteamTdpSync = startSteamTdpSync();
     const stopSteamOverlayActivity = startSteamOverlayActivity();
     const stopQamDocumentActivity = startQamDocumentActivity();
     const stopEcoAmbient = startEcoAmbient();
@@ -78201,6 +79069,7 @@ var index = definePlugin(() => {
             stopSteamOverlayActivity();
             shutdownUiActivity();
             stopSteamPerformanceOwnership();
+            stopSteamTdpSync();
             stopGameWatcher();
             stopAccessoryArtWatcher();
             stopAccessorySteamEvents();

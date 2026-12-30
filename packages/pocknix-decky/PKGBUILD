@@ -89,7 +89,15 @@ pkgver=0.1.0
 # ultimos ciclos de pocknix-sleep-report) y calibracion guiada del mando en el QAM
 # (calib.py, dirige el CLI pocknix-gamepad-calibration: captura, revisar, guardar/
 # descartar, latido cada 1 s y restablecer). Helper comun host.py (systemd-run).
-pkgrel=96
+# pkgrel 97 (30/12/2026): re-vendor Hooandee Panel de Control 0.120.0 (release 29/12,
+#     panel-de-control-v0.120.0). TDP compartido con Steam, aviso de otro plugin de TDP,
+#     Auto-TDP <60 FPS, TDP por juego, mods de Linux por juego (external_mods.py) y
+#     boton de apagado del control de TDP. mako.py IDENTICO al 0.119.1 -> el parche ARM
+#     MAKO (overlay panel-de-control-arm64-mako.patch) aplica limpio sin rebase;
+#     anclajes de pocknix-panel-control-patch verificados (power bridge/main.py,
+#     coercion 4->5 mako.py, autoupd service.py). El dist nuevo ya trae el optional
+#     chaining del frontend (DFL?.staticClasses?.Title): el parche de frontend pasa a no-op.
+pkgrel=97
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -164,7 +172,7 @@ package() {
   rm -f "${dest_css}/dist"/*.map
   find "${dest_css}" -name __pycache__ -type d -prune -exec rm -rf {} +
 
-  # Hooandee's "Panel de Control" (v0.119.1, GPL-3.0): pure Python backend + prebuilt dist JS.
+  # Hooandee's "Panel de Control" (v0.120.0, GPL-3.0): pure Python backend + prebuilt dist JS.
   # This plugin self-updates, so pocknix-decky-sync seeds it ONLY when missing and never stomps
   # a user's own update; keep the folder name with the space — it is Decky's real plugin dir and
   # what the self-updater rewrites in place.
