@@ -84,7 +84,12 @@ pkgver=0.1.0
 # -88 (22/12/2026): re-vendor Hooandee Panel de Control v0.116.0 (LSFG4/shaders desactivados en ARM).
 # pkgrel 95 (29/12/2026): CalvOS Control — se quita el boton "Cambiar a Plasma (escritorio)"
 # y se añade GIROSCOPIO (on/off + orientacion): backend gyro.py + UI en System.tsx.
-pkgrel=95
+# pkgrel 96 (30/12/2026): CalvOS Control — pestana Sistema suma: interruptor SSH
+# (remote.py, llama a pocknix-ssh via systemd-run), informe de suspension (sleep.py,
+# ultimos ciclos de pocknix-sleep-report) y calibracion guiada del mando en el QAM
+# (calib.py, dirige el CLI pocknix-gamepad-calibration: captura, revisar, guardar/
+# descartar, latido cada 1 s y restablecer). Helper comun host.py (systemd-run).
+pkgrel=96
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"

@@ -73,3 +73,37 @@ export const setGyroEnabled = (enabled: boolean) => call<[boolean], GyroStatus>(
 export const setGyroOrientation = (orientation: string) => call<[string], GyroStatus>("set_gyro_orientation", orientation);
 export const hdrStatus = () => call<[], HdrStatus>("hdr_status");
 export const setHdr = (enabled: boolean) => call<[boolean], HdrStatus>("set_hdr", enabled);
+
+// Acceso remoto (SSH): pocknix-ssh es la unica implementacion; aqui solo el interruptor.
+export interface SshStatus { available: boolean; on: boolean; active: boolean }
+export const sshStatus = () => call<[], SshStatus>("ssh_status");
+export const setSsh = (on: boolean) => call<[boolean], SshStatus>("set_ssh", on);
+
+// Consumo por suspension: ultimos ciclos pre/post del hook de bateria.
+export interface SleepCycle { from: string; to: string; duration: string; cap0: string; cap1: string; delta: string; rate: string; watts: string; verdict: string }
+export interface SleepReport { available: boolean; rows: SleepCycle[]; summary: string; error?: string }
+export const sleepReport = (cycles?: number) => call<[number | undefined], SleepReport>("sleep_report", cycles);
+
+// Calibracion guiada del mando (CLI pocknix-gamepad-calibration).
+export interface CalibStatus { available: boolean; driver: string; saved: boolean; running: boolean; stale_intercept?: boolean; defaults_recorded?: boolean; error?: string }
+export interface CalibState {
+  running: boolean;
+  phase?: string | null;
+  step?: number;
+  steps?: number;
+  control?: string;
+  kind?: string;
+  direction?: string;
+  stage?: string;
+  progress?: number;
+  live?: Record<string, number>;
+  result?: Record<string, number>;
+  warning?: string;
+  error?: string;
+  exit?: number | null;
+}
+export const calibStatus = () => call<[], CalibStatus>("calib_status");
+export const calibStart = () => call<[], CalibState>("calib_start");
+export const calibPoll = () => call<[], CalibState>("calib_poll");
+export const calibAction = (action: "save" | "discard") => call<[string], CalibState>("calib_action", action);
+export const calibReset = () => call<[], CalibStatus>("calib_reset");

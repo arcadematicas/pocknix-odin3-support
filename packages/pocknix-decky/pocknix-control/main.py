@@ -25,6 +25,10 @@ from pocknix_control.snapshots import reboot_system, snapshot_status, start_roll
 from pocknix_control.tweaks import patch_tweaks, save_tweaks
 from pocknix_control.updates import check_updates, start_update, update_status
 from pocknix_control.report import collect_report as _collect_report, send_report as _send_report
+from pocknix_control.remote import set_ssh, ssh_status
+from pocknix_control.sleep import sleep_report
+from pocknix_control.calib import (calib_action, calib_poll, calib_reset, calib_start,
+                                   calib_status)
 
 
 class Plugin:
@@ -184,3 +188,32 @@ class Plugin:
 
     async def set_hdr(self, enabled):
         return await asyncio.to_thread(set_hdr, enabled)
+
+    # Acceso remoto (SSH): pocknix-ssh (pocknix-tools) es la unica implementacion; aqui
+    # solo el interruptor del QAM. Va por systemd-run (host aarch64), ver host.py.
+    async def ssh_status(self):
+        return await asyncio.to_thread(ssh_status)
+
+    async def set_ssh(self, on):
+        return await asyncio.to_thread(set_ssh, on)
+
+    # Consumo por suspension: ultimos ciclos del hook de bateria (pocknix-sleep-report).
+    async def sleep_report(self, cycles=3):
+        return await asyncio.to_thread(sleep_report, cycles)
+
+    # Calibracion guiada del mando: dirige el CLI pocknix-gamepad-calibration
+    # (protocolo POCKNIX:{...} por stdout; save/discard/latido por stdin).
+    async def calib_status(self):
+        return await asyncio.to_thread(calib_status)
+
+    async def calib_start(self):
+        return await asyncio.to_thread(calib_start)
+
+    async def calib_poll(self):
+        return await asyncio.to_thread(calib_poll)
+
+    async def calib_action(self, action):
+        return await asyncio.to_thread(calib_action, action)
+
+    async def calib_reset(self):
+        return await asyncio.to_thread(calib_reset)

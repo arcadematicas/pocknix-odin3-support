@@ -50,6 +50,14 @@ const makoStatus = () => call("mako_status");
 const gyroStatus = () => call("gyro_status");
 const setGyroEnabled = (enabled) => call("set_gyro_enabled", enabled);
 const setGyroOrientation = (orientation) => call("set_gyro_orientation", orientation);
+const sshStatus = () => call("ssh_status");
+const setSsh = (on) => call("set_ssh", on);
+const sleepReport = (cycles) => call("sleep_report", cycles);
+const calibStatus = () => call("calib_status");
+const calibStart = () => call("calib_start");
+const calibPoll = () => call("calib_poll");
+const calibAction = (action) => call("calib_action", action);
+const calibReset = () => call("calib_reset");
 
 /** Campos que difieren entre dos objetos planos. Una clave que desaparece se manda como null. */
 function diffFields(prev, next) {
@@ -683,6 +691,53 @@ function hace(ts) {
         return `hace ${Math.floor(s / 60)} min`;
     return `hace ${Math.floor(s / 3600)} h`;
 }
+const CONTROL_CALIB = {
+    left_stick: "stick izquierdo",
+    right_stick: "stick derecho",
+    left_trigger: "gatillo izquierdo",
+    right_trigger: "gatillo derecho",
+};
+const DIR_CALIB = {
+    right: "a la derecha",
+    left: "a la izquierda",
+    up: "arriba",
+    down: "abajo",
+};
+function pasoCalib(s) {
+    if (s.phase !== "capture")
+        return "";
+    const name = CONTROL_CALIB[s.control || ""] || "mando";
+    if (s.kind === "trigger") {
+        return s.stage === "push" ? `Aprieta el ${name} a fondo y mantenlo` : `Suelta el ${name}`;
+    }
+    return s.stage === "push"
+        ? `Empuja el ${name} ${DIR_CALIB[s.direction || ""] || ""} y mantenlo`
+        : `Suelta el ${name}`;
+}
+const liveCalib = (live) => live
+    ? ["lx", "ly", "rx", "ry", "lt", "rt"]
+        .filter((k) => live[k] != null)
+        .map((k) => `${k} ${Number(live[k]).toFixed(2)}`)
+        .join(" · ")
+    : "";
+function ResetCalibModal({ onConfirm, closeModal }) {
+    const [running, setRunning] = SP_REACT.useState(false);
+    const runningRef = SP_REACT.useRef(false);
+    runningRef.current = running;
+    const start = async () => {
+        if (runningRef.current)
+            return;
+        setRunning(true);
+        await onConfirm();
+        closeModal?.();
+    };
+    return (SP_JSX.jsx(DFL.ConfirmModal, { strTitle: "Restablecer calibraci\u00F3n del mando", strDescription: running
+            ? "Restableciendo…"
+            : "Se borra la calibración guardada y los sticks y gatillos vuelven a los rangos por defecto del driver. InputPlumber se reinicia y el mando se desconecta un segundo.", strOKButtonText: running ? "Restableciendo…" : "Restablecer", bDestructiveWarning: true, bOKDisabled: running, bCancelDisabled: running, bDisableBackgroundDismiss: true, onCancel: () => {
+            if (!runningRef.current)
+                closeModal?.();
+        }, onOK: start }));
+}
 function System({ config, setConfig }) {
     const [status, setStatus] = SP_REACT.useState(null);
     const [error, setError] = SP_REACT.useState("");
@@ -701,6 +756,12 @@ function System({ config, setConfig }) {
     const [guardado, setGuardado] = SP_REACT.useState(null);
     const [oled, setOled] = SP_REACT.useState(null);
     const [refresherMsg, setRefresherMsg] = SP_REACT.useState(null);
+    const [ssh, setSshState] = SP_REACT.useState(null);
+    const [sshBusy, setSshBusy] = SP_REACT.useState(false);
+    const [sleep, setSleep] = SP_REACT.useState(null);
+    const [calib, setCalib] = SP_REACT.useState(null);
+    const [calibState, setCalibState] = SP_REACT.useState(null);
+    const [calibMsg, setCalibMsg] = SP_REACT.useState("");
     SP_REACT.useEffect(() => {
         systemStatus()
             .then(setStatus)
@@ -711,7 +772,45 @@ function System({ config, setConfig }) {
         oledCareStatus()
             .then(setOled)
             .catch(() => setOled(null));
+        sshStatus()
+            .then(setSshState)
+            .catch(() => setSshState(null));
+        sleepReport(3)
+            .then(setSleep)
+            .catch(() => setSleep(null));
+        calibStatus()
+            .then(setCalib)
+            .catch(() => setCalib(null));
     }, []);
+    const calibRunning = !!calibState?.running;
+    const calibTerminal = calibState?.phase === "saved" || calibState?.phase === "discarded";
+    // Mientras hay captura/revision, el latido va por el backend; aqui solo se refleja el estado.
+    SP_REACT.useEffect(() => {
+        if (!calibRunning || calibTerminal)
+            return;
+        let cancelled = false;
+        const timer = window.setInterval(() => {
+            calibPoll()
+                .then((next) => {
+                if (!cancelled)
+                    setCalibState(next);
+            })
+                .catch((err) => {
+                if (!cancelled)
+                    setCalibMsg(String(err));
+            });
+        }, 400);
+        return () => {
+            cancelled = true;
+            window.clearInterval(timer);
+        };
+    }, [calibRunning, calibTerminal]);
+    // Al terminar la sesion, refresca si quedo guardada.
+    SP_REACT.useEffect(() => {
+        if (!calibTerminal)
+            return;
+        calibStatus().then(setCalib).catch(() => { });
+    }, [calibTerminal]);
     // El scheduler es estado VIVO del sistema, no un ajuste de perfil: se aplica al momento.
     const applyMode = async (setter, mode) => {
         try {
@@ -745,6 +844,51 @@ function System({ config, setConfig }) {
         }
         catch (err) {
             setError(String(err));
+        }
+    };
+    const cambiarSsh = async (enabled) => {
+        setSshBusy(true);
+        try {
+            setSshState(await setSsh(enabled));
+        }
+        catch (err) {
+            setError(String(err));
+        }
+        finally {
+            setSshBusy(false);
+        }
+    };
+    const refrescarSueno = () => {
+        sleepReport(3)
+            .then(setSleep)
+            .catch((err) => setSleep({ available: false, rows: [], summary: "", error: String(err) }));
+    };
+    const lanzarCalib = async () => {
+        setCalibMsg("");
+        setCalibState(null);
+        try {
+            setCalibState(await calibStart());
+        }
+        catch (err) {
+            setCalibMsg(String(err));
+        }
+    };
+    const accionCalib = async (action) => {
+        try {
+            setCalibState(await calibAction(action));
+        }
+        catch (err) {
+            setCalibMsg(String(err));
+        }
+    };
+    const resetCalib = async () => {
+        setCalibMsg("");
+        try {
+            setCalib(await calibReset());
+            setCalibState(null);
+        }
+        catch (err) {
+            setCalibMsg(String(err));
         }
     };
     const b = status?.battery;
@@ -785,7 +929,10 @@ function System({ config, setConfig }) {
                                     ? "Daemon parado (sin estado todavía)."
                                     : oled
                                         ? `Cada ${Math.round(oled.idleSeconds / 60)} min inactivo · último: ${hace(oled.lastRefresh)} (${oled.count})`
-                                        : "…" }) }), oled?.lastSkip ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "\u00DAltimo omitido", description: oled.lastSkip }) })) : null] }), SP_JSX.jsxs(DFL.PanelSection, { title: "BATER\u00CDA", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: b?.capacity != null ? `${b.capacity}%` : "…", description: detalle || "…" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "", description: "El perfil de potencia est\u00E1 en el men\u00FA de Steam (\u22EF \u2192 Rendimiento). El brillo, en los controles nativos." }) })] }), gyro?.supported ? (SP_JSX.jsxs(DFL.PanelSection, { title: "GIROSCOPIO", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Giroscopio", description: "Giro del Sensor Core (SSC) para Steam Input. Al cambiarlo se reinicia inputplumber.", checked: gyro.enabled, onChange: (v) => cambiarGiro(v) }) }), gyro.enabled ? (SP_JSX.jsx(SelectEdit, { label: "Orientaci\u00F3n", value: gyro.orientation, options: [
+                                        : "…" }) }), oled?.lastSkip ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "\u00DAltimo omitido", description: oled.lastSkip }) })) : null] }), SP_JSX.jsxs(DFL.PanelSection, { title: "BATER\u00CDA", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: b?.capacity != null ? `${b.capacity}%` : "…", description: detalle || "…" }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "", description: "El perfil de potencia est\u00E1 en el men\u00FA de Steam (\u22EF \u2192 Rendimiento). El brillo, en los controles nativos." }) })] }), ssh?.available ? (SP_JSX.jsx(DFL.PanelSection, { title: "ACCESO REMOTO", children: SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "SSH", description: ssh.on
+                            ? (ssh.active ? "Activo — usuario deck" : "Habilitado (sshd parado; arranca al conectar)")
+                            : "Apagado — sin servidor SSH", checked: ssh.on, disabled: sshBusy, onChange: (v) => cambiarSsh(v) }) }) })) : null, sleep?.available ? (SP_JSX.jsxs(DFL.PanelSection, { title: "SUSPENSI\u00D3N", children: [(sleep.rows || []).length === 0 ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Sin ciclos", description: "Suspende y despierta una vez para ver el consumo." }) })) : ((sleep.rows || []).map((row, i) => (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: `${row.from} → ${row.to} · ${row.duration}`, description: `${row.cap0} → ${row.cap1} · ${row.rate} %/h · ${row.verdict}` }) }, i)))), sleep.summary ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "", description: sleep.summary }) })) : null, SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: refrescarSueno, children: "Actualizar" }) })] })) : null, calib?.available ? (SP_JSX.jsxs(DFL.PanelSection, { title: "MANDO", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: calib.saved ? "Calibración guardada" : "Calibración por defecto", description: calib.driver ? `Driver: ${calib.driver}` : "Sticks y gatillos del mando integrado" }) }), !calib.running && !calibState ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Asistente guiado (sticks y gatillos, ~1 min). El mando se desconecta un segundo.", onClick: lanzarCalib, children: "Calibrar mando" }) })) : null, calibState?.phase === "capture" ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: `Paso ${calibState.step}/${calibState.steps} · ${Math.round((calibState.progress || 0) * 100)}%`, description: pasoCalib(calibState) }) })) : null, calibState?.phase === "capture" || calibState?.phase === "review" ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Lectura", description: liveCalib(calibState?.live) || "—" }) })) : null, calibState?.phase === "review" ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Revisa y guarda", description: "Prueba sticks y gatillos: la lectura es la calibraci\u00F3n nueva." }) }), SP_JSX.jsxs(DFL.PanelSectionRow, { children: [SP_JSX.jsx(DFL.Button, { onClick: () => accionCalib("save"), children: "Guardar" }), SP_JSX.jsx(DFL.Button, { onClick: () => accionCalib("discard"), children: "Descartar" })] })] })) : null, calibTerminal ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: calibState?.phase === "saved" ? "Calibración guardada" : "Calibración descartada", description: calibState?.warning ||
+                                        (calibState?.phase === "saved" ? "Listo." : "Se mantienen los valores anteriores.") }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => setCalibState(null), children: "Cerrar" }) })] })) : null, calibState?.error ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Error", description: calibState.error }) })) : null, calibMsg ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Field, { label: "Error", description: calibMsg }) })) : null, calib.saved && !calibState ? (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", description: "Borra la calibraci\u00F3n guardada y vuelve a los valores por defecto del driver.", onClick: () => DFL.showModal(SP_JSX.jsx(ResetCalibModal, { onConfirm: resetCalib })), children: "Restablecer calibraci\u00F3n" }) })) : null] })) : null, gyro?.supported ? (SP_JSX.jsxs(DFL.PanelSection, { title: "GIROSCOPIO", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ToggleField, { label: "Giroscopio", description: "Giro del Sensor Core (SSC) para Steam Input. Al cambiarlo se reinicia inputplumber.", checked: gyro.enabled, onChange: (v) => cambiarGiro(v) }) }), gyro.enabled ? (SP_JSX.jsx(SelectEdit, { label: "Orientaci\u00F3n", value: gyro.orientation, options: [
                             { data: "default", label: "Normal" },
                             { data: "pitch-roll", label: "Invertir pitch + roll" },
                             { data: "pitch-yaw", label: "Invertir pitch + yaw" },
