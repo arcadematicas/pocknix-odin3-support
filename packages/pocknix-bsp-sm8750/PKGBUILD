@@ -81,7 +81,10 @@ pkgver=0.2.0
 #   (Config.json ThunksDB.GL=1 y overlay GL de ThunksDB.json, servicio al arrancar).
 # pkgrel 84 (29/12/2026): fex-run fuerza SDL_AUDIODRIVER=pulseaudio (el backend pipewire
 #   de SDL2/SDL3 x86 falla en el guest: "Pipewire: Failed to connect stream").
-pkgrel=84
+# pkgrel 85 (30/12/2026): /etc/armada/power-profiles.conf con [fan] min_pwm=0
+#   (Panel de Control, backend pocknix-pwm: sin el fichero cae a su floor 51 y el
+#   ventilador no puede pararse nunca; con 0 la curva silent llega a PWM 0).
+pkgrel=85
 pkgdesc="CalvOS board support: SM8750 family (AYN Odin 3, KONKR Pocket FIT Elite) — board dispatch, input maps, audio UCM + Odin 3 daemons (OLED care, buttons, power/thermal, MangoHud toggle, splash, Steam UI watchdog, SteamOS session-manager shim)"
 install=pocknix-bsp-sm8750.install
 arch=('any')
@@ -116,6 +119,7 @@ optdepends=('inputplumber: gamepad -> Steam Input mapping (01-ayn-controller.yam
             'mangohud: MangoHud.conf is the Odin 3 layout (compact top bar)'
             'fex-emu: /etc/environment.d/fex-fix.conf carries the steamwebhelper stability flags')
 backup=('etc/sudoers.d/90-pocknix-steamos-manager'
+        'etc/armada/power-profiles.conf'
         'etc/MangoHud/MangoHud.conf'
         'etc/environment.d/fex-fix.conf')
 source=('device.conf'
@@ -415,6 +419,9 @@ package() {
   # Compact top-bar MangoHud layout (ROCKNIX S922X style).
   install -Dm644 "${sd}/mangohud/MangoHud.conf" \
     "${pkgdir}/etc/MangoHud/MangoHud.conf"
+
+  # --- ventilador: suelo PWM ---
+  install -Dm644 "${sd}/fan/power-profiles.conf" "${pkgdir}/etc/armada/power-profiles.conf"
 
   # --- FEX thunks / binfmt ------------------------------------------------
   install -Dm755 "${srcdir}/fex-run" "${pkgdir}/usr/lib/pocknix/fex-run"
