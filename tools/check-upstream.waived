@@ -32,8 +32,11 @@ armada|0055-backlight-aw99706-upstream-fixes|ya en 7.2.11
 # --- evaluados a mano el 19/10 (no procede llevarlos tal cual) ---
 armada|0035-arm64-dts-qcom-sm8750-set-CPU-capacity-dmips-mhz|ya lo tenemos como 0076-...set-CPU-capacity-dmips-mhz
 armada|0038a-arm64-dts-qcom-sm8750-map-A8xx-RSCC-registers|se salta: nuestro DTS ya cubre el mapeo RSCC del A8xx
-armada|1022-wifi-ath12k-split-WCN7860-scans-by-firmware-ranges|pendiente: hay que rebasar 1022+1023 juntos (1023 solo rompe mac.c)
-armada|1023-wifi-ath12k-protect-TX-during-associated-range-scans|idem (va con 1022)
+# 31/12: 1022/1023/1025/1026 portados al stack kernel-next (1422/1423/1424/1425)
+armada|0528a-ASoC-qcom-sm8250-suspend-the-card-and-its-streams|es para sm8250.c (stack SM8250/RP5); SM8750 usa sc8280xp y no compila SND_SOC_SM8250
+armada|0528b-ASoC-qcom-sm8250-limit-the-headphone-amplifier-to-0-dB|es para sm8250.c (stack SM8250/RP5); SM8750 usa sc8280xp
+armada|0528c-ASoC-qcom-sm8250-limit-the-speaker-gain-to-0-dB|es para sm8250.c (stack SM8250/RP5); SM8750 usa sc8280xp
+armada|0643-drm-msm-dp-turn-audio-off-and-on-with-the-display|pendiente de rebase a 7.2: msm_dp_audio_prepare difiere (sin mutex/guard)
 armada|0037-arm64-dts-qcom-sm8750-add-CPU-thermal-cooling|en nuestro arbol como 0075-...add-CPU-thermal-cooling
 
 # --- falsos positivos armada SM8750 (analisis por contenido 27/12) ---
