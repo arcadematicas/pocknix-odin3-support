@@ -1,9 +1,9 @@
-## 31/12/2026 — Paridad kernel Armada (SM8750 kernel-next + SM8250) CERRADA
+## 31/12/2026 — Paridad kernel Armada (SM8750 kernel-next + SM8250) CERRADA (cierre 2)
 
-- **SM8750 (kernel-next 7.3.11, commit 93a8e4d3)**: portados 0038d (20-sm8750), 0536/0538/0539 (40-armada-upstream), 1023/1025/1026 como 36-kettle/1423-1425 (1022 ya estaba como 1422). Stack aplica 238/238; `make kernel DEVICE=sm8750` OK (Image 46.774.784 B, md5 af1b8026...). 0528a/b/c NO van al SM8750 (sm8250.c; SM8750 usa sc8280xp y CONFIG_SND_SOC_SM8250 off) -> waived.
-- **SM8250 (odin3-sm8750, commit 634024ad)**: portados 15 a 20-sm8250 (0096/0097/0099/0101/0114, 0528a/b/c, 0637-0642, 0644). Stack aplica 88/88. **0643 pendiente** de rebase a 7.2 (msm_dp_audio_prepare distinto) -> waived.
-- **Chivato**: armada=0 en ambos (SM8750 0 faltan, 19 por contenido, 11 waived; SM8250 0). Doc `docs/ARMADA-KERNEL-PARIDAD-20261231.md`. Centro `0ed4562` (waivers) pusheado.
-- **Pendiente**: rebase de 0643; empaquetar/probar kernel-next en la Portal (no tocado).
+- **SM8750 (kernel-next 7.3.11, commits 93a8e4d3 + 9e2c0d63)**: portados 0038d (20-sm8750), 0536/0538/0539 (40-armada-upstream), 1023/1025/1026 como 36-kettle/1423-1425 (1022 ya estaba como 1422). **Cierre 2**: 0528d portado como 40-armada-upstream/0528d (nuevo en armada el 31/12 17:06 UTC; limit headphone gain 0 dB en sc8280xp) — no aplicaba tal cual (su 7.4 no tiene el caso RX y nosotros tenemos 2606): ampliado ese bloque con RX_RX2 (84) + HPHL/HPHR (20 = 0 dB) dentro del check ayn,odin3[/portal]. Stack aplica 239/239; `make kernel DEVICE=sm8750` OK (boot image qcom-abl 18.612.224 B, md5 eb13ac71...). 0528a/b/c NO van al SM8750 (sm8250.c; SM8750 usa sc8280xp y CONFIG_SND_SOC_SM8250 off) -> waived.
+- **SM8250 (odin3-sm8750, commits 634024ad + 4f8f0f2b)**: portados 16 a 20-sm8250 (0096/0097/0099/0101/0114, 0528a/b/c, 0637-0644). **Cierre 2**: 0640 se aplicaba con fuzz en la función equivocada (msm_dp_bridge_hpd_enable) y llamaba a msm_dp_display_audio_notify_disable(), inexistente en 7.2 -> el stack no compilaba; rebasado (extrae el helper y lo llama desde msm_dp_display_disable() y msm_dp_bridge_atomic_disable() ANTES de push_idle). 0643 rebasado a mano sobre 0640/0641 (mutex + msm_dp_audio_start/resume/suspend; prepare sin rc/goto; waiver eliminado). Stack aplica 89/89, 0 .rej; `make kernel DEVICE=sm8250` OK (raw Image 45.357.568 B, md5 f2e2188f...).
+- **Chivato**: armada=0 en ambos (SM8750 0 faltan, 20 por contenido, 11 waived; SM8250 0). check-sync OK. Doc `docs/ARMADA-KERNEL-PARIDAD-20261231.md`. Commits del centro 0ed4562 + 89013a5 + 80cbc02 pusheados.
+- **Pendiente**: empaquetar/probar los kernels nuevos en los dispositivos (Portal offline; RP5 con el compañero).
 
 ## 31/12/2026 — Strata (PC): mantenimiento automatico + guardia de reinicio
 
