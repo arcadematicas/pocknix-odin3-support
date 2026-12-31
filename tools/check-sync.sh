@@ -105,6 +105,7 @@ cmp_tree "${HERE}/packages/calvos-rustdesk"      "${OS}/packages/shared/calvos-r
 cmp_tree "${HERE}/packages/calvos-welcome"       "${OS}/packages/shared/calvos-welcome"
 cmp_tree "${HERE}/packages/pocknix-desktop-kde"   "${OS}/packages/shared/pocknix-desktop-kde"
 cmp_tree "${HERE}/packages/shared/pocknix-power-profiles" "${OS}/packages/shared/pocknix-power-profiles"
+cmp_tree "${HERE}/packages/shared/pocknix-gamepad-calibration" "${OS}/packages/shared/pocknix-gamepad-calibration"
 # La capa vendored: si NO se comprueba, puede quedarse atras EN SILENCIO (paso con
 # deckstation-arm: al launcher le faltaba el fix de SDL y al setup el de libXss, y
 # check-sync decia OK -> la imagen habria salido con ES-DE en negro desde Game Mode).
