@@ -1,3 +1,9 @@
+## 31/12/2026 — Strata (PC): mantenimiento automatico + guardia de reinicio
+
+- Strata corre en el PC como `strata-qwen.path`/`strata-qwen.service` (usuario; `strata launch --yes --no-tui --preset "Compact 256K" --port 8090`, datos en SHARE `IA Local/Qwen4`). Fallo hoy 14:09 (core dump de `strata-host` en ROCm AsyncEventsLoop); el runtime de Control relanzo el motor luego. Actualizado 16:59 con el script nuevo: Control 0.1.98->0.1.100, motor Qwen4 0.1.99->0.1.100 (terminal 0.2.46->0.2.48); servicio reiniciado, HTTP 200.
+- **Nuevo**: `~/bin/strata-mantenimiento.sh` + `strata-mantenimiento.timer` (diario 05:30, Persistent): `strata update --check`; si hay algo -> `strata update --yes --stop-model --start-again`, reinicia servicio y espera HTTP 200; avisa por Telegram (solo si actualiza o falla). `~/bin/strata-guardia.sh` + `strata-guardia.timer` (cada 60 s, OnBootSec 90): curl a 127.0.0.1:8090/v1/models; 2 fallos -> `systemctl --user restart strata-qwen.service`, espera 180 s, avisa; anti-bucle 10 min; no actua sin SHARE; cede si hay mantenimiento en curso (flock /tmp/strata-mantenimiento.lock). Logs en ~/.local/state/strata-mantenimiento/.
+- `~/bin/avisar-telegram.sh` copiado del portatil; token del bot OpenCode actualizado en ~/.config/opencode-telegram-bot/.env del PC (el de alli era el placeholder viejo). Probado envio OK.
+
 ## 31/12/2026 — Zelda3 HD-2D: Fase 1 integra upstream v1.4.2 (menu 12 idiomas, save states, Gameplay)
 
 - Upstream promptnpray `1f12899` (v1.4.1) -> `f4be819` (v1.4.2 + 7 commits; 12 commits, 33 ficheros): ajustes en 12 idiomas (`hd2d/texts.c/.h`, `menu_font.h`, `tools/menu_font.py`), estados guardados en el menu + quick save/load/reset en mando (`hd2d/states.*`), pagina Gameplay (`[Features]`), pagina de camara nueva, campamento del puente en 3D, formas mejores, fix camino al bosque, terreno.
