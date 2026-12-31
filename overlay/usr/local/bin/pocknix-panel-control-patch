@@ -240,13 +240,13 @@ ENGINE4_NEW = """                line = options['engine']
 """
 
 AUTOUPD_OLD = """            result = {"state": "current", "version": current}
-            if engine == "lsfg" and (status.get("foreign") or status.get("arm")) or engine != "lsfg" and not status.get("supported"):
+            if engine == "lsfg" and status.get("arm") or engine != "lsfg" and not status.get("supported"):
                 return {**result, "state": "unmanaged"}
 """
 AUTOUPD_NEW = """            result = {"state": "current", "version": current}
             if engine in ("mako", "mako5") and mako._arm():
                 return {**result, "state": "unmanaged"}   # en ARM: Renderer arm64 de Ken5998; no el x86 de upstream
-            if engine == "lsfg" and (status.get("foreign") or status.get("arm")) or engine != "lsfg" and not status.get("supported"):
+            if engine == "lsfg" and status.get("arm") or engine != "lsfg" and not status.get("supported"):
                 return {**result, "state": "unmanaged"}
 """
 

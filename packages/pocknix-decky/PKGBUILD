@@ -97,7 +97,18 @@ pkgver=0.1.0
 #     anclajes de pocknix-panel-control-patch verificados (power bridge/main.py,
 #     coercion 4->5 mako.py, autoupd service.py). El dist nuevo ya trae el optional
 #     chaining del frontend (DFL?.staticClasses?.Title): el parche de frontend pasa a no-op.
-pkgrel=97
+# pkgrel 98 (31/12/2026): re-vendor Hooandee Panel de Control 0.121.0 (release 30/12 18:14 UTC,
+#     panel-de-control-v0.121.0). Copia propia de Lossless Scaling (no toca las configs de otras
+#     herramientas), soporte de juegos de Heroic/Lutris (bridge --pdc-lossless en mako.py + nuevo
+#     lsfg_shared.py), HDR con cualquier generador de frames, PawnIO para sensores de CPU y HUD
+#     editable (plantillas/estilos; datos de las presentaciones DXGI). mako.py CAMBIA vs 0.120.0:
+#     el parche ARM MAKO aplica con offsets (22 hunks, el #17 con fuzz 1) sin rebase y la coerción
+#     4->5 al guardar ya la trae el propio parche ARM (ensure_engine4_coercion queda idempotente).
+#     Anclajes de pocknix-panel-control-patch verificados; el ancla del auto-updater MAKO en
+#     service.py cambió upstream (ya no se comprueba 'foreign') y se actualiza en las DOS copias
+#     del script (overlay + rootfs, sincronizadas). El dist nuevo ya trae el optional chaining del
+#     frontend (DFL?.staticClasses?.Title): el parche de frontend sigue no-op.
+pkgrel=98
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"

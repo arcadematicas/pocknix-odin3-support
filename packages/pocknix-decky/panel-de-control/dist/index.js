@@ -255,9 +255,9 @@ const GROUP_LIMITS = {
 
 const DAY$2 = 86400;
 const GIB = 1024 ** 3;
-const isNumber = (item) => typeof item === "number" && Number.isFinite(item);
+const isNumber$1 = (item) => typeof item === "number" && Number.isFinite(item);
 const isString = (item) => typeof item === "string";
-const num = (value) => (isNumber(value) ? value : 0);
+const num = (value) => (isNumber$1(value) ? value : 0);
 const list$1 = (value, guard) => (Array.isArray(value) ? value.filter(guard) : []);
 const rulesOf = (set) => (Array.isArray(set?.rules) ? set.rules : []);
 const fold = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -341,11 +341,11 @@ function decide(rule, app, walk) {
         case "deckCompat":
         case "steamosCompat": {
             const level = rule.type === "deckCompat" ? app.deckCompat : app.steamosCompat;
-            const levels = list$1(p.levels, isNumber);
+            const levels = list$1(p.levels, isNumber$1);
             return level === 0 && !levels.includes(0) ? null : levels.includes(level);
         }
-        case "tags": return matchSet(list$1(p.ids, isNumber), app.tags, p.match);
-        case "features": return matchSet(list$1(p.ids, isNumber), app.features, p.match);
+        case "tags": return matchSet(list$1(p.ids, isNumber$1), app.tags, p.match);
+        case "features": return matchSet(list$1(p.ids, isNumber$1), app.features, p.match);
         case "playtime": return compare(app.playtimeMinutes, p.op, num(p.hours) * 60);
         case "lastPlayed":
             if (p.op === "never" || p.op === "unknown")
@@ -377,7 +377,7 @@ function decide(rule, app, walk) {
             if (p.card === "current")
                 return app.sdCardCurrent;
             return typeof p.card === "string" && p.card ? app.sdCard === p.card : app.sdCard !== null;
-        case "games": return list$1(p.ids, isNumber).includes(app.appId);
+        case "games": return list$1(p.ids, isNumber$1).includes(app.appId);
         case "installFolder": return app.installFolder === null || typeof p.folder !== "string" ? null : app.installFolder === p.folder;
         case "all":
             if (walk.depth >= GROUP_LIMITS.depth)
@@ -2969,8 +2969,6 @@ const getUpscalerIni = callable("get_upscaler_ini");
 const setUpscalerIni = callable("set_upscaler_ini");
 const getUpscalerLive = callable("get_upscaler_live");
 const refreshFrameGenEngine = callable("refresh_framegen_engine");
-const confirmLsfgClear = callable("confirm_lsfg_clear");
-const adoptForeignLsfg = callable("adopt_foreign_lsfg");
 const restoreForeignLsfg = callable("restore_foreign_lsfg");
 const adoptForeignUpscaler = callable("adopt_foreign_upscaler");
 const removeExternalUpscalerMod = callable("remove_external_upscaler_mod");
@@ -3512,10 +3510,10 @@ const it$4 = {
     "up.launcher.lutris": "Gioco di Lutris: Panel salva le impostazioni in Lutris",
     "up.launcher.portproton": "Gioco di PortProton: le impostazioni vengono salvate in PortProton",
     "up.lsfg.armNoLayer": "Su ARM64 non c'è un livello lsfg-vk installabile. Installa prima il livello Vulkan nativo v1",
-    "up.lsfg.foreign": "Lossless Scaling è già configurato da un altro strumento",
     "up.lsfg.restart": "Riavvia il gioco per attivarlo",
     "up.lsfg4.waiting": "Il tuo Lossless Scaling non ha ancora LSFG 4: finché Steam non lo aggiorna gira LSFG 3.1.",
     "up.lsfg.makoScaling": "Con lo scaling di Mako può dare problemi. Se succede, genera anche con Mako.",
+    "up.lsfg4.intel": "Sulle GPU Intel può abbassare molto gli FPS. Mako o Lossless Scaling 3.1 vanno meglio",
     "up.lsfg.launchFailed": "Impossibile salvare le opzioni di avvio",
     "up.lsfg.flow.quality": "Qualità",
     "up.lsfg.flow.balanced": "Bilanciato",
@@ -3576,7 +3574,6 @@ const it$4 = {
     "up.fg.xemfg.arcOnly": "XeMFG ×3/×4 richiede Intel Arc e DirectX 12. Usa la modalità senza bordi; il moltiplicatore scelto non verifica i frame generati.",
     "up.fg.xemfg.maxObserved": "XeFG indica un massimo di ×{maximum}; è stato richiesto ×{requested}. Non misura i frame presentati.",
     "up.lsfg.multiplier": "Moltiplicatore",
-    "up.lsfg.adopt": "Gestirlo da Panel de Control",
     "up.lsfg.restore": "Torna alla configurazione precedente",
     "up.quality.native": "Nativa",
     "up.state.none": "Nessun upscaler di Panel de Control",
@@ -3591,7 +3588,7 @@ const it$4 = {
     "up.sub.usesBetter": "Usa {name}, si può migliorare",
     "up.sub.foreign": "OptiScaler installato a mano",
     "up.foreign.title": "Ha già un OptiScaler che non è di Panel de Control",
-    "up.foreign.body": "Panel de Control non lo tocca. Puoi sostituirlo con il suo, che si configura da qui e si rimuove con un tocco.",
+    "up.foreign.body": "Quando attivi un upscaler da qui, Panel de Control lo sostituisce con il suo e conserva una copia di quello che c'era.",
     "up.play.title": "Durante la partita",
     "up.play.fps": "Mostra gli FPS di OptiScaler",
     "up.play.compare": "Confronta gli upscaler",
@@ -3709,20 +3706,14 @@ const it$4 = {
     "up.recipe.automatic.luma": "Luma verrà installato per questo gioco",
     "up.recipe.windowsComponents": "Manca Visual C++ 2022 per il gioco e senza di esso Luma non si carica",
     "up.recipe.windowsComponentsTool": "Manca Visual C++ 2022 per il gioco e non sono riuscito a installarlo. Installa protontricks e riprova",
-    "up.mako.foreign": "Questo gioco usa Mako con un'altra configurazione (quella del plugin MAKO), che non è compatibile con Panel de Control.",
-    "up.mako.foreignHdr": "L'HDR di questo gioco proviene da quel plugin.",
-    "up.mako.usePanel": "Usa Panel de Control",
-    "up.mako.hdr": "HDR",
-    "up.mako.hdrHint": "Mostra l'HDR del gioco tramite Mako. Se l'immagine è sbagliata, disattivalo.",
     "up.mako.shaders": "Shader di Mako",
-    "up.mako.shadersHint": "Attiva gli effetti visivi dopo aver riavviato il gioco.",
+    "up.mako.shadersHint": "Attiva gli effetti visivi dopo aver riavviato il gioco",
     "up.mako.shadersCloseGame": "Chiudi il gioco per preparare gli effetti visivi.",
     "up.mako.shaders.effect": "Effetto",
     "up.mako.shaders.vibrance": "Vividezza",
     "up.mako.shaders.clarity": "Chiarezza",
     "up.mako.shaders.sepia": "Seppia",
     "up.mako.shaders.monochrome": "Bianco e nero",
-    "up.mako.leftover.clear": "Rimuovi la configurazione del plugin MAKO",
     "up.recipe.blocked": "Manca una procedura compatibile per preparare questo gioco",
     "up.phase.dependencies": "Preparazione delle dipendenze del gioco",
     "up.error.fg_route_unavailable": "Questa modalità di generazione dei frame non è disponibile",
@@ -3846,13 +3837,14 @@ const it$4 = {
     "up.error.external_failed": "Impossibile spostare i file della mod",
     "up.error.external_half_moved": "È stata spostata solo una parte della mod. Libera spazio e riprova",
     "up.error.external_conflict": "Al suo posto ci sono file nuovi. La copia si conserva.",
-    "up.foreign.adopt": "Sostituirlo con quello di Panel de Control",
     "up.lsfg.light": "Modalità prestazioni",
-    "up.lsfg.lightHint": "Riduce il consumo della GPU a scapito della qualità.",
+    "up.lsfg.lightHint": "Riduce il consumo della GPU a scapito della qualità",
+    "up.fg.hdr": "HDR",
+    "up.fg.hdrHint": "Mostra l'HDR del gioco. Se l'immagine è sbagliata, disattivalo",
     "up.lsfg.flowScale": "Scala del flusso",
     "up.lsfg.flowScale.performance": "Più prestazioni",
     "up.lsfg.flowScale.quality": "Più qualità",
-    "up.lsfg.flowScaleHint": "Più a destra: immagine più nitida, ma più carico per la GPU.",
+    "up.lsfg.flowScaleHint": "Più a destra: immagine più nitida, ma più carico per la GPU",
     "up.overlay.configured": "Configurato",
     "up.overlay.active": "{provider} attivo",
     "up.overlay.profile": "Profilo {profile}",
@@ -3865,7 +3857,6 @@ const it$4 = {
     "up.lsfg.flow.manual": "Manuale",
     "up.lsfg.flow.fastest": "Massima fluidità",
     "up.lsfg.flow": "Qualità di generazione",
-    "up.mako.identity": "Ci sono più collegamenti allo stesso gioco. Panel de Control conserva i loro parametri e non modifica questa configurazione condivisa.",
     "up.mako.mode": "Modalità",
     "up.mako.fixed": "Moltiplicatore fisso",
     "up.mako.adaptive": "FPS obiettivo",
@@ -3880,8 +3871,8 @@ const it$4 = {
     "up.mako.fgMode.extra-performance": "Prestazioni extra",
     "up.mako.restart": "Riavvia il gioco per applicare queste modifiche.",
     "up.launch.preserved": "Le opzioni di avvio non gestite da Panel de Control sono state conservate.",
+    "up.launch.repaired": "Mancava qualcosa per generare i frame. Panel de Control l'ha ripristinato.",
     "up.helix.foreign": "Installato al di fuori di Panel de Control",
-    "up.mako.foreignProfile": "È stato trovato un profilo MAKO esterno. Viene conservato e non può essere controllato da qui.",
     "up.fg.pick.mako": "MAKO",
     "up.fg.pick.lsfg": "Lossless Scaling",
     "up.fg.pick.game": "OptiScaler",
@@ -3895,7 +3886,7 @@ const it$4 = {
     "up.ini.default": "predefinito",
     "up.mako.scaling.factor": "Fattore di scala",
     "up.mako.scaling.hint": "Riduci la risoluzione del gioco. Un fattore maggiore ingrandisce di più l’immagine.",
-    "up.mako.scaling.mixed": "È stato rilevato un upscaler installato manualmente. Rimuovilo prima di attivare Mako.",
+    "up.mako.scaling.mixed": "HelixSR è stato installato con il suo programma. Rimuovilo da lì prima di attivare Mako.",
     "up.image.sharpness": "Nitidezza",
     "up.image.amount": "Intensità",
     "up.image.int8": "Accelerazione INT8",
@@ -3917,7 +3908,7 @@ const it$4 = {
     "up.phase.unpack": "Preparazione di HelixSR",
     "up.helix.needsFsr31": "{name} funziona solo nei giochi con FSR 3.1",
     "up.steamMachine.helix": "In 4K sulla Steam Machine, HelixSR va a meno della metà degli FPS di FSR 4 con OptiScaler e riempie quasi la memoria video: il gioco può chiudersi",
-    "up.steamMachine.native": "In 4K sulla Steam Machine, la qualità Nativa riempie quasi la memoria video e il gioco può chiudersi. Bilanciato o Prestazioni lasciano margine",
+    "up.steamMachine.native": "In 4K sulla Steam Machine, la qualità Nativa riempie quasi la memoria video e il gioco può chiudersi. Usa la modalità 'Bilanciato' o 'Prestazioni' se ti succede",
     "up.notice.dlssRemoved": "Dall'ultimo aggiornamento questo gioco non offre più DLSS e OptiScaler non può sostituirne l'upscaling. Si sta cercando una soluzione",
     "up.notice.rdr2Dx12": "In Impostazioni → Grafica, imposta l'API grafica su DirectX 12 e attiva AMD FSR 2.",
     "up.notice.warframeDx12": "Warframe si apre in DirectX 11, dove si chiude con l'upscaler. Nel suo launcher apri Settings e imposta Graphics API su DirectX 12, poi in Options → Video del gioco imposta Upscaling Method su DLSS",
@@ -5504,10 +5495,10 @@ const de$4 = {
     "up.launcher.lutris": "Lutris-Spiel: Panel speichert die Einstellungen in Lutris",
     "up.launcher.portproton": "PortProton-Spiel: die Einstellungen werden in PortProton gespeichert",
     "up.lsfg.armNoLayer": "Auf ARM64 gibt es keine installierbare lsfg-vk-Ebene. Installiere zuerst die native v1-Vulkan-Ebene",
-    "up.lsfg.foreign": "Lossless Scaling wird bereits von einem anderen Tool eingerichtet",
     "up.lsfg.restart": "Starte das Spiel neu, um es zu aktivieren",
     "up.lsfg4.waiting": "Dein Lossless Scaling hat noch kein LSFG 4: Bis Steam es aktualisiert, läuft LSFG 3.1.",
     "up.lsfg.makoScaling": "Mit der Mako-Skalierung kann es zu Fehlern kommen. Falls ja, generiere auch mit Mako.",
+    "up.lsfg4.intel": "Auf Intel-Grafik kann es die FPS stark senken. Mako oder Lossless Scaling 3.1 laufen besser",
     "up.lsfg.launchFailed": "Die Startoptionen konnten nicht gespeichert werden",
     "up.lsfg.flow.quality": "Qualität",
     "up.lsfg.flow.balanced": "Ausgewogen",
@@ -5568,7 +5559,6 @@ const de$4 = {
     "up.fg.xemfg.arcOnly": "XeMFG ×3/×4 erfordert Intel Arc und DirectX 12. Nutze den randlosen Modus; der gewählte Multiplikator bestätigt keine erzeugten Frames.",
     "up.fg.xemfg.maxObserved": "XeFG meldete maximal ×{maximum}; angefordert wurde ×{requested}. Das misst keine dargestellten Frames.",
     "up.lsfg.multiplier": "Multiplikator",
-    "up.lsfg.adopt": "Über Panel de Control verwalten",
     "up.lsfg.restore": "Zur vorherigen Einrichtung zurück",
     "up.quality.native": "Nativ",
     "up.state.none": "Kein Upscaler von Panel de Control",
@@ -5583,7 +5573,7 @@ const de$4 = {
     "up.sub.usesBetter": "Nutzt {name}, lässt sich verbessern",
     "up.sub.foreign": "OptiScaler von Hand installiert",
     "up.foreign.title": "Es hat bereits ein OptiScaler, das nicht von Panel de Control ist",
-    "up.foreign.body": "Panel de Control rührt es nicht an. Du kannst es durch das eigene ersetzen, das sich hier einrichten und mit einem Tipp entfernen lässt.",
+    "up.foreign.body": "Wenn du hier einen Upscaler aktivierst, ersetzt Panel de Control es durch das eigene und behält eine Kopie des bisherigen.",
     "up.play.title": "Während des Spiels",
     "up.play.fps": "FPS von OptiScaler anzeigen",
     "up.play.compare": "Upscaler vergleichen",
@@ -5701,20 +5691,14 @@ const de$4 = {
     "up.recipe.automatic.luma": "Luma wird für dieses Spiel installiert",
     "up.recipe.windowsComponents": "Visual C++ 2022 fehlt im Spiel, ohne es lädt Luma nicht",
     "up.recipe.windowsComponentsTool": "Visual C++ 2022 fehlt im Spiel und ließ sich nicht installieren. Installiere protontricks und versuche es erneut",
-    "up.mako.foreign": "Dieses Spiel nutzt Mako mit einer anderen Konfiguration (der des MAKO-Plugins), die nicht mit Panel de Control kompatibel ist.",
-    "up.mako.foreignHdr": "Das HDR dieses Spiels kommt von diesem Plugin.",
-    "up.mako.usePanel": "Panel de Control verwenden",
-    "up.mako.hdr": "HDR",
-    "up.mako.hdrHint": "Zeigt das HDR des Spiels über Mako an. Sieht es falsch aus, schalte es aus.",
     "up.mako.shaders": "Mako-Shader",
-    "up.mako.shadersHint": "Aktiviert Bildeffekte nach einem Neustart des Spiels.",
+    "up.mako.shadersHint": "Aktiviert Bildeffekte nach einem Neustart des Spiels",
     "up.mako.shadersCloseGame": "Schließe das Spiel, um Bildeffekte vorzubereiten.",
     "up.mako.shaders.effect": "Effekt",
     "up.mako.shaders.vibrance": "Lebendigkeit",
     "up.mako.shaders.clarity": "Klarheit",
     "up.mako.shaders.sepia": "Sepia",
     "up.mako.shaders.monochrome": "Schwarzweiß",
-    "up.mako.leftover.clear": "Konfiguration des MAKO-Plugins entfernen",
     "up.recipe.blocked": "Zum Vorbereiten dieses Spiels fehlt eine kompatible Anleitung",
     "up.phase.dependencies": "Spielabhängigkeiten werden vorbereitet",
     "up.error.fg_route_unavailable": "Dieser Weg zur Frame-Generierung ist nicht verfügbar",
@@ -5838,13 +5822,14 @@ const de$4 = {
     "up.error.external_failed": "Die Dateien der Mod konnten nicht verschoben werden",
     "up.error.external_half_moved": "Nur ein Teil der Mod wurde verschoben. Schaffe Speicherplatz und versuche es erneut",
     "up.error.external_conflict": "An ihrer Stelle liegen neue Dateien. Die Kopie bleibt erhalten.",
-    "up.foreign.adopt": "Durch das von Panel de Control ersetzen",
     "up.lsfg.light": "Leistungsmodus",
-    "up.lsfg.lightHint": "Reduziert die GPU-Auslastung auf Kosten der Qualität.",
+    "up.lsfg.lightHint": "Reduziert die GPU-Auslastung auf Kosten der Qualität",
+    "up.fg.hdr": "HDR",
+    "up.fg.hdrHint": "Zeigt das HDR des Spiels an. Sieht es falsch aus, schalte es aus",
     "up.lsfg.flowScale": "Flow-Skalierung",
     "up.lsfg.flowScale.performance": "Mehr Leistung",
     "up.lsfg.flowScale.quality": "Mehr Qualität",
-    "up.lsfg.flowScaleHint": "Weiter rechts: schärferes Bild, aber mehr GPU-Last.",
+    "up.lsfg.flowScaleHint": "Weiter rechts: schärferes Bild, aber mehr GPU-Last",
     "up.overlay.configured": "Konfiguriert",
     "up.overlay.active": "{provider} aktiv",
     "up.overlay.profile": "Profil {profile}",
@@ -5857,7 +5842,6 @@ const de$4 = {
     "up.lsfg.flow.manual": "Manuell",
     "up.lsfg.flow.fastest": "Schnellste",
     "up.lsfg.flow": "Generierungsqualität",
-    "up.mako.identity": "Es gibt mehrere Verknüpfungen zum selben Spiel. Panel de Control behält deren Parameter bei und ändert diese gemeinsame Konfiguration nicht.",
     "up.mako.mode": "Modus",
     "up.mako.fixed": "Fester Multiplikator",
     "up.mako.adaptive": "Ziel-FPS",
@@ -5872,8 +5856,8 @@ const de$4 = {
     "up.mako.fgMode.extra-performance": "Extra-Leistung",
     "up.mako.restart": "Starte das Spiel neu, um diese Änderungen anzuwenden.",
     "up.launch.preserved": "Startoptionen, die nicht von Panel de Control verwaltet werden, wurden beibehalten.",
+    "up.launch.repaired": "Hier fehlte etwas, damit die Frames erzeugt werden. Panel de Control hat es wiederhergestellt.",
     "up.helix.foreign": "Außerhalb von Panel de Control installiert",
-    "up.mako.foreignProfile": "Ein externes MAKO-Profil wurde gefunden. Es wird beibehalten und kann hier nicht gesteuert werden.",
     "up.fg.pick.mako": "MAKO",
     "up.fg.pick.lsfg": "Lossless Scaling",
     "up.fg.pick.game": "OptiScaler",
@@ -5887,7 +5871,7 @@ const de$4 = {
     "up.ini.default": "Standard",
     "up.mako.scaling.factor": "Skalierungsfaktor",
     "up.mako.scaling.hint": "Verringere die Auflösung im Spiel. Ein höherer Faktor vergrößert das Bild stärker.",
-    "up.mako.scaling.mixed": "Ein manuell installierter Upscaler wurde erkannt. Entferne ihn, bevor du Mako aktivierst.",
+    "up.mako.scaling.mixed": "HelixSR wurde mit seinem eigenen Programm installiert. Entferne es dort, bevor du Mako aktivierst.",
     "up.image.sharpness": "Bildschärfe",
     "up.image.amount": "Stärke",
     "up.image.int8": "INT8-Beschleunigung",
@@ -5909,7 +5893,7 @@ const de$4 = {
     "up.phase.unpack": "HelixSR wird vorbereitet",
     "up.helix.needsFsr31": "{name} funktioniert nur in Spielen mit FSR 3.1",
     "up.steamMachine.helix": "In 4K auf der Steam Machine läuft HelixSR mit weniger als der halben Bildrate von FSR 4 mit OptiScaler und füllt den Grafikspeicher fast ganz: Das Spiel kann abstürzen",
-    "up.steamMachine.native": "In 4K auf der Steam Machine füllt die Qualität Nativ den Grafikspeicher fast ganz und das Spiel kann abstürzen. Ausgewogen oder Leistung lassen Luft",
+    "up.steamMachine.native": "In 4K auf der Steam Machine füllt die Qualität Nativ den Grafikspeicher fast ganz und das Spiel kann abstürzen. Nutze den Modus 'Ausgewogen' oder 'Leistung', wenn dir das passiert",
     "up.notice.dlssRemoved": "Seit dem letzten Update bietet dieses Spiel kein DLSS mehr an und OptiScaler kann seine Skalierung nicht ersetzen. An einer Lösung wird gearbeitet",
     "up.notice.rdr2Dx12": "Stelle unter Einstellungen → Grafik die Grafik-API auf DirectX 12 und aktiviere AMD FSR 2.",
     "up.notice.warframeDx12": "Warframe startet in DirectX 11 und beendet sich dort mit dem Upscaler. Öffne im Launcher Settings und stelle Graphics API auf DirectX 12; stelle danach im Spiel unter Options → Video Upscaling Method auf DLSS",
@@ -7628,10 +7612,10 @@ const ptBR$4 = {
     "up.launcher.lutris": "Jogo do Lutris: o Panel salva os ajustes no Lutris",
     "up.launcher.portproton": "Jogo do PortProton: os ajustes são salvos no PortProton",
     "up.lsfg.armNoLayer": "Não há camada lsfg-vk instalável no ARM64. Instale primeiro a camada Vulkan nativa v1",
-    "up.lsfg.foreign": "Outra ferramenta já configura o Lossless Scaling",
     "up.lsfg.restart": "Reinicie o jogo para ativar",
     "up.lsfg4.waiting": "Seu Lossless Scaling ainda não tem LSFG 4: roda LSFG 3.1 até a Steam atualizá-lo.",
     "up.lsfg.makoScaling": "Com o escalonamento do Mako pode falhar. Se acontecer, gere também com o Mako.",
+    "up.lsfg4.intel": "Em GPUs Intel, pode reduzir muito o FPS. Mako ou Lossless Scaling 3.1 funcionam melhor",
     "up.lsfg.launchFailed": "Não foi possível salvar as opções de inicialização",
     "up.lsfg.flow.quality": "Qualidade",
     "up.lsfg.flow.balanced": "Equilibrado",
@@ -7692,7 +7676,6 @@ const ptBR$4 = {
     "up.fg.xemfg.arcOnly": "XeMFG ×3/×4 exige Intel Arc e DirectX 12. Use o modo sem bordas; o multiplicador escolhido não comprova os quadros gerados.",
     "up.fg.xemfg.maxObserved": "XeFG informou máximo ×{maximum}; você solicitou ×{requested}. Isso não mede os quadros apresentados.",
     "up.lsfg.multiplier": "Multiplicador",
-    "up.lsfg.adopt": "Gerenciar pelo Panel de Control",
     "up.lsfg.restore": "Voltar à configuração anterior",
     "up.quality.native": "Nativa",
     "up.state.none": "Sem upscaler do Panel de Control",
@@ -7707,7 +7690,7 @@ const ptBR$4 = {
     "up.sub.usesBetter": "Usa {name}, dá para melhorar",
     "up.sub.foreign": "OptiScaler instalado à mão",
     "up.foreign.title": "Já tem um OptiScaler que não é do Panel de Control",
-    "up.foreign.body": "O Panel de Control não mexe nele. Você pode trocá-lo pelo dele, que se configura daqui e se remove com um toque.",
+    "up.foreign.body": "Ao ativar um upscaler aqui, o Panel de Control o troca pelo dele e guarda uma cópia do que havia.",
     "up.play.title": "Durante a partida",
     "up.play.fps": "Mostrar FPS do OptiScaler",
     "up.play.compare": "Comparar upscalers",
@@ -7825,20 +7808,14 @@ const ptBR$4 = {
     "up.recipe.automatic.luma": "O Luma será instalado para este jogo",
     "up.recipe.windowsComponents": "Falta o Visual C++ 2022 no jogo e o Luma não carrega sem ele",
     "up.recipe.windowsComponentsTool": "Falta o Visual C++ 2022 no jogo e não consegui instalá-lo. Instale o protontricks e tente de novo",
-    "up.mako.foreign": "Este jogo usa o Mako com outra configuração (a do plugin do MAKO), que não é compatível com o Panel de Control.",
-    "up.mako.foreignHdr": "O HDR deste jogo vem desse plugin.",
-    "up.mako.usePanel": "Usar o Panel de Control",
-    "up.mako.hdr": "HDR",
-    "up.mako.hdrHint": "Mostra o HDR do jogo por meio do Mako. Se ficar ruim, desative.",
     "up.mako.shaders": "Shaders do Mako",
-    "up.mako.shadersHint": "Ativa os efeitos visuais depois de reiniciar o jogo.",
+    "up.mako.shadersHint": "Ativa os efeitos visuais depois de reiniciar o jogo",
     "up.mako.shadersCloseGame": "Feche o jogo para preparar os efeitos visuais.",
     "up.mako.shaders.effect": "Efeito",
     "up.mako.shaders.vibrance": "Vibrância",
     "up.mako.shaders.clarity": "Clareza",
     "up.mako.shaders.sepia": "Sépia",
     "up.mako.shaders.monochrome": "Preto e branco",
-    "up.mako.leftover.clear": "Remover a configuração do plugin do MAKO",
     "up.recipe.blocked": "Falta uma receita compatível para preparar este jogo",
     "up.phase.dependencies": "Preparando dependências do jogo",
     "up.error.fg_route_unavailable": "Esta opção de geração de quadros não está disponível",
@@ -7962,13 +7939,14 @@ const ptBR$4 = {
     "up.error.external_failed": "Não foi possível mover os arquivos do mod",
     "up.error.external_half_moved": "Só parte do mod foi movida. Libere espaço e tente de novo",
     "up.error.external_conflict": "Há arquivos novos no lugar. A cópia continua guardada.",
-    "up.foreign.adopt": "Trocar pelo do Panel de Control",
     "up.lsfg.light": "Modo desempenho",
-    "up.lsfg.lightHint": "Reduz o consumo da GPU em troca de qualidade.",
+    "up.lsfg.lightHint": "Reduz o consumo da GPU em troca de qualidade",
+    "up.fg.hdr": "HDR",
+    "up.fg.hdrHint": "Mostra o HDR do jogo. Se ficar ruim, desative",
     "up.lsfg.flowScale": "Escala de fluxo",
     "up.lsfg.flowScale.performance": "Mais desempenho",
     "up.lsfg.flowScale.quality": "Mais qualidade",
-    "up.lsfg.flowScaleHint": "Mais à direita: imagem mais nítida, mas mais carga na GPU.",
+    "up.lsfg.flowScaleHint": "Mais à direita: imagem mais nítida, mas mais carga na GPU",
     "up.overlay.configured": "Configurado",
     "up.overlay.active": "{provider} ativo",
     "up.overlay.profile": "Perfil {profile}",
@@ -7981,7 +7959,6 @@ const ptBR$4 = {
     "up.lsfg.flow.manual": "Manual",
     "up.lsfg.flow.fastest": "Máxima fluidez",
     "up.lsfg.flow": "Qualidade da geração",
-    "up.mako.identity": "Há vários atalhos para o mesmo jogo. O Panel de Control preserva seus parâmetros e não modifica esta configuração compartilhada.",
     "up.mako.mode": "Modo",
     "up.mako.fixed": "Multiplicador fixo",
     "up.mako.adaptive": "FPS alvo",
@@ -7996,8 +7973,8 @@ const ptBR$4 = {
     "up.mako.fgMode.extra-performance": "Desempenho extra",
     "up.mako.restart": "Reinicie o jogo para aplicar estas alterações.",
     "up.launch.preserved": "As opções de inicialização que não são gerenciadas pelo Panel de Control foram preservadas.",
+    "up.launch.repaired": "Faltava algo para gerar os quadros. O Panel de Control já repôs.",
     "up.helix.foreign": "Instalado fora do Panel de Control",
-    "up.mako.foreignProfile": "Foi encontrado um perfil externo do MAKO. Ele é preservado e não pode ser controlado aqui.",
     "up.fg.pick.mako": "MAKO",
     "up.fg.pick.lsfg": "Lossless Scaling",
     "up.fg.pick.game": "OptiScaler",
@@ -8011,7 +7988,7 @@ const ptBR$4 = {
     "up.ini.default": "padrão",
     "up.mako.scaling.factor": "Fator de escala",
     "up.mako.scaling.hint": "Reduza a resolução do jogo. Um fator maior amplia mais a imagem.",
-    "up.mako.scaling.mixed": "Foi detectado um upscaler instalado manualmente. Remova-o antes de ativar o Mako.",
+    "up.mako.scaling.mixed": "O HelixSR foi instalado com o próprio programa. Remova-o por lá antes de ativar o Mako.",
     "up.image.sharpness": "Nitidez",
     "up.image.amount": "Intensidade",
     "up.image.int8": "Aceleração INT8",
@@ -8033,7 +8010,7 @@ const ptBR$4 = {
     "up.phase.unpack": "Preparando o HelixSR",
     "up.helix.needsFsr31": "{name} só funciona em jogos com FSR 3.1",
     "up.steamMachine.helix": "Em 4K no Steam Machine, o HelixSR roda a menos da metade dos FPS do FSR 4 com OptiScaler e quase enche a memória de vídeo: o jogo pode fechar",
-    "up.steamMachine.native": "Em 4K no Steam Machine, a qualidade Nativa quase enche a memória de vídeo e o jogo pode fechar. Equilibrado ou Desempenho deixam folga",
+    "up.steamMachine.native": "Em 4K no Steam Machine, a qualidade Nativa quase enche a memória de vídeo e o jogo pode fechar. Use o modo 'Equilibrado' ou 'Desempenho' se isso acontecer",
     "up.notice.dlssRemoved": "Desde a última atualização, este jogo não oferece mais DLSS e o OptiScaler não consegue substituir o upscaling dele. Uma solução está sendo buscada",
     "up.notice.rdr2Dx12": "Em Configurações → Gráficos, defina a API gráfica como DirectX 12 e ative o AMD FSR 2.",
     "up.notice.warframeDx12": "Warframe abre em DirectX 11, onde fecha com o upscaler. No launcher, abra Settings e coloque Graphics API em DirectX 12; depois, em Options → Video do jogo, coloque Upscaling Method em DLSS",
@@ -9752,10 +9729,10 @@ const fr$4 = {
     "up.launcher.lutris": "Jeu Lutris : Panel enregistre les réglages dans Lutris",
     "up.launcher.portproton": "Jeu PortProton : les réglages sont enregistrés dans PortProton",
     "up.lsfg.armNoLayer": "Aucune couche lsfg-vk installable sur ARM64. Installez d'abord la couche Vulkan native v1",
-    "up.lsfg.foreign": "Un autre outil configure déjà Lossless Scaling",
     "up.lsfg.restart": "Relancez le jeu pour l'activer",
     "up.lsfg4.waiting": "Votre Lossless Scaling n'a pas encore LSFG 4 : LSFG 3.1 tourne jusqu'à ce que Steam le mette à jour.",
     "up.lsfg.makoScaling": "Avec la mise à l'échelle de Mako, des défauts sont possibles. Dans ce cas, générez aussi avec Mako.",
+    "up.lsfg4.intel": "Sur les GPU Intel, les FPS peuvent chuter fortement. Mako ou Lossless Scaling 3.1 fonctionnent mieux",
     "up.lsfg.launchFailed": "Les options de lancement n'ont pas pu être enregistrées",
     "up.lsfg.flow.quality": "Qualité",
     "up.lsfg.flow.balanced": "Équilibré",
@@ -9816,7 +9793,6 @@ const fr$4 = {
     "up.fg.xemfg.arcOnly": "XeMFG ×3/×4 nécessite Intel Arc et DirectX 12. Utilisez le mode sans bordure ; le multiplicateur choisi ne prouve pas que des images sont générées.",
     "up.fg.xemfg.maxObserved": "XeFG annonce un maximum de ×{maximum} pour une demande de ×{requested}. Cela ne mesure pas les images affichées.",
     "up.lsfg.multiplier": "Multiplicateur",
-    "up.lsfg.adopt": "Le gérer depuis Panel de Control",
     "up.lsfg.restore": "Revenir à la configuration précédente",
     "up.quality.native": "Native",
     "up.state.none": "Aucun upscaler de Panel de Control",
@@ -9831,7 +9807,7 @@ const fr$4 = {
     "up.sub.usesBetter": "Utilise {name}, peut être amélioré",
     "up.sub.foreign": "OptiScaler installé à la main",
     "up.foreign.title": "Il a déjà un OptiScaler qui ne vient pas de Panel de Control",
-    "up.foreign.body": "Panel de Control n'y touche pas. Vous pouvez le remplacer par le sien, qui se règle d'ici et se retire en un geste.",
+    "up.foreign.body": "En activant un upscaler ici, Panel de Control le remplace par le sien et garde une copie de l'ancien.",
     "up.play.title": "Pendant la partie",
     "up.play.fps": "Afficher les FPS d'OptiScaler",
     "up.play.compare": "Comparer les upscalers",
@@ -9949,20 +9925,14 @@ const fr$4 = {
     "up.recipe.automatic.luma": "Luma sera installé pour ce jeu",
     "up.recipe.windowsComponents": "Visual C++ 2022 manque pour le jeu et Luma ne se charge pas sans lui",
     "up.recipe.windowsComponentsTool": "Visual C++ 2022 manque pour le jeu et je n'ai pas pu l'installer. Installe protontricks et réessaie",
-    "up.mako.foreign": "Ce jeu utilise Mako avec une autre configuration (celle du plugin MAKO), qui n'est pas compatible avec Panel de Control.",
-    "up.mako.foreignHdr": "Le HDR de ce jeu vient de ce plugin.",
-    "up.mako.usePanel": "Utiliser Panel de Control",
-    "up.mako.hdr": "HDR",
-    "up.mako.hdrHint": "Affiche le HDR du jeu via Mako. Si le rendu est mauvais, désactive-le.",
     "up.mako.shaders": "Shaders Mako",
-    "up.mako.shadersHint": "Active les effets visuels après le redémarrage du jeu.",
+    "up.mako.shadersHint": "Active les effets visuels après le redémarrage du jeu",
     "up.mako.shadersCloseGame": "Fermez le jeu pour préparer les effets visuels.",
     "up.mako.shaders.effect": "Effet",
     "up.mako.shaders.vibrance": "Éclat",
     "up.mako.shaders.clarity": "Clarté",
     "up.mako.shaders.sepia": "Sépia",
     "up.mako.shaders.monochrome": "Noir et blanc",
-    "up.mako.leftover.clear": "Retirer la configuration du plugin MAKO",
     "up.recipe.blocked": "Il manque une recette compatible pour préparer ce jeu",
     "up.phase.dependencies": "Préparation des dépendances du jeu",
     "up.error.fg_route_unavailable": "Cette méthode de génération d’images n’est pas disponible",
@@ -10086,13 +10056,14 @@ const fr$4 = {
     "up.error.external_failed": "Impossible de déplacer les fichiers du mod",
     "up.error.external_half_moved": "Seule une partie du mod a été déplacée. Libérez de l'espace et réessayez",
     "up.error.external_conflict": "De nouveaux fichiers ont pris sa place. La copie est conservée.",
-    "up.foreign.adopt": "Le remplacer par celui de Panel de Control",
     "up.lsfg.light": "Mode performance",
-    "up.lsfg.lightHint": "Réduit la consommation GPU au détriment de la qualité.",
+    "up.lsfg.lightHint": "Réduit la consommation GPU au détriment de la qualité",
+    "up.fg.hdr": "HDR",
+    "up.fg.hdrHint": "Affiche le HDR du jeu. Si le rendu est mauvais, désactivez-le",
     "up.lsfg.flowScale": "Échelle de flux",
     "up.lsfg.flowScale.performance": "Plus de performances",
     "up.lsfg.flowScale.quality": "Plus de qualité",
-    "up.lsfg.flowScaleHint": "Plus à droite : image plus nette, mais plus de charge GPU.",
+    "up.lsfg.flowScaleHint": "Plus à droite : image plus nette, mais plus de charge GPU",
     "up.overlay.configured": "Configuré",
     "up.overlay.active": "{provider} actif",
     "up.overlay.profile": "Profil {profile}",
@@ -10105,7 +10076,6 @@ const fr$4 = {
     "up.lsfg.flow.manual": "Manuel",
     "up.lsfg.flow.fastest": "La plus fluide",
     "up.lsfg.flow": "Qualité de génération",
-    "up.mako.identity": "Plusieurs raccourcis pointent vers le même jeu. Panel de Control conserve leurs paramètres et ne modifie pas cette configuration partagée.",
     "up.mako.mode": "Mode",
     "up.mako.fixed": "Multiplicateur fixe",
     "up.mako.adaptive": "FPS cible",
@@ -10120,8 +10090,8 @@ const fr$4 = {
     "up.mako.fgMode.extra-performance": "Performance extrême",
     "up.mako.restart": "Redémarrez le jeu pour appliquer ces changements.",
     "up.launch.preserved": "Les options de lancement qui ne sont pas gérées par Panel de Control ont été conservées.",
+    "up.launch.repaired": "Il manquait quelque chose pour générer les images. Panel de Control l'a remis en place.",
     "up.helix.foreign": "Installé en dehors de Panel de Control",
-    "up.mako.foreignProfile": "Un profil MAKO externe a été détecté. Il est conservé et ne peut pas être contrôlé ici.",
     "up.fg.pick.mako": "MAKO",
     "up.fg.pick.lsfg": "Lossless Scaling",
     "up.fg.pick.game": "OptiScaler",
@@ -10135,7 +10105,7 @@ const fr$4 = {
     "up.ini.default": "par défaut",
     "up.mako.scaling.factor": "Facteur de mise à l’échelle",
     "up.mako.scaling.hint": "Réduisez la résolution du jeu. Un facteur plus élevé agrandit davantage l’image.",
-    "up.mako.scaling.mixed": "Un upscaler installé manuellement a été détecté. Retirez-le avant d’activer Mako.",
+    "up.mako.scaling.mixed": "HelixSR a été installé avec son propre programme. Retirez-le depuis celui-ci avant d’activer Mako.",
     "up.image.sharpness": "Netteté",
     "up.image.amount": "Intensité",
     "up.image.int8": "Accélération INT8",
@@ -10157,7 +10127,7 @@ const fr$4 = {
     "up.phase.unpack": "Préparation de HelixSR",
     "up.helix.needsFsr31": "{name} ne fonctionne que dans les jeux avec FSR 3.1",
     "up.steamMachine.helix": "En 4K sur la Steam Machine, HelixSR tourne à moins de la moitié des FPS de FSR 4 avec OptiScaler et remplit presque la mémoire vidéo : le jeu peut planter",
-    "up.steamMachine.native": "En 4K sur la Steam Machine, la qualité Native remplit presque la mémoire vidéo et le jeu peut planter. Équilibré ou Performance laissent de la marge",
+    "up.steamMachine.native": "En 4K sur la Steam Machine, la qualité Native remplit presque la mémoire vidéo et le jeu peut planter. Utilisez le mode 'Équilibré' ou 'Performance' si cela vous arrive",
     "up.notice.dlssRemoved": "Depuis sa dernière mise à jour, ce jeu ne propose plus DLSS et OptiScaler ne peut pas remplacer sa mise à l'échelle. Une solution est en cours de recherche",
     "up.notice.rdr2Dx12": "Dans Paramètres → Graphismes, réglez l'API graphique sur DirectX 12 et activez AMD FSR 2.",
     "up.notice.warframeDx12": "Warframe s'ouvre en DirectX 11, où il se ferme avec l'upscaler. Dans son launcher, ouvrez Settings et mettez Graphics API sur DirectX 12, puis dans Options → Video du jeu, mettez Upscaling Method sur DLSS",
@@ -13407,10 +13377,10 @@ const es$3 = {
     "up.launcher.lutris": "Juego de Lutris: Panel guarda los ajustes en Lutris",
     "up.launcher.portproton": "Juego de PortProton: los ajustes se guardan en PortProton",
     "up.lsfg.armNoLayer": "En ARM64 no hay capa lsfg-vk instalable. Instala antes la capa Vulkan nativa v1",
-    "up.lsfg.foreign": "Lossless Scaling ya lo configura otra herramienta",
     "up.lsfg.restart": "Reinicia el juego para activarlo",
     "up.lsfg4.waiting": "Tu Lossless Scaling aún no trae LSFG 4: funciona LSFG 3.1 hasta que Steam lo actualice.",
     "up.lsfg.makoScaling": "Con el escalado de Mako puede dar fallos. Si te pasa, genera también con Mako.",
+    "up.lsfg4.intel": "En gráficas Intel puede bajar mucho los FPS. Mako o Lossless Scaling 3.1 van mejor",
     "up.lsfg.launchFailed": "No se pudieron guardar las opciones de lanzamiento",
     "up.lsfg.flow.quality": "Calidad",
     "up.lsfg.flow.balanced": "Equilibrado",
@@ -13470,7 +13440,6 @@ const es$3 = {
     "up.fg.xemfg.arcOnly": "XeMFG ×3/×4 requiere Intel Arc y DirectX 12. Usa ventana sin bordes; el multiplicador elegido no verifica los frames generados.",
     "up.fg.xemfg.maxObserved": "XeFG anunció un máximo de ×{maximum}; solicitaste ×{requested}. No mide los frames presentados.",
     "up.lsfg.multiplier": "Multiplicador",
-    "up.lsfg.adopt": "Gestionarlo desde Panel de Control",
     "up.lsfg.restore": "Volver a la configuración anterior",
     "up.quality.native": "Nativa",
     "up.state.none": "Sin escalador de Panel de Control",
@@ -13489,7 +13458,7 @@ const es$3 = {
     "up.sub.usesBetter": "Usa {name}, se puede mejorar",
     "up.sub.foreign": "OptiScaler instalado a mano",
     "up.foreign.title": "Ya tiene un OptiScaler que no es de Panel de Control",
-    "up.foreign.body": "Panel de Control no lo toca. Puedes cambiarlo por el suyo, que se configura desde aquí y se quita con un toque.",
+    "up.foreign.body": "Al activar un escalador aquí, Panel de Control lo cambia por el suyo y guarda una copia del que había.",
     "up.play.title": "Durante la partida",
     "up.play.fps": "Mostrar FPS de OptiScaler",
     "up.play.compare": "Comparar escaladores",
@@ -13603,20 +13572,14 @@ const es$3 = {
     "up.recipe.automatic.luma": "Se instalará Luma para este juego",
     "up.recipe.windowsComponents": "Falta Visual C++ 2022 en el juego y Luma no carga sin él",
     "up.recipe.windowsComponentsTool": "Falta Visual C++ 2022 en el juego y no pude instalarlo. Instala protontricks y reintenta",
-    "up.mako.foreign": "Este juego usa Mako con otra configuración (la del plugin de MAKO), que no es compatible con Panel de Control.",
-    "up.mako.foreignHdr": "El HDR de este juego viene de ese plugin.",
-    "up.mako.usePanel": "Usar Panel de Control",
-    "up.mako.hdr": "HDR",
-    "up.mako.hdrHint": "Muestra el HDR del juego a través de Mako. Si se ve mal, desactívalo.",
     "up.mako.shaders": "Shaders de Mako",
-    "up.mako.shadersHint": "Activa los efectos visuales al reiniciar el juego.",
+    "up.mako.shadersHint": "Activa los efectos visuales al reiniciar el juego",
     "up.mako.shadersCloseGame": "Cierra el juego para preparar los efectos visuales.",
     "up.mako.shaders.effect": "Efecto",
     "up.mako.shaders.vibrance": "Vibrancia",
     "up.mako.shaders.clarity": "Claridad",
     "up.mako.shaders.sepia": "Sepia",
     "up.mako.shaders.monochrome": "Blanco y negro",
-    "up.mako.leftover.clear": "Quitar la configuración del plugin de MAKO",
     "up.recipe.blocked": "Falta una receta compatible para preparar este juego",
     "up.phase.dependencies": "Preparando dependencias del juego",
     "up.error.fg_route_unavailable": "Esta ruta de generación de frames no está disponible",
@@ -13740,13 +13703,14 @@ const es$3 = {
     "up.error.external_failed": "No se pudieron mover los archivos del mod",
     "up.error.external_half_moved": "Solo se movió una parte del mod. Libera espacio e inténtalo de nuevo",
     "up.error.external_conflict": "Hay archivos nuevos en su lugar. La copia se conserva.",
-    "up.foreign.adopt": "Cambiarlo por el de Panel de Control",
     "up.lsfg.light": "Modo rendimiento",
-    "up.lsfg.lightHint": "Reduce el consumo de GPU a cambio de calidad.",
+    "up.lsfg.lightHint": "Reduce el consumo de GPU a cambio de calidad",
+    "up.fg.hdr": "HDR",
+    "up.fg.hdrHint": "Muestra el HDR del juego. Si se ve mal, desactívalo",
     "up.lsfg.flowScale": "Escala de flujo",
     "up.lsfg.flowScale.performance": "Más rendimiento",
     "up.lsfg.flowScale.quality": "Más calidad",
-    "up.lsfg.flowScaleHint": "Más a la derecha: imagen más nítida, pero más carga para la GPU.",
+    "up.lsfg.flowScaleHint": "Más a la derecha: imagen más nítida, pero más carga para la GPU",
     "up.overlay.configured": "Configurado",
     "up.overlay.active": "{provider} activo",
     "up.overlay.profile": "Perfil {profile}",
@@ -13759,7 +13723,6 @@ const es$3 = {
     "up.lsfg.flow.manual": "Manual",
     "up.lsfg.flow.fastest": "Más rápido",
     "up.lsfg.flow": "Calidad de generación",
-    "up.mako.identity": "Hay varios accesos al mismo juego. Panel de Control conserva sus parámetros y no modifica esta configuración compartida.",
     "up.mako.mode": "Modo",
     "up.mako.fixed": "Multiplicador fijo",
     "up.mako.adaptive": "FPS objetivo",
@@ -13774,8 +13737,8 @@ const es$3 = {
     "up.mako.fgMode.extra-performance": "Rendimiento extra",
     "up.mako.restart": "Reinicia el juego para aplicar estos cambios.",
     "up.launch.preserved": "Se han conservado las opciones de lanzamiento que no pertenecen a Panel de Control.",
+    "up.launch.repaired": "Faltaba algo para que se generen los frames. Panel de Control ya lo ha repuesto.",
     "up.helix.foreign": "Instalado fuera de Panel de Control",
-    "up.mako.foreignProfile": "Se ha encontrado un perfil externo de MAKO. Se conserva y no se puede controlar desde aquí.",
     "up.fg.pick.mako": "MAKO",
     "up.fg.pick.lsfg": "Lossless Scaling",
     "up.fg.pick.game": "OptiScaler",
@@ -13790,7 +13753,7 @@ const es$3 = {
     "up.ini.default": "por defecto",
     "up.mako.scaling.factor": "Factor de escalado",
     "up.mako.scaling.hint": "Baja la resolución del juego. Un factor mayor amplía más la imagen.",
-    "up.mako.scaling.mixed": "Hay un escalador instalado manualmente. Retíralo antes de activar Mako.",
+    "up.mako.scaling.mixed": "HelixSR está instalado con su propio programa. Quítalo desde allí antes de activar Mako.",
     "up.image.sharpness": "Nitidez",
     "up.image.amount": "Intensidad",
     "up.image.int8": "Aceleración INT8",
@@ -13812,7 +13775,7 @@ const es$3 = {
     "up.phase.unpack": "Preparando HelixSR",
     "up.helix.needsFsr31": "{name} solo sirve en juegos con FSR 3.1",
     "up.steamMachine.helix": "A 4K en la Steam Machine, HelixSR va a menos de la mitad de FPS que FSR 4 con OptiScaler y casi llena la memoria de vídeo: el juego puede cerrarse",
-    "up.steamMachine.native": "A 4K en la Steam Machine, la calidad Nativa casi llena la memoria de vídeo y el juego puede cerrarse. Equilibrado o Rendimiento dejan margen",
+    "up.steamMachine.native": "A 4K en la Steam Machine, la calidad Nativa casi llena la memoria de vídeo y el juego puede cerrarse. Usa el modo 'Equilibrado' o 'Rendimiento' si te ocurre",
     "up.notice.dlssRemoved": "Tras su última actualización, este juego ya no ofrece DLSS y OptiScaler no puede sustituir su escalado. Se está buscando una solución",
     "up.notice.rdr2Dx12": "En Ajustes → Gráficos, pon la API de gráficos en DirectX 12 y activa AMD FSR 2.",
     "up.notice.warframeDx12": "Warframe se abre en DirectX 11, y ahí se cierra con el escalador. En su launcher, abre Settings y pon Graphics API en DirectX 12; después, en Options → Video del juego, pon Upscaling Method en DLSS",
@@ -15554,10 +15517,10 @@ const en$3 = {
     "up.launcher.lutris": "Lutris game: Panel saves the settings in Lutris",
     "up.launcher.portproton": "PortProton game: the settings are saved in PortProton",
     "up.lsfg.armNoLayer": "No installable lsfg-vk layer on ARM64. Install the native v1 Vulkan layer first",
-    "up.lsfg.foreign": "Another tool already sets up Lossless Scaling",
     "up.lsfg.restart": "Restart the game to turn it on",
     "up.lsfg4.waiting": "Your Lossless Scaling doesn't have LSFG 4 yet: LSFG 3.1 runs until Steam updates it.",
     "up.lsfg.makoScaling": "With Mako's scaling this can misbehave. If it does, generate with Mako too.",
+    "up.lsfg4.intel": "On Intel graphics it can lower FPS a lot. Mako or Lossless Scaling 3.1 run better",
     "up.lsfg.launchFailed": "The launch options could not be saved",
     "up.lsfg.flow.quality": "Quality",
     "up.lsfg.flow.balanced": "Balanced",
@@ -15617,7 +15580,6 @@ const en$3 = {
     "up.fg.xemfg.arcOnly": "XeMFG ×3/×4 requires Intel Arc and DirectX 12. Use borderless mode; the selected multiplier does not verify generated frames.",
     "up.fg.xemfg.maxObserved": "XeFG reported a maximum of ×{maximum}; you requested ×{requested}. This does not measure presented frames.",
     "up.lsfg.multiplier": "Multiplier",
-    "up.lsfg.adopt": "Manage it from Panel de Control",
     "up.lsfg.restore": "Go back to the previous setup",
     "up.quality.native": "Native",
     "up.state.none": "No Panel de Control upscaler",
@@ -15636,7 +15598,7 @@ const en$3 = {
     "up.sub.usesBetter": "Uses {name}, can be improved",
     "up.sub.foreign": "OptiScaler installed by hand",
     "up.foreign.title": "It already has an OptiScaler that isn't from Panel de Control",
-    "up.foreign.body": "Panel de Control leaves it alone. You can swap it for its own, which is set up from here and removed in one tap.",
+    "up.foreign.body": "When you activate an upscaler here, Panel de Control swaps it for its own and keeps a copy of the one it had.",
     "up.play.title": "While playing",
     "up.play.fps": "Show OptiScaler's FPS",
     "up.play.compare": "Compare upscalers",
@@ -15750,20 +15712,14 @@ const en$3 = {
     "up.recipe.automatic.luma": "Luma will be installed for this game",
     "up.recipe.windowsComponents": "Visual C++ 2022 is missing for the game and Luma won't load without it",
     "up.recipe.windowsComponentsTool": "Visual C++ 2022 is missing for the game and I couldn't install it. Install protontricks and try again",
-    "up.mako.foreign": "This game uses Mako with another setup (the MAKO plugin's), which is not compatible with Panel de Control.",
-    "up.mako.foreignHdr": "This game's HDR comes from that plugin.",
-    "up.mako.usePanel": "Use Panel de Control",
-    "up.mako.hdr": "HDR",
-    "up.mako.hdrHint": "Shows the game's HDR through Mako. If it looks wrong, turn it off.",
     "up.mako.shaders": "Mako shaders",
-    "up.mako.shadersHint": "Enables visual effects after restarting the game.",
+    "up.mako.shadersHint": "Enables visual effects after restarting the game",
     "up.mako.shadersCloseGame": "Close the game to prepare visual effects.",
     "up.mako.shaders.effect": "Effect",
     "up.mako.shaders.vibrance": "Vibrance",
     "up.mako.shaders.clarity": "Clarity",
     "up.mako.shaders.sepia": "Sepia",
     "up.mako.shaders.monochrome": "Black and white",
-    "up.mako.leftover.clear": "Remove the MAKO plugin's setup",
     "up.recipe.blocked": "A compatible recipe is needed to prepare this game",
     "up.phase.dependencies": "Preparing game dependencies",
     "up.error.fg_route_unavailable": "This frame generation route is unavailable",
@@ -15887,13 +15843,14 @@ const en$3 = {
     "up.error.external_failed": "The mod's files could not be moved",
     "up.error.external_half_moved": "Only part of the mod was moved. Free up space and try again",
     "up.error.external_conflict": "There are new files in its place. The copy is kept.",
-    "up.foreign.adopt": "Swap it for Panel de Control's",
     "up.lsfg.light": "Performance mode",
-    "up.lsfg.lightHint": "Reduces GPU usage at the cost of quality.",
+    "up.lsfg.lightHint": "Reduces GPU usage at the cost of quality",
+    "up.fg.hdr": "HDR",
+    "up.fg.hdrHint": "Shows the game's HDR. If it looks wrong, turn it off",
     "up.lsfg.flowScale": "Flow scale",
     "up.lsfg.flowScale.performance": "More performance",
     "up.lsfg.flowScale.quality": "More quality",
-    "up.lsfg.flowScaleHint": "Further right: sharper image, but more GPU load.",
+    "up.lsfg.flowScaleHint": "Further right: sharper image, but more GPU load",
     "up.overlay.configured": "Configured",
     "up.overlay.active": "{provider} active",
     "up.overlay.profile": "Profile {profile}",
@@ -15906,7 +15863,6 @@ const en$3 = {
     "up.lsfg.flow.manual": "Manual",
     "up.lsfg.flow.fastest": "Fastest",
     "up.lsfg.flow": "Generation quality",
-    "up.mako.identity": "There are multiple shortcuts to the same game. Panel de Control preserves their parameters and does not modify this shared configuration.",
     "up.mako.mode": "Mode",
     "up.mako.fixed": "Fixed multiplier",
     "up.mako.adaptive": "Target FPS",
@@ -15921,8 +15877,8 @@ const en$3 = {
     "up.mako.fgMode.extra-performance": "Extra performance",
     "up.mako.restart": "Restart the game to apply these changes.",
     "up.launch.preserved": "Launch options not owned by Panel de Control have been preserved.",
+    "up.launch.repaired": "Something needed to generate frames was missing. Panel de Control has put it back.",
     "up.helix.foreign": "Installed outside Panel de Control",
-    "up.mako.foreignProfile": "An external MAKO profile was found. It is preserved and cannot be controlled here.",
     "up.fg.pick.mako": "MAKO",
     "up.fg.pick.lsfg": "Lossless Scaling",
     "up.fg.pick.game": "OptiScaler",
@@ -15937,7 +15893,7 @@ const en$3 = {
     "up.ini.default": "default",
     "up.mako.scaling.factor": "Scaling factor",
     "up.mako.scaling.hint": "Lower the game resolution. A higher factor enlarges the image more.",
-    "up.mako.scaling.mixed": "A manually installed upscaler was detected. Remove it before activating Mako.",
+    "up.mako.scaling.mixed": "HelixSR was installed with its own program. Remove it there before activating Mako.",
     "up.image.sharpness": "Sharpness",
     "up.image.amount": "Amount",
     "up.image.int8": "INT8 acceleration",
@@ -15959,7 +15915,7 @@ const en$3 = {
     "up.phase.unpack": "Getting HelixSR ready",
     "up.helix.needsFsr31": "{name} only works in games with FSR 3.1",
     "up.steamMachine.helix": "At 4K on the Steam Machine, HelixSR runs at under half the frame rate of FSR 4 with OptiScaler and nearly fills video memory: the game can crash",
-    "up.steamMachine.native": "At 4K on the Steam Machine, Native quality nearly fills video memory and the game can crash. Balanced or Performance leave room",
+    "up.steamMachine.native": "At 4K on the Steam Machine, Native quality nearly fills video memory and the game can crash. Use 'Balanced' or 'Performance' mode if it happens to you",
     "up.notice.dlssRemoved": "Since its latest update, this game no longer offers DLSS and OptiScaler can't replace its upscaling. A solution is being worked on",
     "up.notice.rdr2Dx12": "In Settings → Graphics, set the graphics API to DirectX 12 and turn on AMD FSR 2.",
     "up.notice.warframeDx12": "Warframe opens in DirectX 11, where it quits with the upscaler. In its launcher, open Settings and set Graphics API to DirectX 12, then in the game's Options → Video set Upscaling Method to DLSS",
@@ -17859,6 +17815,8 @@ function LuZoomOut (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"path","attr":{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"},"child":[]},{"tag":"path","attr":{"d":"m9 12 2 2 4-4"},"child":[]}]})(props);
 }function LuShieldAlert (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"path","attr":{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"},"child":[]},{"tag":"path","attr":{"d":"M12 8v4"},"child":[]},{"tag":"path","attr":{"d":"M12 16h.01"},"child":[]}]})(props);
+}function LuShare2 (props) {
+  return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"circle","attr":{"cx":"18","cy":"5","r":"3"},"child":[]},{"tag":"circle","attr":{"cx":"6","cy":"12","r":"3"},"child":[]},{"tag":"circle","attr":{"cx":"18","cy":"19","r":"3"},"child":[]},{"tag":"line","attr":{"x1":"8.59","x2":"15.42","y1":"13.51","y2":"17.49"},"child":[]},{"tag":"line","attr":{"x1":"15.41","x2":"8.59","y1":"6.51","y2":"10.49"},"child":[]}]})(props);
 }function LuShapes (props) {
   return GenIcon({"attr":{"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","strokeWidth":"2","strokeLinecap":"round","strokeLinejoin":"round"},"child":[{"tag":"path","attr":{"d":"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"},"child":[]},{"tag":"rect","attr":{"x":"3","y":"14","width":"7","height":"7","rx":"1"},"child":[]},{"tag":"circle","attr":{"cx":"17.5","cy":"17.5","r":"3.5"},"child":[]}]})(props);
 }function LuSettings (props) {
@@ -18270,11 +18228,11 @@ const THEME_SIZE_TOKENS = {
 };
 const THEME_LABEL_TRANSFORM = "--pdc-theme-label-transform";
 const LABEL_TRANSFORMS = ["none", "uppercase", "capitalize", "lowercase"];
-const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const HEX$1 = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const FUNCTIONAL = /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\)$/i;
 function parseThemeColor(value) {
     const v = (value ?? "").trim();
-    return HEX.test(v) || FUNCTIONAL.test(v) ? v : null;
+    return HEX$1.test(v) || FUNCTIONAL.test(v) ? v : null;
 }
 function parseThemeRadius(value) {
     const m = /^(\d{1,2}(?:\.\d+)?)(?:px)?$/.exec((value ?? "").trim());
@@ -18376,7 +18334,7 @@ function subscribeThemeTokens(cb) {
 
 // PdC UI design tokens - the shared visual language for every Panel de Control screen.
 // Keep this lightweight (no CSS-in-JS lib): plain objects consumed via inline styles.
-const color = {
+const color$1 = {
     surface: "#060608",
     surfaceRaised: "#0c0c10",
     hairline: "rgba(255,255,255,0.06)",
@@ -18410,16 +18368,16 @@ const color = {
 const radius = { sm: 8, md: 14};
 // Surfaces, text, radii and selection can be restyled by the active CSS Loader theme
 // (./system/themeTokens); the values above stay Panel's own look.
-const themedColor = Object.create(color, {
-    surface: { enumerable: true, get: () => themeColorOverride("surface") ?? color.surface },
-    surfaceRaised: { enumerable: true, get: () => themeColorOverride("surfaceRaised") ?? color.surfaceRaised },
-    hairline: { enumerable: true, get: () => themeColorOverride("hairline") ?? color.hairline },
+const themedColor = Object.create(color$1, {
+    surface: { enumerable: true, get: () => themeColorOverride("surface") ?? color$1.surface },
+    surfaceRaised: { enumerable: true, get: () => themeColorOverride("surfaceRaised") ?? color$1.surfaceRaised },
+    hairline: { enumerable: true, get: () => themeColorOverride("hairline") ?? color$1.hairline },
     // The edge of a card, tile or idle chip; dividers and gauge tracks keep `hairline`.
     outline: { enumerable: true, get: () => themeColorOverride("outline") ?? themedColor.hairline },
-    textPrimary: { enumerable: true, get: () => themeColorOverride("textPrimary") ?? color.textPrimary },
-    textMuted: { enumerable: true, get: () => themeColorOverride("textMuted") ?? color.textMuted },
-    onAccent: { enumerable: true, get: () => themeColorOverride("onAccent") ?? color.onAccent },
-    selectedFill: { enumerable: true, get: () => themeColorOverride("selectedFill") ?? color.accent },
+    textPrimary: { enumerable: true, get: () => themeColorOverride("textPrimary") ?? color$1.textPrimary },
+    textMuted: { enumerable: true, get: () => themeColorOverride("textMuted") ?? color$1.textMuted },
+    onAccent: { enumerable: true, get: () => themeColorOverride("onAccent") ?? color$1.onAccent },
+    selectedFill: { enumerable: true, get: () => themeColorOverride("selectedFill") ?? color$1.accent },
     selectedText: { enumerable: true, get: () => themeColorOverride("selectedText") ?? themedColor.textPrimary },
     focusFill: { enumerable: true, get: () => themeColorOverride("focusFill") ?? themedColor.selectedFill },
 });
@@ -24814,8 +24772,11 @@ function tokenize(s) {
 const SHELL_OPS_RE = /[;&|`<>$]|\$\(/;
 /** A token whose symbols are all quoted or escaped as sh reads them, such as "Ratchet & Clank.iso". */
 const LITERAL_TOKEN_RE = /^(?:'[^']*'|"(?:[^"`$\\]|\\.)*"|\\.|[^'"\\;&|`<>$])*$/;
+/** `$HOME` or `${XDG_DATA_HOME}`: the shell expands it wherever the token ends up. */
+const VARIABLE_RE = /\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})/g;
 function hasShellOperators(tokens, argsFrom) {
-    return tokens.some((token, index) => {
+    return tokens.some((written, index) => {
+        const token = index < argsFrom ? written.replace(VARIABLE_RE, "") : written;
         if (index >= argsFrom)
             return SHELL_OPS_RE.test(token) && !LITERAL_TOKEN_RE.test(token);
         const wine = /^WINEDLLOVERRIDES=(["'])[a-zA-Z0-9_.*=,;\s-]*\1$/.test(token);
@@ -24850,6 +24811,17 @@ function unreadableCause(launch, appid) {
     }
     const names = parsed.envs.map((entry) => entry.name);
     return new Set(names).size !== names.length ? "repeated_variable" : "other";
+}
+/** The launch options with these exact words changed, for a string parse() refuses; null when one of them isn't there once. */
+function replaceWords(launch, words) {
+    let rest = launch;
+    for (const [word, next] of words) {
+        const parts = rest.split(new RegExp(`(?<=^|\\s)${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s+|$)`));
+        if (parts.length !== 2)
+            return null;
+        rest = parts.join(next && parts[1] ? `${next} ` : next);
+    }
+    return rest;
 }
 function parse$2(str, appid) {
     const raw = str ?? "";
@@ -24929,6 +24901,20 @@ function serialize(p) {
         parts.push(COMMAND);
     parts.push(...p.suffix);
     return parts.join(" ");
+}
+/** How launch options are put together, with none of their text, for the diary. */
+function launchShape(launch, appid) {
+    if (!launch.trim())
+        return "empty";
+    const parsed = parse$2(launch, appid);
+    if (parsed.malformed)
+        return unreadableCause(launch, appid);
+    const command = !parsed.hasCommand ? "no_command" : shortcutLaunch(launch) !== launch ? "command_first" : "command";
+    return `${command} env=${parsed.envs.length} wrappers=${parsed.wrappers.length} args=${parsed.suffix.length}`;
+}
+/** Steam doesn't start a shortcut whose options begin with %command%; there it means the same as leaving it out. */
+function shortcutLaunch(launch) {
+    return launch.replace(/^\s*%command%(?:\s+|$)/, "");
 }
 // ---- Immutable token primitives (the catalog composes with these) ----------
 function getEnv(p, name) {
@@ -26459,6 +26445,26 @@ function withUpscalerRpcDeadline(result) {
 function equal(a, b) {
     return a.length === b.length && a.every((value, i) => value === b[i]);
 }
+const KNOWN_WRAPPERS = ["env", "gamemoderun", "mangohud", "gamescope", "prime-run", "obs-gamecapture", "obs-vkcapture", "strangle", "libstrangle", "taskset", "nice", "ionice", "chrt", "systemd-inhibit", "bash", "sh", "lsfg", "mako-run", "game-performance", "gamemode", "dlss-swapper", "zink-run", "nvidia-offload"];
+const INTERPRETER = /^(?:\/(?:usr\/)?bin\/)?(?:ba|z|da)?sh$/;
+const looksRunnable = (token) => (/[/~$=]/.test(token) && !/\.(?:toml|conf|json|ini|cfg|ya?ml|txt|log)["']?$/i.test(token)) || KNOWN_WRAPPERS.includes(token);
+/** The wrappers without the ones that match nor their options. A bare word after `--option` is its value: left behind,
+ *  it would be run as a program and the game would not start; so would the game itself after a `bash` left alone. */
+function withoutWrappers(wrappers, matches) {
+    let dropping = false;
+    return wrappers.filter((token, at) => {
+        if (INTERPRETER.test(token) && at + 1 < wrappers.length && matches(wrappers[at + 1]))
+            return false;
+        if (dropping && token === "--") {
+            // What follows is another program, not an option of the one that goes.
+            dropping = false;
+            return false;
+        }
+        const value = dropping && /^--?[^=]+$/.test(wrappers[at - 1] ?? "") && !looksRunnable(token);
+        dropping = matches(token) || (dropping && (token.startsWith("-") || value));
+        return !dropping;
+    });
+}
 /** Takes out the wrappers Panel added wherever they now sit; one the user gave its own options stays theirs. */
 function withoutOwnedWrappers(current, added) {
     let wrappers = [...current];
@@ -26487,11 +26493,37 @@ function assign(parsed, name, value) {
         return setEnv(parsed, name, value);
     return { ...parsed, envs: parsed.envs.map((e) => e.name === name ? { name, value } : e) };
 }
+/** A variable written twice reaches the game with its last value: only that one is left to work on. */
+function lastValues(parsed, names) {
+    const wanted = new Set(names);
+    return { ...parsed, envs: parsed.envs.filter((entry, at) => !wanted.has(entry.name) || !parsed.envs.slice(at + 1).some((later) => later.name === entry.name)) };
+}
 function validEnv(name, value) {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))
         return false;
     const parsed = parse$2(`${name}=${value} %command%`);
     return !parsed.malformed && parsed.envs.length === 1 && parsed.envs[0].value === value && !parsed.wrappers.length && !parsed.suffix.length;
+}
+/** A list the user already fills keeps what it had: Panel's go after. */
+const LAYER_LIST = "VK_LOADER_LAYERS_ENABLE";
+function joined(name, before, applied) {
+    if (name !== LAYER_LIST || !before)
+        return applied;
+    const had = before.replace(/["']/g, "").split(",");
+    const value = [before, ...applied.split(",").filter((layer) => !had.includes(layer))].join(",");
+    return validEnv(name, value) ? value : applied;
+}
+/** That list, edited by the user since, without what Panel added; `undefined` when nothing of Panel's is in it. */
+function separated({ name, before, applied }, current) {
+    if (name !== LAYER_LIST || current === null)
+        return undefined;
+    const items = (value) => (value ?? "").replace(/["']/g, "").split(",").filter(Boolean);
+    const had = items(before), added = items(applied).filter((layer) => !had.includes(layer));
+    const left = items(current).filter((layer) => !added.includes(layer));
+    if (left.length === items(current).length)
+        return undefined;
+    const value = left.join(",");
+    return !value ? null : validEnv(name, value) ? value : undefined;
 }
 function validWrapper(token, appid) {
     const parsed = parse$2(`${token} %command%`, appid);
@@ -26500,8 +26532,7 @@ function validWrapper(token, appid) {
 const GE_OVERLAP_KEYS = ["PROTON_FSR4_UPGRADE", "PROTON_MLFG_UPGRADE"];
 function readableGeLaunch(launch, requested, appid) {
     const parsed = parse$2(launch, appid);
-    return !parsed.malformed && requested.every((key) => parsed.envs.filter((entry) => entry.name === key).length <= 1
-        && !parsed.wrappers.some((token) => token.includes(`${key}=`)));
+    return !parsed.malformed && requested.every((key) => !parsed.wrappers.some((token) => token.includes(`${key}=`)));
 }
 function geUpgradesFor(choice) {
     const keys = [];
@@ -26516,7 +26547,7 @@ function geActive(value) {
     return value !== null && !/^(?:0|(["'])0?\1)?$/.test(value);
 }
 function geOverlaps(launch, requested, previous, appid) {
-    const parsed = parse$2(launch, appid);
+    const parsed = lastValues(parse$2(launch, appid), requested);
     return requested.flatMap((name) => {
         const current = getEnv(parsed, name);
         const prior = previous?.env.find((entry) => entry.name === name && entry.applied === current);
@@ -26540,8 +26571,9 @@ function geLaunchOverlay(launch, desired, previous, plan, appid) {
 /** Receipts persist private ownership intent; they do not prove Steam applied a write. Never include them in diagnostics. */
 function planLaunchOverlay(launch, desired, previous, restoreEnv = [], appid, restoreMissing = false) {
     let parsed = parse$2(launch, appid);
-    if (parsed.malformed || new Set(parsed.envs.map((e) => e.name)).size !== parsed.envs.length)
+    if (parsed.malformed)
         return null;
+    parsed = lastValues(parsed, [...Object.keys(desired.env ?? {}), ...[...(previous?.env ?? []), ...restoreEnv].map((entry) => entry.name)]);
     // Executable replacement needs its environment before %command%. Unifideck places it after the game ID.
     if (appid === SKYRIM_STEAM_APP_ID && parsed.envAfter && (desired.env?.PDC_LAUNCH_EXE || desired.wrappers?.includes(SKSE_WRAPPER)))
         return null;
@@ -26552,20 +26584,35 @@ function planLaunchOverlay(launch, desired, previous, restoreEnv = [], appid, re
     if (previous) {
         if (previous.version !== 1 || previous.env.some((e) => !validEnv(e.name, e.applied) || (e.before !== null && !validEnv(e.name, e.before))))
             return null;
+        // A change cut short may have left the options as they were before it: Panel's, with the values of then. Once any of
+        // the new ones is there, an old value is the user's.
+        const written = parsed;
+        const then = previous.pending ? Object.values(previous.parts ?? {}) : [];
+        const arrived = previous.env.some(({ name, before, applied }) => before !== applied && !then.some(({ env }) => env[name] === applied) && getEnv(written, name) === applied);
         for (const entry of previous.env) {
             const current = getEnv(parsed, entry.name);
-            if (current === entry.applied)
+            const interrupted = !arrived && then.some(({ env }) => env[entry.name] === current);
+            const left = separated(entry, current);
+            if (current === entry.applied || interrupted)
                 parsed = assign(parsed, entry.name, entry.before);
+            else if (left !== undefined)
+                parsed = assign(parsed, entry.name, left);
             else if (restoreMissing && current === null && entry.before === null && desired.env?.[entry.name] !== undefined)
                 restoredMissing++;
             else if (!previous.pending || current !== entry.before)
                 preserved.env.push(entry.name);
         }
-        if (previous.wrappers.added.length) {
+        if (previous.wrappers.added.length || previous.wrappers.before.length > previous.wrappers.applied.length) {
             if (equal(parsed.wrappers, previous.wrappers.applied))
                 parsed = { ...parsed, wrappers: [...previous.wrappers.before] };
             else {
-                const { wrappers, customized, missing } = withoutOwnedWrappers(parsed.wrappers, previous.wrappers.added);
+                const { wrappers: left, customized, missing } = withoutOwnedWrappers(parsed.wrappers, previous.wrappers.added);
+                // Another tool's wrapper Panel had retired comes back even if the user has touched the options since.
+                // Not next to Panel's own of the same kind, which now does that job.
+                const retired = previous.wrappers.before.filter((token) => !previous.wrappers.applied.includes(token));
+                const back = withoutWrappers(retired, (token) => !token.startsWith("-")
+                    && left.some((other) => wrapperFamily(other, appid) === wrapperFamily(token, appid)));
+                const wrappers = [...back, ...left];
                 parsed = { ...parsed, wrappers };
                 preserved.wrappers.push(...customized);
                 for (const token of missing) {
@@ -26577,7 +26624,10 @@ function planLaunchOverlay(launch, desired, previous, restoreEnv = [], appid, re
             }
         }
     }
-    const receipt = { version: 1, env: [], wrappers: { before: [...parsed.wrappers], applied: [], added: [] } };
+    const replaces = (token) => !!desired.replaceWrappers?.includes(wrapperFamily(token, appid));
+    preserved.wrappers = preserved.wrappers.filter((token) => !replaces(token));
+    const receipt = { version: 1, env: [], wrappers: { before: withoutWrappers(parsed.wrappers, (token) => replaces(token) && !!desired.ownWrapper?.(token)), applied: [], added: [] } };
+    parsed = { ...parsed, wrappers: withoutWrappers(parsed.wrappers, replaces) };
     for (const entry of restoreEnv) {
         const { name, before, applied } = entry;
         if (!validEnv(name, applied) || (before !== null && !validEnv(name, before)))
@@ -26592,13 +26642,20 @@ function planLaunchOverlay(launch, desired, previous, restoreEnv = [], appid, re
         parsed = assign(parsed, name, applied);
         receipt.env.push(entry);
     }
-    for (const [name, applied] of Object.entries(desired.env ?? {})) {
-        if (preserved.env.includes(name))
+    const unowned = parsed;
+    for (const [name, wanted] of Object.entries(desired.env ?? {})) {
+        const replace = desired.replaceEnv?.includes(name);
+        if (preserved.env.includes(name)) {
+            if (!replace)
+                continue;
+            preserved.env = preserved.env.filter((kept) => kept !== name);
+        }
+        const found = getEnv(parsed, name);
+        const before = found !== null && desired.ownEnv?.(name, found, (other) => getEnv(unowned, other)) ? null : found;
+        const applied = joined(name, before, wanted);
+        if (found === applied && before !== null && !replace)
             continue;
-        const before = getEnv(parsed, name);
-        if (before === applied)
-            continue;
-        if (before !== null && !desired.replaceEnv?.includes(name)) {
+        if (before !== null && !replace) {
             preserved.env.push(name);
             continue;
         }
@@ -26622,6 +26679,191 @@ function planLaunchOverlay(launch, desired, previous, restoreEnv = [], appid, re
     return { value: value === serialize(parse$2(launch, appid)) ? launch : value, receipt, preserved, restoredMissing };
 }
 
+/**
+ * Lossless Scaling and Mako share one record of a game's launch options: what was there before Panel, and what each of
+ * them asks for now. Every change starts again from what was there before, so nothing depends on the order they were
+ * turned on and off in. What the user or another plugin wrote for the same job gives way meanwhile and then comes back.
+ */
+const EMPTY_RECEIPT = { version: 1, env: [], wrappers: { before: [], applied: [], added: [] } };
+const unquote$2 = (value) => value.replace(/^(["'])(.*)\1$/, "$2");
+const PANEL_PROFILE = /^pdc-\d+$/;
+const PANEL_WRAPPER = /\/\.(?:local\/share|config)\/panel-de-control\/mako\//;
+const SWITCHES = ["PDC_LOSSLESS", "DISABLE_LSFGVK", "DISABLE_LSFG", "ENABLE_GAMESCOPE_WSI", "DXVK_HDR"];
+/** Options with a use of their own: Panel's only with the value it writes. */
+const PANEL_VALUES = {
+    VK_LOADER_LAYERS_ENABLE: /^(?:VK_LAYER_FROG_gamescope_wsi\w*,?)+$/, MESA_VK_WSI_PRESENT_MODE: /^fifo$/,
+};
+/** Mako's for the games Mesa hides the GPU's vendor from. */
+const isMakoVendor = (name, value) => name === "force_vk_vendor" && value === "-1";
+const isPanelWrapper = (token) => PANEL_WRAPPER.test(unquote$2(token));
+/** Panel's own variables, receipt or not. Lossless Scaling's plain switches only next to a profile of Panel's. */
+const isPanelEnv = (name, value, found) => PANEL_PROFILE.test(unquote$2(value))
+    || value.includes("/panel-de-control/") || ((SWITCHES.includes(name) || PANEL_VALUES[name]?.test(value)) && PANEL_PROFILE.test(unquote$2(found("LSFGVK_PROFILE") ?? "")))
+    || (isMakoVendor(name, value) && PANEL_PROFILE.test(unquote$2(found("MAKO_PROFILE") ?? "")));
+const OWNED = {
+    lsfg: (name) => name.startsWith("LSFG") || SWITCHES.includes(name) || name in PANEL_VALUES,
+    mako: (name) => name.startsWith("MAKO_") || name === "VKBASALT_CONFIG_FILE" || name === "force_vk_vendor",
+};
+/** The parts whose options go in: only one generates, and Mako's scaling can go next to Lossless Scaling. */
+function running$2(parts, generator) {
+    const { lsfg, mako } = parts;
+    if (lsfg && mako?.generates)
+        return [generator === "lsfg" ? lsfg : mako];
+    return [lsfg, mako].filter((part) => part !== undefined);
+}
+function overlayOf(parts) {
+    const env = Object.assign({}, ...parts.map((part) => part.env));
+    return {
+        env, wrappers: parts.flatMap((part) => part.wrappers), replaceEnv: Object.keys(env),
+        // Another tool's frame generation stays while Mako only scales.
+        replaceWrappers: !parts.length ? [] : parts.some((part) => part.generates) ? ["mako", "lsfg"] : ["mako"],
+        ownEnv: isPanelEnv, ownWrapper: isPanelWrapper,
+    };
+}
+/** Panel's options without a receipt that says so, for a generator that is off: left there they would keep running it. */
+function withoutLeftovers(parsed, owner) {
+    const found = (name) => getEnv(parsed, name);
+    const envs = parsed.envs.filter(({ name, value }) => !(OWNED[owner](name) && isPanelEnv(name, value, found)));
+    const wrappers = owner === "mako" ? parsed.wrappers.filter((_token, at, all) => {
+        for (let own = at; own >= 0; own--) {
+            if (isPanelWrapper(all[own]))
+                return false;
+            if (!all[own].startsWith("-"))
+                break;
+        }
+        return true;
+    }) : parsed.wrappers;
+    const shaders = owner === "mako" && getEnv(parsed, "VKBASALT_CONFIG_FILE") !== null && !envs.some(({ name }) => name === "VKBASALT_CONFIG_FILE");
+    const rest = { ...parsed, envs, wrappers };
+    return shaders ? ["ENABLE_VKBASALT", "VKBASALT_CONFIG_RELOAD"].reduce((left, name) => setEnv(left, name, null), rest) : rest;
+}
+/** The record with `owner` turned on with `part`, or off. A `refresh` brings its options up to date without giving it the turn. */
+function withPart(receipt, owner, part, refresh = false) {
+    const { [owner]: _, ...others } = receipt?.parts ?? {};
+    const parts = part ? { ...others, [owner]: part } : others;
+    const generator = part?.generates && !(refresh && receipt?.generator) ? owner : receipt?.generator;
+    return { parts, ...(generator && parts[generator] ? { generator } : {}) };
+}
+const SAFE_WORD = /^[^\s"'`$\\;&|<>()*?~%]+$/;
+/** What `insideCommand` writes, right before the game's own command. */
+const INSIDE = /(?<=^|[\s"'(])env (?:[A-Za-z_]\w*=[^\s"']+ )+(?:[^\s"']*\/panel-de-control\/[^\s"']* )*(?=%command%)/g;
+/** The game goes as parameters of a script, which may count them: nothing can be put in front. */
+const SCRIPT_PARAMETER = /\s-c\s+(?:"[^"]*"|'[^']*')[^;&|]*%command%/;
+const MAKO_TRACE = /MAKO_\w+=\S*pdc-|\/panel-de-control\/mako\//;
+/** Only Panel's words go: what the user wrote in that same `env` stays. */
+const withoutInside = (launch, parts = {}) => launch.replace(INSIDE, (words) => {
+    const [, ...tokens] = words.trim().split(" ");
+    // Nothing of Panel's here: whatever looks alike is the user's.
+    if (!tokens.some((token) => token === "PDC_LOSSLESS=1" || isPanelWrapper(token) || PANEL_PROFILE.test(token.slice(token.indexOf("=") + 1))))
+        return words;
+    const values = new Map(tokens.filter((token) => token.includes("=")).map((token) => [token.slice(0, token.indexOf("=")), token.slice(token.indexOf("=") + 1)]));
+    const written = Object.values(parts).flatMap((part) => [...Object.entries(part.env).map(([name, value]) => envToken(name, value)), ...part.wrappers]);
+    const kept = tokens.filter((token) => {
+        const name = token.slice(0, token.indexOf("="));
+        return !written.includes(token) && !(values.has(name) ? isPanelEnv(name, token.slice(name.length + 1), (other) => values.get(other) ?? null) : isPanelWrapper(token));
+    }).flatMap((token) => {
+        if (!token.startsWith(`${LAYER_LIST}=`) || !tokens.includes("PDC_LOSSLESS=1"))
+            return [token];
+        const layers = token.slice(LAYER_LIST.length + 1).split(",").filter((layer) => !PANEL_VALUES[LAYER_LIST].test(layer));
+        return layers.length ? [envToken(LAYER_LIST, layers.join(","))] : [];
+    });
+    return kept.join(" ") === tokens.join(" ") ? words : kept.length ? `env ${kept.join(" ")} ` : "";
+});
+/** Launch options that can't be taken apart (`sh -c "…"`, `cd …; …`) stay letter by letter: Panel's go through `env` next
+ *  to the game's own command, wherever that is, so they also win over anything written before it. */
+function insideCommand(launch, parts, appid) {
+    const { env, wrappers } = overlayOf(parts);
+    const words = [...Object.entries(env ?? {}).map(([name, value]) => envToken(name, value)), ...wrappers ?? []];
+    if (["open_quote", "line_break", "several_commands"].includes(unreadableCause(launch, appid)) || !launch.includes("%command%") || SCRIPT_PARAMETER.test(launch)
+        || !words.every((word) => SAFE_WORD.test(word)))
+        return null;
+    return launch.replace("%command%", () => `env ${words.join(" ")} %command%`);
+}
+function planUnreadable(launch, receipt, next, appid) {
+    const parts = running$2(next.parts ?? {}, next.generator);
+    const retired = receipt?.wrappers.before.filter((token) => !receipt.wrappers.applied.includes(token)) ?? [];
+    const words = [
+        ...(receipt?.env ?? []).map((entry) => [envToken(entry.name, entry.applied), entry.before === null ? "" : envToken(entry.name, entry.before)]),
+        ...(receipt?.wrappers.added ?? []).map((token) => [token, ""]),
+    ].filter(([word]) => launch.includes(word));
+    if (words.length && retired.length)
+        words.push(["%command%", [...retired, "%command%"].join(" ")]);
+    const left = replaceWords(launch, words);
+    // Without its profile Lossless Scaling does nothing, whatever is left written; Mako's launcher would still run.
+    if (!parts.length && MAKO_TRACE.test(left ?? launch))
+        return null;
+    const value = parts.length ? insideCommand(left ?? launch, parts, appid) : left ?? launch;
+    return value === null ? null : {
+        value, preserved: { env: [], wrappers: [] }, restoredMissing: 0,
+        receipt: { ...EMPTY_RECEIPT, ...(Object.keys(next.parts ?? {}).length ? next : {}) },
+    };
+}
+function planGenerators(written, receipt, next, appid, restoreMissing = false) {
+    const parts = next.parts ?? {};
+    // With a receipt of what it wrote around the command, Panel wrote nothing inside.
+    const recorded = !!(receipt?.env.length || receipt?.wrappers.added.length);
+    const outside = recorded ? written : withoutInside(written, receipt?.parts);
+    const parsed = parse$2(outside, appid);
+    if (parsed.malformed)
+        return planUnreadable(outside, receipt, next, appid);
+    // Next to a profile of Panel's without a record, this one is Panel's too: left there, HDR would stay off.
+    const hidesHdr = !recorded && getEnv(parsed, "DXVK_HDR") === "0" && PANEL_PROFILE.test(unquote$2(getEnv(parsed, "LSFGVK_PROFILE") ?? ""));
+    const launch = hidesHdr ? serialize(setEnv(parsed, "DXVK_HDR", null)) : outside;
+    const plan = planLaunchOverlay(launch, overlayOf(running$2(parts, next.generator)), receipt, [], appid, restoreMissing);
+    if (!plan)
+        return null;
+    const read = parse$2(plan.value, appid);
+    const clean = ["lsfg", "mako"].reduce((left, owner) => parts[owner] ? left : withoutLeftovers(left, owner), read);
+    const changed = clean.envs.length !== read.envs.length || clean.wrappers.length !== read.wrappers.length;
+    const value = changed ? serialize(clean) : plan.value;
+    const { env, wrappers } = plan.receipt;
+    return {
+        ...plan, value,
+        preserved: { env: plan.preserved.env.filter((name) => getEnv(clean, name) !== null), wrappers: plan.preserved.wrappers.filter((token) => clean.wrappers.includes(token)) },
+        receipt: { version: 1, env, wrappers: changed ? { ...wrappers, before: wrappers.before.filter((token) => !isPanelWrapper(token)), applied: clean.wrappers } : wrappers, ...(Object.keys(parts).length ? next : {}) },
+    };
+}
+/** The record both generators share, from the one each of them kept in an earlier Panel. */
+function mergedReceipts(launch, lsfg, mako, appid, makoGenerates = !(lsfg?.env.length || lsfg?.wrappers.added.length)) {
+    const active = (receipt) => receipt && (receipt.env.length || receipt.wrappers.added.length) ? receipt : null;
+    const old = { lsfg: active(lsfg), mako: active(mako) };
+    const both = [old.lsfg, old.mako].filter((receipt) => receipt !== null);
+    if (!both.length)
+        return null;
+    const written = parse$2(launch, appid);
+    const original = parse$2(both.reduce((left, receipt) => planLaunchOverlay(left, {}, receipt, [], appid)?.value ?? left, launch), appid);
+    const known = written.malformed ? both[0].wrappers : { before: original.wrappers, applied: written.wrappers };
+    const part = (receipt, generates) => ({
+        env: Object.fromEntries(receipt.env.map(({ name, applied }) => [name, applied])), wrappers: receipt.wrappers.added, generates,
+    });
+    return {
+        version: 1,
+        ...(both.some((receipt) => receipt.pending) ? { pending: true } : {}),
+        parts: { ...(old.lsfg ? { lsfg: part(old.lsfg, true) } : {}), ...(old.mako ? { mako: part(old.mako, makoGenerates && !old.lsfg) } : {}) },
+        ...(old.lsfg || makoGenerates ? { generator: old.lsfg ? "lsfg" : "mako" } : {}),
+        env: [...new Map(both.flatMap((receipt) => receipt.env).map((entry) => [entry.name, { ...entry, before: written.malformed ? entry.before : getEnv(original, entry.name) }])).values()],
+        wrappers: { ...known, added: both.flatMap((receipt) => receipt.wrappers.added) },
+    };
+}
+/** Each wrapper with its own parameters: `taskset -c mako-launch 0,1` is not `mako-launch taskset -c 0,1`. */
+const withParameters = (wrappers) => wrappers.reduce((groups, token) => looksRunnable(token) || !groups.length ? [...groups, token] : [...groups.slice(0, -1), `${groups[groups.length - 1]} ${token}`], []);
+/** The same options in another order: a tool, or Steam's own page, adds its own after Panel's. */
+function sameOptions$1(one, other, appid) {
+    const [a, b] = [one, other].map((launch) => {
+        const parsed = parse$2(launch, appid);
+        return JSON.stringify(parsed.malformed ? launch : { ...parsed, raw: "", envs: parsed.envs.map(({ name, value }) => `${name}=${value}`).sort(), wrappers: withParameters(parsed.wrappers).sort() });
+    });
+    return a === b;
+}
+/** Whether another tool shares, overwrote or removed what an active generator needs in the launch options. */
+function generatorLaunchBroken(launch, receipt, owner, appid) {
+    const plan = planGenerators(launch, receipt, receipt ?? {}, appid);
+    // Launch options Panel can't write into are reported when something is saved.
+    if (!plan)
+        return false;
+    return !receipt?.parts?.[owner] || !!receipt.pending || (plan.value !== launch && !sameOptions$1(plan.value, launch, appid));
+}
+
 const writing$1 = new Set();
 async function confirmed(liveAppid, value) {
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -26637,12 +26879,14 @@ function intentReceipt(previous, next) {
     const env = new Map(previous?.env.map(entry => [entry.name, entry]) ?? []);
     for (const entry of next.env)
         env.set(entry.name, entry);
+    const { parts: _parts, generator: _generator, ...written } = next;
     return {
-        ...next,
+        ...written,
+        ...(previous?.parts ? { parts: previous.parts, generator: previous.generator } : {}),
         ...(previous?.recipe && !next.recipe ? { recipe: previous.recipe } : {}),
         pending: true,
         env: [...env.values()],
-        wrappers: next.wrappers.added.length ? next.wrappers : previous?.wrappers ?? next.wrappers,
+        wrappers: next.wrappers.added.length || next.wrappers.before.length > next.wrappers.applied.length ? next.wrappers : previous?.wrappers ?? next.wrappers,
     };
 }
 function recipePlan(launch, desired, previous) {
@@ -26671,27 +26915,40 @@ function recipePlan(launch, desired, previous) {
         plan.value = "%command%";
     return plan;
 }
+/** The one record Panel's generators share; an earlier Panel kept one for each. */
+async function readGeneratorReceipt(appid, launch, steamAppid) {
+    const [shared, lsfg, mako] = await Promise.all([getUpscalerLaunchReceipt(appid, "generator"), getUpscalerLaunchReceipt(appid, "lsfg"), getUpscalerLaunchReceipt(appid, "mako")]);
+    if (shared)
+        return shared;
+    // That record doesn't say whether Mako generated or only scaled.
+    const profile = mako?.wrappers.added.length ? (await getMakoStatus(appid))?.profiles[appid] : null;
+    return mergedReceipts(launch, lsfg, mako, steamAppid, profile ? profile.enabled !== false : undefined);
+}
 async function applyManagedLaunch(appid, liveAppid, owner, desired, options = {}) {
     let preserved = { env: [], wrappers: [] };
     const { consent = analyticsConsent() } = options;
     let pending = false;
+    let shapes;
     const rpc = (result) => options.boundedRpc ? withUpscalerRpcDeadline(result) : result;
     const finish = (ok, reason, restoredMissing = 0, cause) => {
         if (ok && (options.restoring || options.rollbackGe))
             reason = "restored";
-        recordUiEvent$1("upscalers", "launch", { appid: liveAppid, owner, reason, preservedEnv: preserved.env.length, preservedWrappers: preserved.wrappers.length, ...(preserved.env.length ? { kept: preserved.env.join(" ") } : {}), ...(restoredMissing ? { restoredMissing } : {}), ...(cause ? { cause } : {}) }, ok, consent);
-        return { ok, preserved, ...(pending ? { pending: true } : {}) };
+        recordUiEvent$1("upscalers", "launch", { appid: liveAppid, owner, reason, ...shapes, preservedEnv: preserved.env.length, preservedWrappers: preserved.wrappers.length, ...(preserved.env.length ? { kept: preserved.env.join(" ") } : {}), ...(restoredMissing ? { restoredMissing } : {}), ...(cause ? { cause } : {}) }, ok, consent);
+        return { ok, preserved, ...(pending ? { pending: true } : {}), ...(!ok && ["ambiguous", "external_parameters"].includes(reason) ? { settled: true } : {}) };
     };
     if (writing$1.has(appid))
         return finish(false, "busy");
     writing$1.add(appid);
     try {
-        const [details, receipt] = await Promise.all([readAppDetails(liveAppid, 1200, false), rpc(getUpscalerLaunchReceipt(appid, owner))]);
+        const generator = owner === "lsfg" || owner === "mako" ? owner : null;
+        const record = generator ? "generator" : owner;
+        const nonSteam = options.isNonSteam ?? (appid.startsWith("ns:") || liveAppid > 0x7fffffff);
+        const launchAppid = nonSteam ? undefined : appid;
+        const [details, stored] = await Promise.all([readAppDetails(liveAppid, 1200, false), generator ? null : rpc(getUpscalerLaunchReceipt(appid, owner))]);
+        const receipt = generator ? await rpc(readGeneratorReceipt(appid, details?.launch ?? "", launchAppid)) : stored;
         pending = !!receipt?.pending;
         if (owner === "eclipse" && !pending && !!receipt?.recipe === !!options.recipe)
             return finish(true, "unchanged");
-        const nonSteam = options.isNonSteam ?? (appid.startsWith("ns:") || liveAppid > 0x7fffffff);
-        const launchAppid = nonSteam ? undefined : appid;
         if (options.rollbackGe?.launchUnchanged && !options.rollbackGe.prior.length
             && !receipt?.env.length && !receipt?.wrappers.added.length && !pending)
             return finish(true, "unchanged");
@@ -26699,15 +26956,22 @@ async function applyManagedLaunch(appid, liveAppid, owner, desired, options = {}
             return finish(false, "unreadable");
         const transformed = options.transform ? options.transform(details.launch) : details.launch;
         const overlay = transformed === null ? null : options.gePlan ? geLaunchOverlay(details.launch, desired, receipt, options.gePlan, launchAppid) : desired;
+        const active = !!Object.keys(desired.env ?? {}).length || !!desired.wrappers?.length;
+        const part = active ? { env: desired.env ?? {}, wrappers: desired.wrappers ?? [], generates: desired.generates !== false } : null;
         const plan = owner === "eclipse" ? recipePlan(details.launch, options.recipe ?? null, receipt?.recipe)
-            : transformed === null || overlay === null ? null : planLaunchOverlay(transformed, overlay, receipt, options.rollbackGe?.prior, launchAppid, options.restoreMissing);
+            : generator ? planGenerators(details.launch, receipt, withPart(receipt, generator, part, options.refresh), launchAppid, options.restoreMissing)
+                : transformed === null || overlay === null ? null : planLaunchOverlay(transformed, overlay, receipt, options.rollbackGe?.prior, launchAppid, options.restoreMissing);
         if (!plan)
             return finish(false, "ambiguous", 0, unreadableCause(details.launch, launchAppid));
+        if (nonSteam)
+            plan.value = shortcutLaunch(plan.value);
         preserved = plan.preserved;
         const externalEnv = options.rollbackGe
             ? preserved.env.filter((name) => !GE_OVERLAP_KEYS.some((key) => key === name))
             : preserved.env;
-        if (options.requireComplete && (externalEnv.length || preserved.wrappers.length))
+        // What is left over from an earlier choice and Panel no longer asks for cannot stop the new one.
+        const blocksEnv = externalEnv.some((name) => overlay?.env?.[name] !== undefined);
+        if (options.requireComplete && (blocksEnv || preserved.wrappers.length))
             return finish(false, "external_parameters");
         if (options.gePlan?.requested.some((key) => overlay?.replaceEnv?.includes(key) && preserved.env.includes(key))) {
             return finish(false, "external_parameters");
@@ -26720,11 +26984,12 @@ async function applyManagedLaunch(appid, liveAppid, owner, desired, options = {}
             return finish(false, "changed_during_read");
         await options.beforeApply?.();
         if (plan.value !== details.launch) {
-            const savedIntent = await rpc(setUpscalerLaunchReceipt(appid, owner, intentReceipt(receipt, plan.receipt))).catch(() => false);
+            shapes = { from: launchShape(details.launch, launchAppid), to: launchShape(plan.value, launchAppid) };
+            const savedIntent = await rpc(setUpscalerLaunchReceipt(appid, record, intentReceipt(receipt, plan.receipt))).catch(() => false);
             if (!savedIntent)
                 return finish(false, "intent_failed");
             if (!await matchesInitial()) {
-                await rpc(setUpscalerLaunchReceipt(appid, owner, receipt ?? { version: 1, env: [], wrappers: { before: [], applied: [], added: [] } })).catch(() => false);
+                await rpc(setUpscalerLaunchReceipt(appid, record, receipt ?? EMPTY_RECEIPT)).catch(() => false);
                 return finish(false, "changed_before_write");
             }
             pending = true;
@@ -26733,7 +26998,7 @@ async function applyManagedLaunch(appid, liveAppid, owner, desired, options = {}
             if (!await confirmed(liveAppid, plan.value))
                 return finish(false, "unconfirmed");
         }
-        const saved = await rpc(setUpscalerLaunchReceipt(appid, owner, plan.receipt)).catch(() => false);
+        const saved = await rpc(setUpscalerLaunchReceipt(appid, record, plan.receipt)).catch(() => false);
         if (!saved)
             return finish(false, "receipt_failed");
         pending = false;
@@ -27468,254 +27733,29 @@ var builds = [
 	}
 ];
 
-function unquote$2(value) { return value.replace(/^(["'])(.*)\1$/, "$2"); }
-function configuredLaunchTools(launch, appid) {
-    const parsed = parse$2(launch, appid);
-    if (parsed.malformed)
-        return [];
-    const names = new Set();
-    for (const token of parsed.wrappers) {
-        const name = unquote$2(token).split("/").pop() ?? "";
-        if (["mako-run", "mako-launch", "mako-framegen"].includes(name))
-            names.add("Mako");
-        if (["lsfg", "lsfg-vk", "lsfg-run"].includes(name))
-            names.add("Lossless Scaling");
-    }
-    for (const { name, value } of parsed.envs) {
-        if (!unquote$2(value) || unquote$2(value) === "0")
-            continue;
-        if (["LSFGVK_PROFILE", "LSFG_PROCESS"].includes(name))
-            names.add("Lossless Scaling");
-        if (["MAKO_CONFIG", "MAKO_PROFILE"].includes(name))
-            names.add("Mako");
-        if (name === "WINE_FULLSCREEN_FSR")
-            names.add("FSR");
-        if (name === "PROTON_FSR4_UPGRADE")
-            names.add("Proton FSR 4");
-    }
-    return [...names];
-}
-
-const WRAPPERS = ["mako-run", "mako-launch", "mako-framegen"];
-const PANEL_ENV = /^(?:pdc-[0-9]{1,20}|.+\/\.config\/panel-de-control\/mako\/[0-9]{1,20}(?:-panel)?\/(?:conf\.toml|launcher\.conf|vkBasalt\.conf))$/;
-function isMakoWrapper(token) {
-    return WRAPPERS.includes(token.replace(/^(["'])(.*)\1$/, "$2").split("/").pop() ?? "");
-}
-function makoLaunchOwnership(launch, receipt, steamAppid) {
-    const wrappers = parse$2(launch, steamAppid).wrappers.filter(isMakoWrapper);
-    const added = receipt?.wrappers.added ?? [];
-    const owns = (token) => added.some((entry) => unquote$1(entry) === unquote$1(token));
-    const managed = wrappers.some(owns);
-    const leftover = configuredLaunchTools(launch, steamAppid).includes("Mako") && (!managed || wrappers.some((token) => !owns(token)));
-    return { leftover, clearable: leftover && !managed };
-}
-function hasMakoLeftover(launch, receipt, steamAppid) {
-    return makoLaunchOwnership(launch, receipt, steamAppid).leftover;
-}
-function showMakoLeftover(isMako, hasProfile, leftover, foreignHdr) {
-    return !hasProfile && leftover && (isMako || !!foreignHdr);
-}
-const unquote$1 = (value) => value.replace(/^(["'])(.*)\1$/, "$2");
-/** For Steam shortcuts, the Mako profile carries the numeric launch identity. */
-function adoptedMakoReceipt(launch, appid, desired, steamAppid) {
-    const parsed = parse$2(launch, steamAppid);
-    if (parsed.malformed)
-        return null;
-    const env = parsed.envs.filter((entry) => entry.name.startsWith("MAKO_"));
-    if (new Set(env.map((entry) => entry.name)).size !== env.length)
-        return null;
-    const config = unquote$1(env.find((entry) => entry.name === "MAKO_CONFIG")?.value ?? "");
-    const match = config.match(/^(.+)\/\.config\/panel-de-control\/mako\/([0-9]{1,20})(-panel)?\/conf\.toml$/);
-    if (!match)
-        return null;
-    const [, home, id, slot = ""] = match;
-    if (!home.startsWith("/") || home.split("/").slice(1).some((part) => !part || part === "." || part === ".."))
-        return null;
-    const profile = `pdc-${id}`;
-    const profileDir = `${home}/.config/panel-de-control/mako/${id}${slot}`;
-    const launcher = `${profileDir}/launcher.conf`;
-    if (Object.keys(desired.env ?? {}).length && (!desired.env?.MAKO_CONFIG || !desired.env.MAKO_PROFILE))
-        return null;
-    if (!desired.env?.MAKO_PROFILE && id !== appid)
-        return null;
-    if (desired.env?.MAKO_CONFIG && unquote$1(desired.env.MAKO_CONFIG) !== config ||
-        desired.env?.MAKO_PROFILE && unquote$1(desired.env.MAKO_PROFILE) !== profile ||
-        desired.env?.MAKO_LAUNCH_CONFIG && unquote$1(desired.env.MAKO_LAUNCH_CONFIG) !== launcher)
-        return null;
-    const added = parsed.wrappers.filter(isMakoWrapper);
-    const wrapperPrefix = `${home}/.local/share/panel-de-control/mako/`;
-    const wrapper = added.length === 1 ? unquote$1(added[0]) : "";
-    const bridge = wrapper === `${profileDir}/mako-launch` && desired.wrappers?.length === 1;
-    if (!bridge && ![`${wrapperPrefix}4.6.0/bin/mako-launch`, `${wrapperPrefix}5/bin/mako-launch`].includes(wrapper))
-        return null;
-    if (desired.wrappers?.length && !desired.wrappers.some((expected) => unquote$1(expected) === wrapper))
-        return null;
-    const at = parsed.wrappers.indexOf(added[0]);
-    if (parsed.wrappers[at + 1]?.startsWith("-"))
-        return null;
-    if (unquote$1(env.find((entry) => entry.name === "MAKO_PROFILE")?.value ?? "") !== profile ||
-        !env.every((entry) => entry.name === "MAKO_CONFIG" || entry.name === "MAKO_PROFILE" ||
-            entry.name === "MAKO_LAUNCH_CONFIG" && unquote$1(entry.value) === launcher))
-        return null;
-    if (desired.env?.VKBASALT_CONFIG_FILE) {
-        const shader = `${profileDir}/vkBasalt.conf`;
-        if (unquote$1(desired.env.VKBASALT_CONFIG_FILE) !== shader)
-            return null;
-        for (const name of ["ENABLE_VKBASALT", "VKBASALT_CONFIG_FILE", "VKBASALT_CONFIG_RELOAD"]) {
-            const entries = parsed.envs.filter(entry => entry.name === name);
-            if (entries.length !== 1 || unquote$1(entries[0].value) !== (name === "VKBASALT_CONFIG_FILE" ? shader : "1"))
-                return null;
-            env.push(entries[0]);
-        }
-    }
-    return {
-        version: 1,
-        env: env.map((entry) => ({ name: entry.name, before: null, applied: entry.value })),
-        wrappers: { before: parsed.wrappers.filter((token) => token !== added[0]), applied: [...parsed.wrappers], added },
-    };
-}
-/** The launch options without Mako's wrapper, its own flags and its variables; null when there is nothing safe to take out. */
-function withoutMako(launch, steamAppid) {
-    let parsed = parse$2(launch, steamAppid);
-    if (parsed.malformed)
-        return null;
-    const wrappers = [];
-    let dropping = false;
-    for (const token of parsed.wrappers) {
-        if (isMakoWrapper(token)) {
-            dropping = true;
-            continue;
-        }
-        if (dropping && token.startsWith("-"))
-            continue;
-        dropping = false;
-        wrappers.push(token);
-    }
-    parsed = { ...parsed, wrappers };
-    for (const { name } of parsed.envs.filter((entry) => entry.name.startsWith("MAKO_")))
-        parsed = setEnv(parsed, name, null);
-    const value = serialize(parsed);
-    return value === serialize(parse$2(launch, steamAppid)) ? null : value;
-}
-/** Panel's Mako variables left without any Mako launcher, which do nothing except stop Panel from writing its own again. */
-function withoutOrphanMakoEnv(launch, receipt, steamAppid) {
-    const parsed = parse$2(launch, steamAppid);
-    if (parsed.malformed || parsed.wrappers.some(isMakoWrapper))
-        return launch;
-    const owned = new Set(receipt?.env.map((entry) => entry.name));
-    const orphans = parsed.envs.filter((entry) => entry.name.startsWith("MAKO_") && !owned.has(entry.name) && PANEL_ENV.test(unquote$1(entry.value)));
-    return orphans.length ? serialize(orphans.reduce((rest, entry) => setEnv(rest, entry.name, null), parsed)) : launch;
-}
-async function clearMakoLeftover(appid, liveAppid, isNonSteam) {
-    const [details, receipt] = await Promise.all([readAppDetails(liveAppid), getUpscalerLaunchReceipt(appid, "mako")]);
-    const steamAppid = isNonSteam ? undefined : String(liveAppid);
-    const value = details && makoLaunchOwnership(details.launch, receipt, steamAppid).clearable ? withoutMako(details.launch, steamAppid) : null;
-    let ok = false;
-    if (value !== null && writeLaunchOptions(liveAppid, value, isNonSteam, true)) {
-        // Steam takes a moment to hand the new options back.
-        for (let attempt = 0; attempt < 6 && !ok; attempt++) {
-            if (attempt)
-                await new Promise((resolve) => setTimeout(resolve, 150));
-            ok = (await readAppDetails(liveAppid, 400).catch(() => null))?.launch === value;
-        }
-    }
-    recordUiEvent$1("upscalers", "mako_leftover_clear", { appid: liveAppid }, ok);
-    return ok;
-}
-const NO_LEFTOVER = { leftover: false, clearable: false };
-function useMakoLeftover(appid, liveAppid, isNonSteam) {
-    const [ownership, setOwnership] = SP_REACT.useState(NO_LEFTOVER);
-    const check = SP_REACT.useCallback(async () => {
-        try {
-            const [details, receipt] = await Promise.all([readAppDetails(liveAppid), getUpscalerLaunchReceipt(appid, "mako")]);
-            return details ? makoLaunchOwnership(details.launch, receipt, isNonSteam ? undefined : String(liveAppid)) : NO_LEFTOVER;
-        }
-        catch {
-            return NO_LEFTOVER;
-        }
-    }, [appid, liveAppid, isNonSteam]);
-    SP_REACT.useEffect(() => {
-        let alive = true;
-        const refresh = () => { void check().then((next) => { if (alive)
-            setOwnership(next); }); };
-        setOwnership(NO_LEFTOVER);
-        refresh();
-        window.addEventListener("pdc-mako-changed", refresh);
-        return () => { alive = false; window.removeEventListener("pdc-mako-changed", refresh); };
-    }, [check]);
-    const clear = SP_REACT.useCallback(async () => {
-        const ok = await clearMakoLeftover(appid, liveAppid, isNonSteam);
-        setOwnership(await check());
-        window.dispatchEvent(new Event("pdc-mako-changed"));
-        if (!ok)
-            throw new Error("launch_failed");
-    }, [check, appid, liveAppid, isNonSteam]);
-    return { ...ownership, clear };
-}
-
 const writing = new Set();
-const EMPTY_RECEIPT = { version: 1, env: [], wrappers: { before: [], applied: [], added: [] } };
-/** A receipt that claims options none of which are in the launch options any more. */
-function staleReceipt(launch, receipt, steamAppid) {
-    if (receipt.pending || (!receipt.env.length && !receipt.wrappers.added.length))
-        return false;
-    const parsed = parse$2(launch, steamAppid);
-    if (parsed.malformed)
-        return false;
-    return receipt.env.every((entry) => getEnv(parsed, entry.name) === null) && receipt.wrappers.added.every((token) => !parsed.wrappers.includes(token));
-}
 const token = (value) => /^[A-Za-z0-9_./:-]+$/.test(value) ? value : "'" + value.replace(/'/g, "'\\''") + "'";
-async function adoptOwnMako(appid, liveAppid, desired, previousLaunch, steamAppid) {
-    const [details, receipt] = await Promise.all([readAppDetails(liveAppid), getUpscalerLaunchReceipt(appid, "mako")]);
-    if (!details)
-        return;
-    const plan = planLaunchOverlay(details.launch, desired, receipt, [], steamAppid);
-    if (!plan || (receipt && !plan.preserved.env.length && !plan.preserved.wrappers.length))
-        return;
-    if (!plan.preserved.env.every((name) => name.startsWith("MAKO_") || (previousLaunch?.env?.VKBASALT_CONFIG_FILE &&
-        ["ENABLE_VKBASALT", "VKBASALT_CONFIG_FILE", "VKBASALT_CONFIG_RELOAD"].includes(name))) || !plan.preserved.wrappers.every(isMakoWrapper))
-        return;
-    const adopted = adoptedMakoReceipt(details.launch, appid, previousLaunch ?? { env: desired.env }, steamAppid);
-    if (!adopted)
-        return;
-    const ok = await setUpscalerLaunchReceipt(appid, "mako", adopted).catch(() => false);
-    recordUiEvent$1("upscalers", "mako_adopt", { appid: liveAppid, env: adopted.env.length, hadReceipt: !!receipt }, ok);
-}
-function launchOverlay({ env, wrappers }) {
-    return {
-        env: Object.fromEntries(Object.entries(env).map(([name, value]) => [name, token(value)])),
-        wrappers: wrappers.map(token),
-    };
-}
-/** `reclaim`: the user asked for Mako here, so options that vanished from the launch options go back in. */
-async function saveMakoProfile(appid, liveAppid, config, isNonSteam = false, { reclaim = false, restoreMissing = false, consent = analyticsConsent(), restoring = false } = {}) {
+const launchOverlay = ({ env, wrappers, profile }) => ({
+    env: Object.fromEntries(Object.entries(env).map(([name, value]) => [name, token(value)])),
+    wrappers: wrappers.map(token), generates: profile?.enabled !== false,
+});
+const makoActive = (profile) => !!profile && (profile.enabled !== false || !!profile.scaling_enabled);
+/** `"stored"` saves the game's profile again as it is by then, so one turned off meanwhile stays off. */
+async function saveMakoProfile(appid, liveAppid, wanted, isNonSteam = false, { restoreMissing = false, consent = analyticsConsent(), restoring = false, refresh = false } = {}) {
     if (writing.has(appid))
         throw new Error("mako_busy");
     writing.add(appid);
-    const steamAppid = isNonSteam ? undefined : String(liveAppid);
     let stage = "status";
     try {
         const status = await getMakoStatus(appid);
         const previous = status?.profiles[appid] ?? null;
-        let dropped = null;
-        let transform;
-        if (config) {
+        const config = wanted === "stored" ? previous : wanted;
+        if (wanted === "stored" && (!previous || (refresh && !status.broken?.includes(appid))))
+            return null;
+        if (config && !previous) {
             stage = isNonSteam ? "shortcut" : "steam";
-            const [details, receipt] = await Promise.all([readAppDetails(liveAppid), getUpscalerLaunchReceipt(appid, "mako")]);
-            if (!details && !previous)
+            if (!await readAppDetails(liveAppid))
                 throw new Error("launch_failed");
-            if (details && !previous && hasMakoLeftover(details.launch, receipt, steamAppid))
-                throw new Error("mako_foreign");
-            // Panel's Mako options left the launch options outside Panel (by hand, or Steam reset them): the old receipt
-            // would read that as the user's wish and refuse to put them back, even though they are saving Mako again.
-            if (details && details.launchKnown !== false && receipt && (reclaim || !previous) && staleReceipt(details.launch, receipt, steamAppid)) {
-                await setUpscalerLaunchReceipt(appid, "mako", EMPTY_RECEIPT);
-                dropped = receipt;
-            }
-            const owner = dropped ? null : receipt;
-            if (details && withoutOrphanMakoEnv(details.launch, owner, steamAppid) !== details.launch) {
-                transform = (launch) => withoutOrphanMakoEnv(launch, owner, steamAppid);
-            }
         }
         const patch = config?.scaling_enabled && !previous ? { enabled: false, ...config } : config;
         stage = "profile";
@@ -27723,13 +27763,8 @@ async function saveMakoProfile(appid, liveAppid, config, isNonSteam = false, { r
         stage = "launch";
         let pending = false;
         try {
-            const desired = launchOverlay(result);
-            if (previous || result.previous_launch) {
-                const expected = result.previous_launch ? launchOverlay(result.previous_launch) : undefined;
-                await adoptOwnMako(appid, liveAppid, desired, expected, steamAppid);
-            }
-            const applied = await applyManagedLaunch(appid, liveAppid, "mako", desired, {
-                consent, restoring, ...(transform ? { transform } : {}),
+            const applied = await applyManagedLaunch(appid, liveAppid, "mako", launchOverlay(result), {
+                consent, restoring, refresh,
                 isNonSteam, requireComplete: result.profile !== null, restoreMissing: restoreMissing && config !== null && result.profile !== null,
             });
             pending = !!applied.pending;
@@ -27740,8 +27775,6 @@ async function saveMakoProfile(appid, liveAppid, config, isNonSteam = false, { r
             if (!pending || config === null || result.profile === null || (config.enabled === false && !previous?.scaling_enabled)) {
                 stage = "rollback";
                 await setMakoGame(appid, previous);
-                if (dropped)
-                    await setUpscalerLaunchReceipt(appid, "mako", dropped).catch(() => false);
                 stage = "launch";
             }
             throw error;
@@ -27750,9 +27783,9 @@ async function saveMakoProfile(appid, liveAppid, config, isNonSteam = false, { r
     }
     catch (error) {
         const reason = upscalerErrorCode(error);
-        const code = ["launch_failed", "mako_foreign", "mako_identity_ambiguous", "mako_conflict", "mako_options",
+        const code = ["launch_failed", "mako_conflict", "mako_options",
             "mako_missing", "mako_dll_missing", "mako_dll_incompatible", "engine_network"].includes(reason) ? reason : "unknown";
-        recordUiEvent$1("upscalers", "mako_save", { appid: liveAppid, nonSteam: isNonSteam, engine: config?.engine, stage, code }, false);
+        recordUiEvent$1("upscalers", "mako_save", { appid: liveAppid, nonSteam: isNonSteam, engine: wanted === "stored" ? undefined : wanted?.engine, stage, code }, false);
         throw error;
     }
     finally {
@@ -27772,6 +27805,17 @@ function lockScalerSwitch(appid) {
     changed();
     return () => { switching.delete(appid); changed(); };
 }
+/** A change that was left halfway is undone first; then what was asked for goes ahead, without asking for it twice. */
+async function afterRecovery(change) {
+    try {
+        return await change(false);
+    }
+    catch (error) {
+        if (upscalerErrorCode(error) !== "transition_recovered")
+            throw error;
+        return change(true);
+    }
+}
 async function prepareScalerTransition(game, direction, required = false, geProtected = false, automatic) {
     const release = lockScalerSwitch(game.appid);
     const { consent = analyticsConsent() } = game;
@@ -27781,12 +27825,18 @@ async function prepareScalerTransition(game, direction, required = false, geProt
     let previousRemoved = false;
     let priorGe = [];
     let guarded = geProtected;
-    const rollback = async () => {
+    const rollback = async (recovering = false) => {
+        const report = (stage) => recordUiEvent$1("upscalers", "scaler_transition_restore", { appid: game.appid, stage }, false);
         const failed = (stage) => {
-            recordUiEvent$1("upscalers", "scaler_transition_restore", { appid: game.appid, stage }, false);
+            report(stage);
             throw new Error("transition_restore_failed");
         };
         const restore = await rpc(finishScalerTransition(game.appid, token, true)).catch(() => failed("checkpoint"));
+        // The game's files changed meanwhile, so the new upscaler stayed: its launch options stay with it.
+        if (restore?.kept_current) {
+            await rpc(finishScalerTransition(game.appid, token, false)).catch(() => failed("finalize"));
+            return;
+        }
         if (restore || guarded || priorGe.length) {
             const env = Object.fromEntries(Object.entries(restore?.env ?? {}).filter((pair) => pair[1] !== null
                 && !GE_OVERLAP_KEYS.some((key) => key === pair[0])));
@@ -27799,11 +27849,14 @@ async function prepareScalerTransition(game, direction, required = false, geProt
                 ...(guarded || priorGe.length ? { rollbackGe: { prior: priorGe, launchUnchanged: !restore } } : {}),
                 ...(restore ? { transform: (value) => launchAfterJob(value, { ...restore, env: undefined }, "install", appid)?.value ?? null } : {}),
             }).catch(() => failed("launch"));
+            // Options only the user can edit stay as they are; holding the game's files for them would block every later change.
             if (!launch.ok)
-                failed("launch");
+                launch.settled ? report("launch") : failed("launch");
         }
         if (!automatic && (!guarded || previous?.scaling_enabled)) {
-            await rpc(saveMakoProfile(game.appid, game.liveAppid, previous, game.isNonSteam, { consent, restoring: true })).catch(() => failed("mako"));
+            await rpc(saveMakoProfile(game.appid, game.liveAppid, previous, game.isNonSteam, { consent, restoring: true }))
+                // On a second attempt the files win: Mako can be turned on again from its own page.
+                .catch(() => recovering ? report("mako") : failed("mako"));
         }
         await rpc(finishScalerTransition(game.appid, token, false)).catch(() => failed("finalize"));
     };
@@ -27826,7 +27879,7 @@ async function prepareScalerTransition(game, direction, required = false, geProt
         priorGe = checkpoint.launch_receipt?.env.filter(({ name }) => GE_OVERLAP_KEYS.some((key) => key === name)
             || name === "FSR4_UPGRADE" || name === "PROTON_FSR4_RDNA3_UPGRADE") ?? [];
         if (checkpoint.recovery) {
-            await rollback();
+            await rollback(true);
             token = null;
             throw new Error("transition_recovered");
         }
@@ -27878,6 +27931,8 @@ async function prepareScalerTransition(game, direction, required = false, geProt
 
 const POLL_MS$i = 250;
 const MAX_MISSED_STATUS_READS = 3;
+/** Someone is waiting for it on the page: this long without any answer. */
+const MANUAL_SILENCE_MS = 60000;
 const listeners$n = new Set();
 const tracked = new Set();
 const transitions = new Map();
@@ -27919,12 +27974,7 @@ async function preflightGe(game, choice, confirm, approved) {
         return undefined;
     const overlaps = await currentGeOverlaps(game, requested);
     const external = overlaps.filter(({ owned }) => !owned);
-    if (approved) {
-        if (overlaps.some(({ name, value, owned }) => approved.expected[name] !== value || (!owned && approved.owned?.includes(name)))) {
-            throw new Error("ge_upgrade_conflict");
-        }
-    }
-    else if (external.length) {
+    if (external.length) {
         if (!confirm)
             throw new Error("ge_upgrade_conflict");
         if (!(await confirm(external.map(({ name }) => name))))
@@ -27945,7 +27995,9 @@ async function needsGeFrameGenInstall(game, enabled, build) {
 async function startInstallJob(game, choice, confirmGe, approved, signal) {
     const { consent = analyticsConsent() } = game;
     try {
-        return await beginInstall({ ...game, consent }, choice, confirmGe, approved, signal);
+        if (choice.auto_repair_buildid || choice.auto_correction_ticket)
+            return await beginInstall({ ...game, consent }, choice, confirmGe, approved, signal);
+        return await afterRecovery((again) => beginInstall({ ...game, consent }, choice, confirmGe, again ? undefined : approved, signal));
     }
     catch (error) {
         const code = upscalerErrorCode(error);
@@ -27974,7 +28026,7 @@ async function beginInstall(game, choice, confirmGe, approved, signal) {
         if (!plan || launch?.launchKnown === false || parse$2(plan.value, game.appid).envAfter)
             throw new Error("mod_launch_conflict");
     }
-    const preflight = detail?.launcher ? Promise.resolve(undefined) : preflightGe(game, request, confirmGe, approved);
+    const preflight = detail?.launcher ? Promise.resolve(undefined) : preflightGe(game, request, confirmGe);
     const gePlan = await (automatic ? withUpscalerRpcDeadline(preflight) : preflight);
     const protectedLaunch = !!gePlan || modLaunch;
     const required = protectedLaunch || !!detail?.recipe_info?.automatic_builds?.includes(request.build);
@@ -28028,6 +28080,8 @@ function trackJob(job, game, request, gePlan) {
         unseenNotices.delete(job.appid);
     const automatic = !!job.automatic;
     let missedStatusReads = 0;
+    let answered = Date.now();
+    let gone = 0;
     let finishing = false;
     const timer = automatic ? undefined : globalThis.setInterval(poll, POLL_MS$i);
     const later = () => { if (automatic)
@@ -28057,25 +28111,28 @@ function trackJob(job, game, request, gePlan) {
         close({ ...job, state: "error", error }, null);
     };
     async function poll() {
-        const reading = getUpscalersJob();
-        let next = await (automatic ? withUpscalerRpcDeadline(reading) : reading).catch(() => undefined);
+        let next = await withUpscalerRpcDeadline(getUpscalersJob(job.id)).catch(() => undefined);
         if (finishing)
             return;
         if (next === undefined) {
-            if (automatic) {
-                if (++missedStatusReads < MAX_MISSED_STATUS_READS)
-                    later();
-                else
-                    lost("job_status_unavailable");
+            if (++missedStatusReads < MAX_MISSED_STATUS_READS || (!automatic && Date.now() - answered < MANUAL_SILENCE_MS))
+                later();
+            else {
+                finishing = true;
+                lost("job_status_unavailable");
             }
             return;
         }
         missedStatusReads = 0;
+        answered = Date.now();
         if (!next || next.id !== job.id) {
-            if (automatic)
+            if (automatic || ++gone >= MAX_MISSED_STATUS_READS) {
+                finishing = true;
                 lost("job_replaced");
+            }
             return;
         }
+        gone = 0;
         if (job.automatic && !next.automatic)
             next = { ...next, automatic: job.automatic };
         if (next.state === "running") {
@@ -28187,15 +28244,17 @@ async function applyLaunch(job, game, gePlan) {
     // Anything else (an uninstall, an install without them) takes Panel's wrappers out again through the receipt.
     const wrappers = kind === "install" && job.state === "done" ? result.wrappers ?? [] : [];
     const managedSkyrim = isSkyrim && (!!env.PDC_LAUNCH_EXE || wrappers.includes(SKSE_WRAPPER));
+    // FSR 4 through Proton is nothing but this switch: one the user had turned off gives way while it is chosen.
+    const protonFsr4 = Object.keys(env).filter((name) => /^PROTON_FSR4/.test(name));
     let added = [];
     let addedOverrides = [];
-    const managed = await applyManagedLaunch(game.appid, game.liveAppid, "upscaler", { env, wrappers }, {
+    const managed = await applyManagedLaunch(game.appid, game.liveAppid, "upscaler", { env, wrappers, replaceEnv: protonFsr4 }, {
         consent: game.consent,
         restoring: job.state !== "done",
         isNonSteam: game.isNonSteam,
         ...(kind === "install" && job.state === "done" ? { gePlan } : {}),
         boundedRpc: !!job.automatic,
-        ...(managedSkyrim ? { requireComplete: true } : {}),
+        ...(managedSkyrim || protonFsr4.length ? { requireComplete: true } : {}),
         ...(kind === "install" && job.state === "done" && transitions.has(job.id)
             ? { beforeApply: () => {
                     const recording = recordUpscalerArgs(game.appid, added, addedOverrides, []);
@@ -28226,30 +28285,58 @@ async function applyLaunch(job, game, gePlan) {
     }
     return result.kept?.length ? { key: "up.kept", params: { count: result.kept.length } } : null;
 }
-async function saveExclusiveMakoProfile(game, config, reclaim = false) {
+/** Sets aside, restorable, an OptiScaler another tool put over Panel's. Any other file left behind is the game's. */
+async function setAsideReplacedScaler(appid) {
+    try {
+        await adoptForeignUpscaler(appid);
+        return true;
+    }
+    catch (error) {
+        const code = upscalerErrorCode(error);
+        if (code === "no_foreign")
+            return false;
+        throw code === "foreign_helix" ? new Error("foreign") : error;
+    }
+}
+async function saveExclusiveMakoProfile(game, config, restoreMissing = false) {
+    await afterRecovery(() => saveExclusiveMako(game, config, restoreMissing));
+}
+async function saveExclusiveMako(game, config, restoreMissing) {
     const { consent = analyticsConsent() } = game;
     if (!config.scaling_enabled) {
-        await saveMakoProfile(game.appid, game.liveAppid, config, game.isNonSteam, { reclaim, consent });
+        await saveMakoProfile(game.appid, game.liveAppid, config, game.isNonSteam, { restoreMissing, consent });
         return;
     }
     const detail = await getUpscalersGame(game.appid);
-    if (!detail.install && detail.analysis.foreign)
+    const foreign = !detail.install && detail.analysis.foreign;
+    if (foreign && detail.analysis.foreign_identity?.engine === "helixsr")
         throw new Error("foreign");
     const transition = await prepareScalerTransition({ ...game, consent }, "mako");
+    let setAside = false;
     try {
+        if (foreign)
+            setAside = await setAsideReplacedScaler(game.appid);
         // The transition already took HelixSR out.
         if (detail.install && (await getUpscalersGame(game.appid)).install) {
             const job = await uninstallUpscaler(game.appid);
             const completed = waitForJobCompletion(job.id);
             trackJob(job, { ...game, consent });
             await completed;
-            const result = await getUpscalersJob();
-            if (result?.id !== job.id || result.result?.kept?.length)
+            const result = await getUpscalersJob(job.id);
+            if (result?.id !== job.id)
                 throw new Error("foreign");
+            if (result.result?.failed?.length)
+                throw new Error("transition_failed");
+            // It may sit under another name, with none of Panel's files left behind.
+            if (result.result?.kept?.length || (await getUpscalersGame(game.appid)).analysis.foreign)
+                setAside = await setAsideReplacedScaler(game.appid);
         }
-        await saveMakoProfile(game.appid, game.liveAppid, config, game.isNonSteam, { reclaim, consent });
+        await saveMakoProfile(game.appid, game.liveAppid, config, game.isNonSteam, { restoreMissing, consent });
     }
     catch (error) {
+        // Back first: the checkpoint only restores a game whose files are where it left them.
+        if (setAside)
+            await restoreForeignUpscaler(game.appid).catch(() => undefined);
         await transition?.finish(false);
         throw transition?.previousRemoved ? new Error("transition_failed_clean") : error;
     }
@@ -36801,6 +36888,15 @@ function isFrameMargin(metric) {
     return metric?.startsWith("margin_") ?? false;
 }
 const SHAPES = ["text", "pill", "ring", "bar", "graph", "gauge", "tape", "blocks", "dial"];
+/**
+ * Surface treatment of a plate, each a material drawn rather than a tint: lit glass, a CRT screen, a reflective LCD,
+ * a vacuum fluorescent display, nixie tube glass, brushed aluminium, printed paper, glossy enamel, a hologram,
+ * a plate with a hazard stripe, a neon tube outline and the raised bevel of a classic desktop.
+ */
+const FINISHES = ["glass", "crt", "lcd", "vfd", "nixie", "brushed", "paper", "enamel", "holo", "hazard", "tube", "bevel"];
+const FONTS$2 = ["inter", "space", "orbitron", "pixel", "mono", "b612", "barlow", "michroma", "seg7", "dots", "silk", "chakra", "fredoka", "bodoni", "poster", "stencil", "nixie"];
+/** Outline drawn around a piece instead of (or over) its plate: corner brackets, or a plate with two corners cut. */
+const FRAMES = ["brackets", "chamfer"];
 
 const DASH$1 = "—";
 const UNITS = {
@@ -37689,6 +37785,9 @@ function applyTemplateStyle(layout, id, { keepFlow = false } = {}) {
         next.shape = shape;
         const { label: _label, unit: _unit, colorRule: _rule, grid: _grid, scrim: _scrim, ...look } = donor.style;
         const style = { ...look, label: piece.style.label, unit: piece.style.unit };
+        // A tape is ten em tall, so borrowing a label's font size can push it off the canvas.
+        if (layout.mode === "free" && shape === "tape" && donor.shape !== "tape")
+            style.size = piece.style.size;
         if (piece.kind === "metric" && donor.style.colorRule && donor.metric === piece.metric)
             style.colorRule = cloneColorRule(donor.style.colorRule);
         // A skin keeps the piece's warnings; its resting colour becomes the style's ink.
@@ -38428,7 +38527,7 @@ const FullscreenFrame = ({ aspect, title, titleTrailing, stage, stageFooter, ins
     const panel = SP_REACT.useRef(null);
     const stageWrap = SP_REACT.useRef(null);
     const lastStage = SP_REACT.useRef(null);
-    const foldedAt = SP_REACT.useRef(0);
+    const foldedAt = SP_REACT.useRef(-Infinity);
     const [leaving, setLeaving] = SP_REACT.useState(false);
     const firstFold = SP_REACT.useRef(true);
     SP_REACT.useLayoutEffect(() => {
@@ -38455,10 +38554,11 @@ const FullscreenFrame = ({ aspect, title, titleTrailing, stage, stageFooter, ins
         const node = stageWrap.current;
         if (!node)
             return;
-        const now = node.getBoundingClientRect();
+        // Measure layout independently of the transform from a fold already in progress.
+        const now = { left: node.offsetLeft, top: node.offsetTop, width: node.offsetWidth };
         const was = lastStage.current;
         lastStage.current = now;
-        if (!was || !now.width || performance.now() - foldedAt.current > 600 || (Math.abs(was.width - now.width) < 1 && Math.abs(was.left - now.left) < 1))
+        if (!was?.width || !now.width || performance.now() - foldedAt.current > 600 || (was.width === now.width && was.left === now.left))
             return;
         node.animate?.([
             { transformOrigin: "0 0", transform: `translate(${was.left - now.left}px, ${was.top - now.top}px) scale(${was.width / now.width})` },
@@ -39183,6 +39283,38 @@ function controlStep(state, event, points, current = null) {
     }
 }
 
+const THUMB_WIDTH = 320;
+const STAGE_WIDTH = 1280;
+
+const KEPT = 40;
+const list = callable$1("list_hud_screenshots");
+const get = callable$1("get_hud_screenshot");
+const cache$3 = new Map();
+/** The user's own Steam screenshots, newest first; empty when there are none or the backend cannot read them. */
+async function listShots() {
+    try {
+        const shots = await list();
+        return Array.isArray(shots) ? shots : [];
+    }
+    catch {
+        return [];
+    }
+}
+/** One screenshot reduced to `width`; a miss is never remembered, so a later try can succeed. */
+function loadShot(id, width) {
+    const key = `${width}:${id}`;
+    const hit = cache$3.get(key);
+    if (hit)
+        return hit;
+    const pending = (get(id, width)).then((url) => (typeof url === "string" ? url : null), () => null);
+    cache$3.set(key, pending);
+    void pending.then((url) => { if (url === null)
+        cache$3.delete(key); });
+    while (cache$3.size > KEPT)
+        cache$3.delete(cache$3.keys().next().value);
+    return pending;
+}
+
 const APP_TYPE_GAME = 1;
 const MAX_GAMES = 60;
 /** Installed Steam games whose hero art Steam already caches locally (no network, no fan-art). */
@@ -39367,37 +39499,7 @@ function neighborAppIdsIn(container) {
     return ids.filter((appid) => appid !== null);
 }
 
-const THUMB_WIDTH = 320;
-const STAGE_WIDTH = 1280;
-const KEPT = 40;
-const list = callable$1("list_hud_screenshots");
-const get = callable$1("get_hud_screenshot");
-const cache$3 = new Map();
-/** The user's own Steam screenshots, newest first; empty when there are none or the backend cannot read them. */
-async function listShots() {
-    try {
-        const shots = await list();
-        return Array.isArray(shots) ? shots : [];
-    }
-    catch {
-        return [];
-    }
-}
-/** One screenshot reduced to `width`; a miss is never remembered, so a later try can succeed. */
-function loadShot(id, width) {
-    const key = `${width}:${id}`;
-    const hit = cache$3.get(key);
-    if (hit)
-        return hit;
-    const pending = get(id, width).then((url) => (typeof url === "string" ? url : null), () => null);
-    cache$3.set(key, pending);
-    void pending.then((url) => { if (url === null)
-        cache$3.delete(key); });
-    while (cache$3.size > KEPT)
-        cache$3.delete(cache$3.keys().next().value);
-    return pending;
-}
-
+const backgroundGameName = (appid) => gameName$1(appid);
 const PROBE_TIMEOUT_MS = 5000;
 /** A game's own landscape art, then the wider store pictures Steam keeps when it has no hero: the first one that loads wins. */
 const KINDS = ["hero", "header", "portrait"];
@@ -39413,33 +39515,34 @@ function loads(url) {
     });
 }
 /** The first art of a game that Steam actually has cached, or null when it has none. A miss is not remembered. */
-function resolveGameArt(appid) {
-    const hit = found.get(appid);
+function resolveGameArt(appid, width = STAGE_WIDTH) {
+    const key = String(appid);
+    const hit = found.get(key);
     if (hit)
         return hit;
-    const urls = KINDS.flatMap((kind) => artCandidates(appid, kind).map((candidate) => candidate.url));
     const pending = (async () => {
+        const urls = KINDS.flatMap((kind) => artCandidates(appid, kind).map((candidate) => candidate.url));
         for (const url of new Set(urls))
             if (await loads(url))
                 return url;
         return null;
     })();
-    found.set(appid, pending);
+    found.set(key, pending);
     void pending.then((url) => { if (url === null)
-        found.delete(appid); });
+        found.delete(key); });
     return pending;
 }
 /** The art of one game: `url` once found, `settled` once every source has been tried. */
-function useGameArt(appid) {
+function useGameArt(appid, width = STAGE_WIDTH) {
     const [state, setState] = SP_REACT.useState(null);
     SP_REACT.useEffect(() => {
         if (appid === null)
             return undefined;
         let live = true;
-        void resolveGameArt(appid).then((url) => { if (live)
+        void resolveGameArt(appid, width).then((url) => { if (live)
             setState({ appid, url }); });
         return () => { live = false; };
-    }, [appid]);
+    }, [appid, width]);
     const mine = state && state.appid === appid ? state : null;
     return { url: mine?.url ?? null, settled: appid === null || mine !== null };
 }
@@ -39607,7 +39710,7 @@ const SKELETON_CSS = "@keyframes pdcHudSkeleton { 0%,100% { opacity: .55; } 50% 
 const SKELETON = { background: `linear-gradient(135deg, ${theme.ev.surfaceRaised}, ${theme.ev.hairline})`, animation: "pdcHudSkeleton 1.2s ease-in-out infinite" };
 function useBgArt(source) {
     const shot = useShot(source.kind === "shot" ? source.id : null, THUMB_WIDTH);
-    const art = useGameArt(source.kind === "art" ? source.appid : null);
+    const art = useGameArt(source.kind === "art" ? source.appid : null, THUMB_WIDTH);
     if (source.kind === "shot")
         return shot;
     if (source.kind === "art")
@@ -39622,7 +39725,7 @@ const BgThumb = ({ source, width, height }) => {
 const bgName = (source, t) => {
     if (source.kind === "dark" || source.kind === "bright")
         return t(`hud2.editor.scene.${source.kind}`);
-    return gameName$1(source.appid) || `#${source.appid}`;
+    return backgroundGameName(source.appid) || `#${source.appid}`;
 };
 const Tile$3 = ({ item, active, onPick }) => {
     const { source, choice } = item;
@@ -40430,7 +40533,7 @@ function textOf(piece, value, locale, snapshot) {
 }
 /** One percent of the surface height: the screen in game, the preview box in the HUD section. */
 const vh = (value) => `calc(var(--pdc-hud-u, 1vh) * ${value})`;
-const SHADOWS = {
+const SHADOWS$1 = {
     glow: (color) => `0 0 0.18em ${color}b3, 0 0 0.55em ${color}66`,
     soft: () => "0 0 0.12em rgba(0,0,0,0.7), 0 0.08em 0.25em rgba(0,0,0,0.65)",
 };
@@ -40583,7 +40686,7 @@ function frame(piece, boxed, joint) {
         lineHeight: 1,
         color: style.color,
         opacity: style.opacity,
-        textShadow: style.shadow === "soft" && boxed && style.bg ? undefined : SHADOWS[style.shadow]?.(style.color),
+        textShadow: style.shadow === "soft" && boxed && style.bg ? undefined : SHADOWS$1[style.shadow]?.(style.color),
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -41295,7 +41398,7 @@ const ColorChoice = ({ label, value, picked, onPick, onSlide }) => {
 /** The mean piece size, so «Tamaño general» reads as one number for the whole design. */
 const meanSize = (layout) => (layout.pieces.length ? layout.pieces.reduce((sum, piece) => sum + piece.style.size, 0) / layout.pieces.length : 1);
 const STYLE_PREVIEW = { width: 120, height: 64 };
-const DesignTab = ({ layout, capabilities, rateHz, scaleBase, onMode, onTemplate, onScale, onResetSizes, onAccent, onGap, onRate, onRestart }) => {
+const DesignTab = ({ layout, capabilities, rateHz, scaleBase, onMode, onTemplate, onScale, onResetSizes, onAccent, onGap, onRate, onRestart, onShare }) => {
     const { t, lang } = useI18n();
     const detected = accentOf(layout) ?? undefined;
     // What the picker last painted: while it slides, the design's own accent can read as another color.
@@ -41305,7 +41408,7 @@ const DesignTab = ({ layout, capabilities, rateHz, scaleBase, onMode, onTemplate
         return; onAccent(color, accent, sliding); painted.current = color.slice(0, 7).toLowerCase(); };
     const scale = Math.round((meanSize(layout) / scaleBase) * 10) * 10;
     return (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.lg }, children: [SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.design.mode"), children: SP_JSX.jsx(ChoiceRows, { value: layout.mode, onChange: onMode, options: [{ value: "stack", label: t("hud2.editor.mode.stack") }, { value: "free", label: t("hud2.editor.mode.free") }] }) }), SP_JSX.jsxs(RowList, { children: [SP_JSX.jsx(MenuRow, { label: t("hud2.editor.design.restyle"), note: t("hud2.editor.design.restyleNote"), leading: SP_JSX.jsx(LuPalette, {}), onPick: onTemplate, options: GALLERY_IDS.map((id) => ({ value: id, label: t(`hud2.design.${id}`),
-                            preview: SP_JSX.jsx(TemplateThumb, { layout: applyTemplateStyle(layout, id), width: STYLE_PREVIEW.width, height: STYLE_PREVIEW.height, capabilities: capabilities, locale: lang, padding: 2, maxScale: 6, boost: 3 }) })) }), SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.design.restart"), note: t("hud2.editor.design.restartNote"), leading: SP_JSX.jsx(LuLayoutTemplate, {}), onPick: onRestart })] }), accent && SP_JSX.jsx(ColorChoice, { label: t("hud2.editor.design.accent"), value: accent, picked: accent, onPick: (color) => paint(color, false), onSlide: (color) => paint(color, true) }), SP_JSX.jsxs(InspectorGroup, { label: t("hud2.editor.design.scale"), children: [SP_JSX.jsx(Stepper, { value: scale, min: 50, max: 200, step: 10, label: t("hud2.editor.design.scale"), format: (value) => (value / 100).toLocaleString(lang, { style: "percent" }), decrementLabel: t("hud2.editor.design.scaleLess"), incrementLabel: t("hud2.editor.design.scaleMore"), onChange: (value) => onScale(value / scale) }), layout.pieces.some((piece) => piece.style.size !== defaultSize(piece.shape)) && (SP_JSX.jsx(RowList, { children: SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.design.sizeReset"), leading: SP_JSX.jsx(LuRotateCcw, {}), onPick: onResetSizes }) }))] }), layout.mode === "stack" && (SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.design.gap"), children: SP_JSX.jsx(Stepper, { value: layout.gap ?? DEFAULT_GAP, min: 0, max: 4, step: 0.2, label: t("hud2.editor.design.gap"), format: (value) => (value === 0 ? t("hud2.editor.design.gapNone") : value.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })), decrementLabel: `${t("hud2.editor.design.gap")}: ${t("hud2.editor.piece.less")}`, incrementLabel: `${t("hud2.editor.design.gap")}: ${t("hud2.editor.piece.more")}`, onChange: onGap }) })), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.design.rate"), children: SP_JSX.jsx(Stepper, { value: rateHz, min: 1, max: 4, step: 1, label: t("hud2.editor.design.rate"), format: (value) => t("hud2.editor.design.rateValue", { n: value }), decrementLabel: `${t("hud2.editor.design.rate")}: ${t("hud2.editor.piece.less")}`, incrementLabel: `${t("hud2.editor.design.rate")}: ${t("hud2.editor.piece.more")}`, onChange: onRate }) })] }));
+                            preview: SP_JSX.jsx(TemplateThumb, { layout: applyTemplateStyle(layout, id), width: STYLE_PREVIEW.width, height: STYLE_PREVIEW.height, capabilities: capabilities, locale: lang, padding: 2, maxScale: 6, boost: 3 }) })) }), SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.design.restart"), note: t("hud2.editor.design.restartNote"), leading: SP_JSX.jsx(LuLayoutTemplate, {}), onPick: onRestart }), SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.share.title"), leading: SP_JSX.jsx(LuShare2, {}), onPick: onShare })] }), accent && SP_JSX.jsx(ColorChoice, { label: t("hud2.editor.design.accent"), value: accent, picked: accent, onPick: (color) => paint(color, false), onSlide: (color) => paint(color, true) }), SP_JSX.jsxs(InspectorGroup, { label: t("hud2.editor.design.scale"), children: [SP_JSX.jsx(Stepper, { value: scale, min: 50, max: 200, step: 10, label: t("hud2.editor.design.scale"), format: (value) => (value / 100).toLocaleString(lang, { style: "percent" }), decrementLabel: t("hud2.editor.design.scaleLess"), incrementLabel: t("hud2.editor.design.scaleMore"), onChange: (value) => onScale(value / scale) }), layout.pieces.some((piece) => piece.style.size !== defaultSize(piece.shape)) && (SP_JSX.jsx(RowList, { children: SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.design.sizeReset"), leading: SP_JSX.jsx(LuRotateCcw, {}), onPick: onResetSizes }) }))] }), layout.mode === "stack" && (SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.design.gap"), children: SP_JSX.jsx(Stepper, { value: layout.gap ?? DEFAULT_GAP, min: 0, max: 4, step: 0.2, label: t("hud2.editor.design.gap"), format: (value) => (value === 0 ? t("hud2.editor.design.gapNone") : value.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })), decrementLabel: `${t("hud2.editor.design.gap")}: ${t("hud2.editor.piece.less")}`, incrementLabel: `${t("hud2.editor.design.gap")}: ${t("hud2.editor.piece.more")}`, onChange: onGap }) })), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.design.rate"), children: SP_JSX.jsx(Stepper, { value: rateHz, min: 1, max: 4, step: 1, label: t("hud2.editor.design.rate"), format: (value) => t("hud2.editor.design.rateValue", { n: value }), decrementLabel: `${t("hud2.editor.design.rate")}: ${t("hud2.editor.piece.less")}`, incrementLabel: `${t("hud2.editor.design.rate")}: ${t("hud2.editor.piece.more")}`, onChange: onRate }) })] }));
 };
 
 const pieceName = (piece, t) => piece.kind === "text" ? piece.text || t("hud2.editor.add.textPiece") : piece.metric && METRICS$1.includes(piece.metric) ? t(`hud2.metric.${piece.metric}`) : piece.id;
@@ -41382,7 +41485,7 @@ const FONTS$1 = [
 /** A font's own digits and letters, the way the HUD would draw a value in it. */
 const FontSample = ({ font }) => (SP_JSX.jsx("span", { "aria-hidden": true, "data-pdc-own-font": true, style: { display: "flex", alignItems: "center", justifyContent: "center", width: LEAD.width, height: LEAD.height, fontFamily: FONT_FAMILY[font],
         fontWeight: FONT_WEIGHT[font], fontStyle: FONT_STYLE[font] ?? "normal", fontSize: theme.ev.plus(theme.ev.fontBody, 2), lineHeight: 1, whiteSpace: "nowrap" }, children: "60 Aa" }));
-const ANCHORS = ["tl", "tc", "tr", "bl", "bc", "br"];
+const ANCHORS$1 = ["tl", "tc", "tr", "bl", "bc", "br"];
 const ANCHOR_GLYPH = { tl: "↖", tc: "↑", tr: "↗", bl: "↙", bc: "↓", br: "↘" };
 const PieceTab = ({ layout, selected, capabilities, onChange, full, onDuplicate, onRemove }) => {
     const { t, lang } = useI18n();
@@ -41409,8 +41512,201 @@ const PieceTab = ({ layout, selected, capabilities, onChange, full, onDuplicate,
     const sizeShared = layout.pieces.some((other) => other.id !== id && other.kind === piece.kind && other.shape === piece.shape && other.style.size !== style.size);
     return (SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.lg }, children: [SP_JSX.jsx("div", { style: { fontSize: theme.ev.fontTitle, fontWeight: 600, color: theme.ev.text, lineHeight: 1.2, overflowWrap: "anywhere" }, children: pieceName(piece, t) }), metric ? (SP_JSX.jsx(RowList, { children: SP_JSX.jsx(MenuRow, { label: t("hud2.editor.piece.what"), value: piece.metric, onPick: (next) => onChange(setMetric(layout, id, next)), options: METRIC_GROUPS.flatMap((group) => group.metrics).map((option) => ({ value: option, label: t(`hud2.metric.${option}`),
                         preview: SP_JSX.jsx("span", { "aria-hidden": true, style: { display: "flex", fontSize: theme.ev.plus(theme.ev.fontBody, 2) }, children: METRIC_ICON[option] }), disabled: capabilities[option] === false })) }) })) : (SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.piece.text"), children: SP_JSX.jsx(DFL.TextField, { "aria-label": t("hud2.editor.piece.text"), value: piece.text ?? "", onChange: (event) => onChange(setText$1(layout, id, event.target.value), `text:${id}`) }) })), SP_JSX.jsxs(RowList, { children: [SP_JSX.jsx(MenuRow, { label: t("hud2.editor.piece.shape"), value: piece.shape, onPick: (shape) => onChange(setShape(layout, id, shape)), options: shapesFor(piece).map((shape) => ({ value: shape, label: t(`hud2.editor.shape.${shape}`),
-                            preview: SP_JSX.jsx(ShapePreview, { piece: piece, shape: shape, capabilities: capabilities, locale: lang, width: 88, height: 44 }) })) }), SP_JSX.jsx(MenuRow, { label: t("hud2.editor.piece.font"), value: style.font, onPick: (font) => patch({ font }), options: FONTS$1.map((font) => ({ value: font.id, label: font.name, preview: SP_JSX.jsx(FontSample, { font: font.id }) })) }), metric && (SP_JSX.jsx(MenuRow, { label: t("hud2.editor.piece.colorRule"), value: kind, onPick: (next) => patch({ colorRule: ruleFor(next, piece.metric) }), options: ["off", "performance", "heat"].map((rule) => ({ value: rule, label: t(`hud2.editor.rule.${rule}`) })) }))] }), stepper(t("hud2.editor.piece.size"), { value: style.size, min: 1, max: 20, step: 0.2, format: decimal, set: (value) => onChange(setSize(layout, id, value), `size:${id}`) }), (sizeShared || style.size !== defaultSize(piece.shape)) && (SP_JSX.jsxs(RowList, { children: [sizeShared && SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.piece.sizeAll"), leading: SP_JSX.jsx(LuEqual, {}), onPick: () => onChange(matchSizes(layout, id)) }), style.size !== defaultSize(piece.shape) && SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.piece.sizeReset"), leading: SP_JSX.jsx(LuRotateCcw, {}), onPick: () => onChange(resetSize(layout, id)) })] })), SP_JSX.jsx(ColorChoice, { label: t("hud2.editor.piece.color"), value: style.color, picked: kind === "off" ? style.color : undefined, onPick: (color) => patch({ color, colorRule: undefined }), onSlide: (color) => patch({ color, colorRule: undefined }, "color") }), metric && (SP_JSX.jsxs(InspectorGroup, { label: t("hud2.editor.piece.labelGroup"), children: [SP_JSX.jsxs(RowList, { children: [SP_JSX.jsx(ToggleRow$1, { checked: style.label, label: t("hud2.editor.piece.label"), onChange: (label) => patch({ label }) }), SP_JSX.jsx(ToggleRow$1, { checked: style.unit, label: t("hud2.editor.piece.unit"), onChange: (unit) => patch({ unit }) })] }), style.label && (SP_JSX.jsx(DFL.TextField, { "aria-label": t("hud2.editor.piece.labelText"), value: piece.text ?? "", onChange: (event) => onChange(setLabel(layout, id, event.target.value), `label:${id}`) }))] })), SP_JSX.jsxs(InspectorGroup, { label: t("hud2.editor.piece.plate"), children: [SP_JSX.jsx(Swatches, { columns: 6, align: true, value: style.bg ?? "none", options: plateOptions, onChange: (plate) => patch({ bg: plate === "none" ? undefined : plate }) }), SP_JSX.jsx(ToggleRow$1, { checked: !!style.border, label: t("hud2.editor.piece.border"), onChange: (on) => patch({ border: on ? withAlpha(style.color, 0.35) : undefined }) })] }), stepper(t("hud2.editor.piece.radius"), { value: style.radius, min: 0, max: 100, step: 4, set: (radius) => patch({ radius }, "radius") }), stepper(t("hud2.editor.piece.opacity"), { value: Math.round(style.opacity * 100), min: 30, max: 100, step: 10, format: (value) => `${value} %`, set: (value) => patch({ opacity: value / 100 }, "opacity") }), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.piece.shadow"), children: SP_JSX.jsx(Segmented$2, { value: style.shadow, onChange: (shadow) => patch({ shadow }), options: ["none", "soft", "glow"].map((shadow) => ({ value: shadow, label: t(`hud2.editor.shadow.${shadow}`) })) }) }), SP_JSX.jsx(Collapsible, { label: t("hud2.editor.piece.advanced"), children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.lg }, children: [stepper(t("hud2.editor.adv.skew"), { value: style.skew ?? 0, min: -30, max: 30, step: 2, format: (value) => `${value}°`, set: (skew) => patch({ skew: skew || undefined }, "skew") }), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.adv.tag"), children: colorSwatches(style.tag, (tag) => patch({ tag }), t("hud2.editor.adv.tagNone")) }), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.adv.accent"), children: colorSwatches(style.accent, (accent) => patch({ accent }), t("hud2.editor.adv.accentAuto")) }), SP_JSX.jsxs(RowList, { children: [SP_JSX.jsx(ToggleRow$1, { checked: !!style.lower, label: t("hud2.editor.adv.lower"), onChange: (lower) => patch({ lower: lower || undefined }) }), piece.shape === "graph" && SP_JSX.jsx(ToggleRow$1, { checked: style.grid === "graticule", label: t("hud2.editor.adv.grid"), onChange: (on) => patch({ grid: on ? "graticule" : undefined }) })] }), layout.mode === "stack" && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(ToggleRow$1, { checked: !!first.style.scrim, label: t("hud2.editor.adv.scrim"), onChange: (on) => onChange(setScrim(layout, id, on)) }), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.adv.flow"), children: SP_JSX.jsx(Segmented$2, { value: layout.flow ?? "row", onChange: (flow) => onChange(flow === "column" ? { ...layout, flow } : (({ flow: _flow, ...rest }) => rest)(layout)), options: ["row", "column"].map((flow) => ({ value: flow, label: t(`hud2.editor.flow.${flow}`) })) }) }), stepper(t("hud2.editor.adv.gap"), { value: layout.gap ?? 0.8, min: 0, max: 10, step: 0.2, format: decimal, set: (gap) => onChange({ ...layout, gap }, "gap") })] })), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.adv.anchor"), children: SP_JSX.jsx(Segmented$2, { value: piece.anchor, onChange: (anchor) => onChange(setAnchor(layout, id, anchor)), options: ANCHORS.map((anchor) => ({ value: anchor, label: ANCHOR_GLYPH[anchor], ariaLabel: t(`hud2.editor.anchor.${anchor}`) })) }) })] }) }), SP_JSX.jsxs(RowList, { children: [SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.duplicate"), leading: SP_JSX.jsx(LuCopy, {}), reason: full ? t("hud2.editor.add.full") : undefined, onPick: onDuplicate }), SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.remove"), leading: SP_JSX.jsx(LuTrash2, {}), onPick: () => onRemove(id) })] })] }));
+                            preview: SP_JSX.jsx(ShapePreview, { piece: piece, shape: shape, capabilities: capabilities, locale: lang, width: 88, height: 44 }) })) }), SP_JSX.jsx(MenuRow, { label: t("hud2.editor.piece.font"), value: style.font, onPick: (font) => patch({ font }), options: FONTS$1.map((font) => ({ value: font.id, label: font.name, preview: SP_JSX.jsx(FontSample, { font: font.id }) })) }), metric && (SP_JSX.jsx(MenuRow, { label: t("hud2.editor.piece.colorRule"), value: kind, onPick: (next) => patch({ colorRule: ruleFor(next, piece.metric) }), options: ["off", "performance", "heat"].map((rule) => ({ value: rule, label: t(`hud2.editor.rule.${rule}`) })) }))] }), stepper(t("hud2.editor.piece.size"), { value: style.size, min: 1, max: 20, step: 0.2, format: decimal, set: (value) => onChange(setSize(layout, id, value), `size:${id}`) }), (sizeShared || style.size !== defaultSize(piece.shape)) && (SP_JSX.jsxs(RowList, { children: [sizeShared && SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.piece.sizeAll"), leading: SP_JSX.jsx(LuEqual, {}), onPick: () => onChange(matchSizes(layout, id)) }), style.size !== defaultSize(piece.shape) && SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.piece.sizeReset"), leading: SP_JSX.jsx(LuRotateCcw, {}), onPick: () => onChange(resetSize(layout, id)) })] })), SP_JSX.jsx(ColorChoice, { label: t("hud2.editor.piece.color"), value: style.color, picked: kind === "off" ? style.color : undefined, onPick: (color) => patch({ color, colorRule: undefined }), onSlide: (color) => patch({ color, colorRule: undefined }, "color") }), metric && (SP_JSX.jsxs(InspectorGroup, { label: t("hud2.editor.piece.labelGroup"), children: [SP_JSX.jsxs(RowList, { children: [SP_JSX.jsx(ToggleRow$1, { checked: style.label, label: t("hud2.editor.piece.label"), onChange: (label) => patch({ label }) }), SP_JSX.jsx(ToggleRow$1, { checked: style.unit, label: t("hud2.editor.piece.unit"), onChange: (unit) => patch({ unit }) })] }), style.label && (SP_JSX.jsx(DFL.TextField, { "aria-label": t("hud2.editor.piece.labelText"), value: piece.text ?? "", onChange: (event) => onChange(setLabel(layout, id, event.target.value), `label:${id}`) }))] })), SP_JSX.jsxs(InspectorGroup, { label: t("hud2.editor.piece.plate"), children: [SP_JSX.jsx(Swatches, { columns: 6, align: true, value: style.bg ?? "none", options: plateOptions, onChange: (plate) => patch({ bg: plate === "none" ? undefined : plate }) }), SP_JSX.jsx(ToggleRow$1, { checked: !!style.border, label: t("hud2.editor.piece.border"), onChange: (on) => patch({ border: on ? withAlpha(style.color, 0.35) : undefined }) })] }), stepper(t("hud2.editor.piece.radius"), { value: style.radius, min: 0, max: 100, step: 4, set: (radius) => patch({ radius }, "radius") }), stepper(t("hud2.editor.piece.opacity"), { value: Math.round(style.opacity * 100), min: 30, max: 100, step: 10, format: (value) => `${value} %`, set: (value) => patch({ opacity: value / 100 }, "opacity") }), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.piece.shadow"), children: SP_JSX.jsx(Segmented$2, { value: style.shadow, onChange: (shadow) => patch({ shadow }), options: ["none", "soft", "glow"].map((shadow) => ({ value: shadow, label: t(`hud2.editor.shadow.${shadow}`) })) }) }), SP_JSX.jsx(Collapsible, { label: t("hud2.editor.piece.advanced"), children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.lg }, children: [stepper(t("hud2.editor.adv.skew"), { value: style.skew ?? 0, min: -30, max: 30, step: 2, format: (value) => `${value}°`, set: (skew) => patch({ skew: skew || undefined }, "skew") }), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.adv.tag"), children: colorSwatches(style.tag, (tag) => patch({ tag }), t("hud2.editor.adv.tagNone")) }), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.adv.accent"), children: colorSwatches(style.accent, (accent) => patch({ accent }), t("hud2.editor.adv.accentAuto")) }), SP_JSX.jsxs(RowList, { children: [SP_JSX.jsx(ToggleRow$1, { checked: !!style.lower, label: t("hud2.editor.adv.lower"), onChange: (lower) => patch({ lower: lower || undefined }) }), piece.shape === "graph" && SP_JSX.jsx(ToggleRow$1, { checked: style.grid === "graticule", label: t("hud2.editor.adv.grid"), onChange: (on) => patch({ grid: on ? "graticule" : undefined }) })] }), layout.mode === "stack" && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(ToggleRow$1, { checked: !!first.style.scrim, label: t("hud2.editor.adv.scrim"), onChange: (on) => onChange(setScrim(layout, id, on)) }), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.adv.flow"), children: SP_JSX.jsx(Segmented$2, { value: layout.flow ?? "row", onChange: (flow) => onChange(flow === "column" ? { ...layout, flow } : (({ flow: _flow, ...rest }) => rest)(layout)), options: ["row", "column"].map((flow) => ({ value: flow, label: t(`hud2.editor.flow.${flow}`) })) }) }), stepper(t("hud2.editor.adv.gap"), { value: layout.gap ?? 0.8, min: 0, max: 10, step: 0.2, format: decimal, set: (gap) => onChange({ ...layout, gap }, "gap") })] })), SP_JSX.jsx(InspectorGroup, { label: t("hud2.editor.adv.anchor"), children: SP_JSX.jsx(Segmented$2, { value: piece.anchor, onChange: (anchor) => onChange(setAnchor(layout, id, anchor)), options: ANCHORS$1.map((anchor) => ({ value: anchor, label: ANCHOR_GLYPH[anchor], ariaLabel: t(`hud2.editor.anchor.${anchor}`) })) }) })] }) }), SP_JSX.jsxs(RowList, { children: [SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.duplicate"), leading: SP_JSX.jsx(LuCopy, {}), reason: full ? t("hud2.editor.add.full") : undefined, onPick: onDuplicate }), SP_JSX.jsx(ListRow$1, { label: t("hud2.editor.remove"), leading: SP_JSX.jsx(LuTrash2, {}), onPick: () => onRemove(id) })] })] }));
 };
+
+/** TypeScript twin of py_modules/hud_v2/model.py: the same limits and the same cleaning, checked against the shared fixtures. */
+const TEXT_SHAPES = ["text", "pill"];
+const ANCHORS = ["tl", "tr", "bl", "br", "tc", "bc"];
+const SHADOWS = ["none", "soft", "glow"];
+const MAX_STOPS = 6;
+const MAX_TEXT = 60;
+const HEX = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
+const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+const number = (value, low, high, fallback) => (isNumber(value) ? Math.min(high, Math.max(low, value)) : fallback);
+const choice = (value, options, fallback) => (options.includes(value) ? value : fallback);
+const color = (value) => (typeof value === "string" && HEX.test(value) ? value.toLowerCase() : null);
+const text = (value, limit) => (typeof value === "string" ? value.slice(0, limit) : null);
+function normalizeStyle(input) {
+    const raw = isObject(input) ? input : {};
+    const style = {
+        font: choice(raw.font, FONTS$2, "inter"),
+        size: number(raw.size, 1, 20, 3),
+        color: color(raw.color) ?? "#ffffff",
+        opacity: number(raw.opacity, 0, 1, 1),
+        radius: number(raw.radius, 0, 100, 0),
+        shadow: choice(raw.shadow, SHADOWS, "none"),
+        label: typeof raw.label === "boolean" ? raw.label : true,
+        unit: typeof raw.unit === "boolean" ? raw.unit : true,
+    };
+    for (const key of ["bg", "border", "accent", "tag"]) {
+        const value = color(raw[key]);
+        if (value)
+            style[key] = value;
+    }
+    const skew = number(raw.skew, -45, 45, 0);
+    if (skew)
+        style.skew = skew;
+    if (raw.grid === "graticule")
+        style.grid = "graticule";
+    if (raw.scrim === true)
+        style.scrim = true;
+    if (raw.lower === true)
+        style.lower = true;
+    if (FINISHES.includes(raw.finish))
+        style.finish = raw.finish;
+    if (FRAMES.includes(raw.frame))
+        style.frame = raw.frame;
+    if (raw.labelAbove === true)
+        style.labelAbove = true;
+    const stops = isObject(raw.colorRule) && Array.isArray(raw.colorRule.stops) ? raw.colorRule.stops : null;
+    if (stops) {
+        const clean = stops
+            .filter((stop) => isObject(stop) && isNumber(stop.at) && color(stop.color) !== null)
+            .map((stop) => ({ at: stop.at, color: color(stop.color) }))
+            .slice(0, MAX_STOPS)
+            .sort((a, b) => a.at - b.at);
+        if (clean.length)
+            style.colorRule = { stops: clean };
+    }
+    return style;
+}
+function normalizePiece(raw) {
+    if (!isObject(raw) || typeof raw.id !== "string" || !raw.id)
+        return null;
+    const base = { id: raw.id.slice(0, 40) };
+    let kind;
+    let metric;
+    let label = null;
+    if (raw.kind === "metric") {
+        if (!METRICS$1.includes(raw.metric) || !SHAPES.includes(raw.shape))
+            return null;
+        kind = "metric";
+        metric = raw.metric;
+        label = text(raw.text, MAX_TEXT) || null;
+    }
+    else if (raw.kind === "text") {
+        label = text(raw.text, MAX_TEXT);
+        if (label === null || !TEXT_SHAPES.includes(raw.shape))
+            return null;
+        kind = "text";
+    }
+    else
+        return null;
+    const piece = {
+        ...base, kind, ...(metric ? { metric } : {}), ...(label !== null && (kind === "text" || label) ? { text: label } : {}),
+        shape: raw.shape,
+        x: number(raw.x, 0, 1, 0),
+        y: number(raw.y, 0, 1, 0),
+        anchor: choice(raw.anchor, ANCHORS, "tl"),
+        style: normalizeStyle(raw.style),
+    };
+    const group = text(raw.group, 20);
+    if (group)
+        piece.group = group;
+    if (raw.hidden === true)
+        piece.hidden = true;
+    if (kind === "metric" && METRICS$1.includes(raw.fallback))
+        piece.fallback = raw.fallback;
+    const pairWith = text(raw.pairWith, 40);
+    if (pairWith)
+        piece.pairWith = pairWith;
+    return piece;
+}
+function normalizeLayout(key, raw) {
+    if (!isObject(raw))
+        return null;
+    const pieces = (Array.isArray(raw.pieces) ? raw.pieces : []).map(normalizePiece).filter((piece) => piece !== null).slice(0, MAX_PIECES);
+    const layout = { id: key, name: text(raw.name, 40) || "HUD", mode: choice(raw.mode, ["stack", "free"], "free"), pieces };
+    if (raw.flow === "column")
+        layout.flow = "column";
+    const gap = number(raw.gap, 0, 10, DEFAULT_GAP);
+    if (gap !== DEFAULT_GAP)
+        layout.gap = gap;
+    return layout;
+}
+
+/** Versioned prefix: a code from a newer format is refused with a clear reason instead of misread. */
+const SHARE_PREFIX = "PDCHUD1:";
+const MAX_CODE = 24000;
+function toBase64Url(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+    for (const byte of bytes)
+        binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function fromBase64Url(code) {
+    const padded = code.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(code.length / 4) * 4, "=");
+    const binary = atob(padded);
+    return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+}
+/** The design as a short string to paste elsewhere: no id, only what makes it look and work the way it does. */
+function encodeLayout(layout) {
+    const { id: _id, ...rest } = layout;
+    return SHARE_PREFIX + toBase64Url(JSON.stringify(rest));
+}
+/** Reads a code through the same cleaning the settings file gets, so a pasted design can never be malformed. */
+function decodeLayout(input, id) {
+    const code = input.replace(/\s+/g, "");
+    if (!code)
+        return { ok: false, reason: "empty" };
+    if (code.length > MAX_CODE)
+        return { ok: false, reason: "tooBig" };
+    if (!code.startsWith("PDCHUD"))
+        return { ok: false, reason: "format" };
+    if (!code.startsWith(SHARE_PREFIX))
+        return { ok: false, reason: "version" };
+    let raw;
+    try {
+        raw = JSON.parse(fromBase64Url(code.slice(SHARE_PREFIX.length)));
+    }
+    catch {
+        return { ok: false, reason: "broken" };
+    }
+    const layout = normalizeLayout(id, raw);
+    if (!layout)
+        return { ok: false, reason: "broken" };
+    if (!layout.pieces.length)
+        return { ok: false, reason: "noPieces" };
+    return { ok: true, layout };
+}
+
+function ShareSheet({ layout, capabilities, onApply, onClose }) {
+    const { t, lang } = useI18n();
+    const [code, setCode] = SP_REACT.useState(() => encodeLayout(layout));
+    const [paste, setPaste] = SP_REACT.useState(false);
+    const [status, setStatus] = SP_REACT.useState(null);
+    const field = SP_REACT.useRef(null);
+    const imported = SP_REACT.useMemo(() => paste && code.trim() ? decodeLayout(code, layout.id) : null, [paste, code, layout.id]);
+    const key = (part) => t(`hud2.editor.share.${part}`);
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(code);
+            setStatus("copied");
+        }
+        catch {
+            field.current?.focus();
+            field.current?.select();
+            setStatus("manual");
+        }
+    };
+    return SP_JSX.jsxs(Sheet$1, { title: key("title"), onClose: onClose, footer: SP_JSX.jsxs(SheetActions, { children: [paste ? SP_JSX.jsx(SheetButton, { label: key("apply"), tone: "primary", disabled: !imported?.ok, onPress: () => { if (imported?.ok) {
+                        onApply({ ...imported.layout, name: layout.name });
+                        onClose();
+                    } } })
+                    : SP_JSX.jsx(SheetButton, { label: key("copy"), tone: "primary", onPress: () => void copy() }), SP_JSX.jsx(SheetButton, { label: paste ? t("hud2.editor.cancel") : key("paste"), onPress: () => {
+                        if (paste)
+                            onClose();
+                        else {
+                            setPaste(true);
+                            setCode("");
+                            setStatus(null);
+                            field.current?.focus();
+                        }
+                    } })] }), children: [SP_JSX.jsx("textarea", { ref: field, "aria-label": key("field"), placeholder: paste ? key("pasteHint") : undefined, className: "DialogInput", rows: 3, maxLength: 24001, value: code, readOnly: !paste, onChange: (event) => setCode(event.target.value) }), status && SP_JSX.jsx("span", { role: "status", children: key(status) }), imported && (imported.ok ? SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("span", { children: key("preview") }), SP_JSX.jsx(TemplateThumb, { layout: imported.layout, width: 280, height: 132, locale: lang, capabilities: capabilities }), SP_JSX.jsx("span", { children: key("applyDesc") })] }) : SP_JSX.jsx("span", { role: "status", children: key(`error.${imported.reason}`) }))] });
+}
 
 const FALLBACK = 16 / 10;
 /** Width over height of Steam's main window, the screen the HUD is drawn over; 16:10 when it cannot be read. */
@@ -41786,6 +42082,7 @@ const HudEditor = ({ session, start = false }) => {
     const [zone, setZone] = SP_REACT.useState("stage");
     const toast = useToast();
     const [pickingBackground, setPickingBackground] = SP_REACT.useState(false);
+    const [sharing, setSharing] = SP_REACT.useState(false);
     const measured = SP_REACT.useRef({ boxes: {}, groups: {} });
     const lastEdit = SP_REACT.useRef({ key: "", at: 0 });
     const root = SP_REACT.useRef(null);
@@ -41980,7 +42277,7 @@ const HudEditor = ({ session, start = false }) => {
     };
     const undo = () => { lastEdit.current = { key: "", at: 0 }; history.undo(); };
     const redo = () => { lastEdit.current = { key: "", at: 0 }; history.redo(); };
-    const covered = step === "start" || pickingBackground;
+    const covered = step === "start" || pickingBackground || sharing;
     // The view of the stage, not the design: neither is saved nor undone.
     const [zoom, setZoom] = SP_REACT.useState(MIN_ZOOM);
     const [panelHidden, setPanelHidden] = SP_REACT.useState(false);
@@ -42060,7 +42357,7 @@ const HudEditor = ({ session, start = false }) => {
             { value: "piece", label: t("hud2.editor.tab.piece"), icon: SP_JSX.jsx(LuShapes, {}) }, { value: "add", label: t("hud2.editor.tab.add"), icon: SP_JSX.jsx(LuPlus, {}) },
             { value: "layers", label: t("hud2.editor.tab.layers"), icon: SP_JSX.jsx(LuLayers, {}) }, { value: "design", label: t("hud2.editor.tab.design"), icon: SP_JSX.jsx(LuPalette, {}) },
         ] }));
-    const inspector = (SP_JSX.jsxs(SP_JSX.Fragment, { children: [tab === "piece" && SP_JSX.jsx(PieceTab, { layout: layout, selected: selected, capabilities: capabilities, locale: lang, onChange: change, full: full, onDuplicate: duplicate, onRemove: remove }), tab === "add" && SP_JSX.jsx(AddTab, { capabilities: capabilities, full: full, onAdd: (metric) => add({ kind: "metric", metric, shape: FIRST_SHAPE[metric] }), onText: () => add({ kind: "text", text: t("hud2.editor.add.textDefault") }) }), tab === "layers" && (SP_JSX.jsx(LayersTab, { layout: layout, capabilities: capabilities, selected: selected, onSelect: (id) => { setSelected(id); setPadMode("idle"); }, onHide: (id, hidden) => change(setHidden(layout, id, hidden)), onMove: (id, delta) => change(moveLayer(layout, id, delta)), onRemove: remove })), tab === "design" && (SP_JSX.jsx(DesignTab, { layout: layout, capabilities: capabilities, rateHz: draft.rateHz, scaleBase: scaleBase ?? meanSize(layout), onMode: (next) => change(setMode(layout, next, measuredAnchors(layout, measured.current))), onTemplate: (id) => { change(applyTemplateStyle(layout, id)); toast.show(t("hud2.editor.toast.styled")); }, onScale: (factor) => change(scaleSizes(layout, factor), "scale"), onResetSizes: () => change(resetSizes(layout)), onAccent: (color, from, sliding) => change(recolorAccent(layout, color, from), sliding ? "accent" : undefined), onGap: (gap) => change({ ...layout, gap: Math.round(gap * 10) / 10 }, "gap"), onRate: (rateHz) => history.push((currentDraft) => ({ ...currentDraft, rateHz })), onRestart: () => { setRestarting(true); setStep("start"); } }))] }));
+    const inspector = (SP_JSX.jsxs(SP_JSX.Fragment, { children: [tab === "piece" && SP_JSX.jsx(PieceTab, { layout: layout, selected: selected, capabilities: capabilities, locale: lang, onChange: change, full: full, onDuplicate: duplicate, onRemove: remove }), tab === "add" && SP_JSX.jsx(AddTab, { capabilities: capabilities, full: full, onAdd: (metric) => add({ kind: "metric", metric, shape: FIRST_SHAPE[metric] }), onText: () => add({ kind: "text", text: t("hud2.editor.add.textDefault") }) }), tab === "layers" && (SP_JSX.jsx(LayersTab, { layout: layout, capabilities: capabilities, selected: selected, onSelect: (id) => { setSelected(id); setPadMode("idle"); }, onHide: (id, hidden) => change(setHidden(layout, id, hidden)), onMove: (id, delta) => change(moveLayer(layout, id, delta)), onRemove: remove })), tab === "design" && (SP_JSX.jsx(DesignTab, { layout: layout, capabilities: capabilities, rateHz: draft.rateHz, scaleBase: scaleBase ?? meanSize(layout), onMode: (next) => change(setMode(layout, next, measuredAnchors(layout, measured.current))), onTemplate: (id) => { change(applyTemplateStyle(layout, id)); toast.show(t("hud2.editor.toast.styled")); }, onScale: (factor) => change(scaleSizes(layout, factor), "scale"), onResetSizes: () => change(resetSizes(layout)), onAccent: (color, from, sliding) => change(recolorAccent(layout, color, from), sliding ? "accent" : undefined), onGap: (gap) => change({ ...layout, gap: Math.round(gap * 10) / 10 }, "gap"), onRate: (rateHz) => history.push((currentDraft) => ({ ...currentDraft, rateHz })), onShare: () => setSharing(true), onRestart: () => { setRestarting(true); setStep("start"); } }))] }));
     // Enter confirms the name and B stops editing it: neither reaches the shell, whose B asks to discard the changes.
     const nameBox = SP_REACT.useRef(null);
     const nameEditing = () => {
@@ -42093,7 +42390,7 @@ const HudEditor = ({ session, start = false }) => {
                 setTab(id ? "design" : "add");
                 setRestarting(false);
                 setStep("edit");
-            } })) : (SP_JSX.jsx(FullscreenFrame, { aspect: aspect, title: topTitle, titleTrailing: viewControls, stage: stage, stageFooter: stageFooter, inspectorHeader: tabs, inspector: inspector, inspectorHidden: panelHidden, hints: hints, status: status, toast: toast.text, onFocusZone: setZone, children: pickingBackground && (SP_JSX.jsx(BackgroundSheet, { shots: preview.shots, games: preview.games, choice: preview.choice, liveAppid: liveAppid, onPick: preview.setChoice, onBack: () => setPickingBackground(false) })) })) }));
+            } })) : (SP_JSX.jsxs(FullscreenFrame, { aspect: aspect, title: topTitle, titleTrailing: viewControls, stage: stage, stageFooter: stageFooter, inspectorHeader: tabs, inspector: inspector, inspectorHidden: panelHidden, hints: hints, status: status, toast: toast.text, onFocusZone: setZone, children: [sharing && SP_JSX.jsx(ShareSheet, { layout: layout, capabilities: capabilities, onApply: change, onClose: () => setSharing(false) }), pickingBackground && (SP_JSX.jsx(BackgroundSheet, { shots: preview.shots, games: preview.games, choice: preview.choice, liveAppid: liveAppid, onPick: preview.setChoice, onBack: () => setPickingBackground(false) }))] })) }));
 };
 
 const discardCopy$1 = discardCopyFor("hud2.editor");
@@ -42318,9 +42615,9 @@ const HudV2Block = ({ runtime, onUseClassic }) => {
         return null;
     const { capabilities } = state;
     const save = (patch) => void runtime.save({ ...settings, ...patch });
-    const drawable = canDrawOverGames();
+    const drawable = !!onUseClassic && canDrawOverGames();
     const globalsMissing = drawable && graceOver && !view.overlayMounted;
-    const steamHudOn = settings.enabled && steamOverlay.diagnostics().master_enabled === true;
+    const steamHudOn = !!onUseClassic && settings.enabled && steamOverlay.diagnostics().master_enabled === true;
     const own = Object.values(settings.layouts);
     const full = own.length >= MAX_LAYOUTS;
     const active = settings.layouts[settings.active];
@@ -42367,7 +42664,7 @@ const HudV2Block = ({ runtime, onUseClassic }) => {
             focusAfter = next ? designPick(next) : CREATE_PART;
             void runtime.save(deleteLayout(runtime.snapshot().state?.settings ?? settings, id));
         } }));
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [(!drawable || globalsMissing) && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeRow, { tone: "warn", action: { label: t("hud2.useClassic"), onPress: onUseClassic }, children: t(drawable ? "hud2.noGlobals" : "hud2.noOverlay") }) })), drawable && !globalsMissing && settings.enabled && !view.game && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeRow, { children: t("hud2.noGame") }) })), steamHudOn && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeRow, { tone: "warn", action: { label: t("hud2.hideSteamHud"), onPress: () => steamOverlay.ensureHudHidden().then(() => refreshSteam((n) => n + 1)) }, children: t("hud2.steamHudOn") }) })), SP_JSX.jsxs(Group, { title: t("hud2.inUse"), children: [SP_JSX.jsxs("div", { style: { ...theme.card, display: "flex", flexDirection: "column", gap: theme.space.sm, padding: theme.space.xs, minWidth: 0 }, children: [SP_JSX.jsx(FitThumb, { layout: layout, ratio: 0.45, capabilities: capabilities, locale: lang, live: live ? runtime.stream : undefined }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: theme.space.sm, padding: `0 ${theme.space.xs}px ${theme.space.xs}px`, minWidth: 0 }, children: [SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, flex: "1 1 0", minWidth: 0 }, children: [SP_JSX.jsx("span", { style: { fontSize: theme.font.body, fontWeight: 650, lineHeight: 1.2, overflowWrap: "anywhere" }, children: activeName }), SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: theme.space.sm, fontSize: theme.font.caption, color: theme.color.textMuted }, children: [t(active ? "hud2.kind.mine" : "hud2.kind.template"), live && SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: theme.space.xs, color: theme.color.ok }, children: [SP_JSX.jsx(LuRadio, { "aria-hidden": true }), t("hud2.live")] })] })] }), SP_JSX.jsxs(QamAction, { onPress: edit, label: t("hud2.editor.edit"), part: "hud-edit", style: { ...segmentItemStyle(true), flex: "0 0 auto", gap: theme.space.sm, padding: `${theme.space.sm}px ${theme.space.md}px`, fontWeight: 650, color: theme.color.onAccent }, children: [SP_JSX.jsx(LuPencil, { "aria-hidden": true }), t("hud2.editor.edit")] })] })] }), capabilities.fps === false && SP_JSX.jsx(NoticeRow, { children: t("hud2.noFps") }), limitHit && full && SP_JSX.jsx(NoticeRow, { tone: "warn", children: t("hud2.editor.limit") })] }), SP_JSX.jsx(Group, { title: t("hud2.experiences"), id: "hud2.experiences", summary: experience ? t(`hud2.design.${experience}`) : undefined, children: SP_JSX.jsx(DFL.Focusable, { "flow-children": "column", navEntryPreferPosition: DFL.NavEntryPositionPreferences.PREFERRED_CHILD, style: { display: "flex", flexDirection: "column", gap: theme.space.sm }, children: EXPERIENCE_IDS.map((id) => (SP_JSX.jsx(ExperienceCard, { id: id, name: t(`hud2.design.${id}`), desc: t(`hud2.editor.start.desc.${id}`), active: experience === id, entry: id === entryExperience, layout: experience === id ? layout : GALLERY[id], capabilities: capabilities, locale: lang, onPick: () => pickExperience(id) }, id))) }) }), SP_JSX.jsxs(Group, { title: t("hud2.style"), id: "hud2.templates", summary: look ? t(`hud2.design.${look}`) : t("hud2.styleOwn"), children: [experience && SP_JSX.jsx("span", { style: { fontSize: theme.font.caption, color: theme.color.textMuted }, children: t("hud2.styleHint") }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "column", navEntryPreferPosition: DFL.NavEntryPositionPreferences.PREFERRED_CHILD, style: { display: "flex", flexDirection: "column", gap: theme.space.sm }, children: STYLE_IDS.filter((_, index) => index % 2 === 0).map((_, row) => row * 2).map((from) => (SP_JSX.jsx(DFL.Focusable, { "flow-children": "row", navEntryPreferPosition: DFL.NavEntryPositionPreferences.MAINTAIN_X, style: { display: "flex", gap: theme.space.sm }, children: STYLE_IDS.slice(from, from + 2).map((id) => (SP_JSX.jsx(TemplateCard, { id: id, name: t(`hud2.design.${id}`), active: look === id, entry: id === entryStyle, capabilities: capabilities, locale: lang, onPick: () => pickStyle(id) }, id))) }, from))) })] }), SP_JSX.jsx(Group, { title: t("hud2.editor.mine"), id: "hud2.mine", summary: String(own.length), children: SP_JSX.jsxs("div", { ref: designs, style: { display: "contents" }, children: [own.length === 0 && SP_JSX.jsx(NoticeRow, { children: t("hud2.empty") }), own.length > 0 && (SP_JSX.jsx(RowList, { gap: theme.space.sm, children: own.map((design) => (
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [onUseClassic && (!drawable || globalsMissing) && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeRow, { tone: "warn", action: { label: t("hud2.useClassic"), onPress: onUseClassic }, children: t(drawable ? "hud2.noGlobals" : "hud2.noOverlay") }) })), drawable && !globalsMissing && settings.enabled && !view.game && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeRow, { children: t("hud2.noGame") }) })), steamHudOn && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(NoticeRow, { tone: "warn", action: { label: t("hud2.hideSteamHud"), onPress: () => steamOverlay.ensureHudHidden().then(() => refreshSteam((n) => n + 1)) }, children: t("hud2.steamHudOn") }) })), SP_JSX.jsxs(Group, { title: t("hud2.inUse"), children: [SP_JSX.jsxs("div", { style: { ...theme.card, display: "flex", flexDirection: "column", gap: theme.space.sm, padding: theme.space.xs, minWidth: 0 }, children: [SP_JSX.jsx(FitThumb, { layout: layout, ratio: 0.45, capabilities: capabilities, locale: lang, live: live ? runtime.stream : undefined }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: theme.space.sm, padding: `0 ${theme.space.xs}px ${theme.space.xs}px`, minWidth: 0 }, children: [SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, flex: "1 1 0", minWidth: 0 }, children: [SP_JSX.jsx("span", { style: { fontSize: theme.font.body, fontWeight: 650, lineHeight: 1.2, overflowWrap: "anywhere" }, children: activeName }), SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: theme.space.sm, fontSize: theme.font.caption, color: theme.color.textMuted }, children: [t(active ? "hud2.kind.mine" : "hud2.kind.template"), live && SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: theme.space.xs, color: theme.color.ok }, children: [SP_JSX.jsx(LuRadio, { "aria-hidden": true }), t("hud2.live")] })] })] }), SP_JSX.jsxs(QamAction, { onPress: edit, label: t("hud2.editor.edit"), part: "hud-edit", style: { ...segmentItemStyle(true), flex: "0 0 auto", gap: theme.space.sm, padding: `${theme.space.sm}px ${theme.space.md}px`, fontWeight: 650, color: theme.color.onAccent }, children: [SP_JSX.jsx(LuPencil, { "aria-hidden": true }), t("hud2.editor.edit")] })] })] }), capabilities.fps === false && SP_JSX.jsx(NoticeRow, { children: t("hud2.noFps") }), limitHit && full && SP_JSX.jsx(NoticeRow, { tone: "warn", children: t("hud2.editor.limit") })] }), SP_JSX.jsx(Group, { title: t("hud2.experiences"), id: "hud2.experiences", summary: experience ? t(`hud2.design.${experience}`) : undefined, children: SP_JSX.jsx(DFL.Focusable, { "flow-children": "column", navEntryPreferPosition: DFL.NavEntryPositionPreferences.PREFERRED_CHILD, style: { display: "flex", flexDirection: "column", gap: theme.space.sm }, children: EXPERIENCE_IDS.map((id) => (SP_JSX.jsx(ExperienceCard, { id: id, name: t(`hud2.design.${id}`), desc: t(`hud2.editor.start.desc.${id}`), active: experience === id, entry: id === entryExperience, layout: experience === id ? layout : GALLERY[id], capabilities: capabilities, locale: lang, onPick: () => pickExperience(id) }, id))) }) }), SP_JSX.jsxs(Group, { title: t("hud2.style"), id: "hud2.templates", summary: look ? t(`hud2.design.${look}`) : t("hud2.styleOwn"), children: [experience && SP_JSX.jsx("span", { style: { fontSize: theme.font.caption, color: theme.color.textMuted }, children: t("hud2.styleHint") }), SP_JSX.jsx(DFL.Focusable, { "flow-children": "column", navEntryPreferPosition: DFL.NavEntryPositionPreferences.PREFERRED_CHILD, style: { display: "flex", flexDirection: "column", gap: theme.space.sm }, children: STYLE_IDS.filter((_, index) => index % 2 === 0).map((_, row) => row * 2).map((from) => (SP_JSX.jsx(DFL.Focusable, { "flow-children": "row", navEntryPreferPosition: DFL.NavEntryPositionPreferences.MAINTAIN_X, style: { display: "flex", gap: theme.space.sm }, children: STYLE_IDS.slice(from, from + 2).map((id) => (SP_JSX.jsx(TemplateCard, { id: id, name: t(`hud2.design.${id}`), active: look === id, entry: id === entryStyle, capabilities: capabilities, locale: lang, onPick: () => pickStyle(id) }, id))) }, from))) })] }), SP_JSX.jsx(Group, { title: t("hud2.editor.mine"), id: "hud2.mine", summary: String(own.length), children: SP_JSX.jsxs("div", { ref: designs, style: { display: "contents" }, children: [own.length === 0 && SP_JSX.jsx(NoticeRow, { children: t("hud2.empty") }), own.length > 0 && (SP_JSX.jsx(RowList, { gap: theme.space.sm, children: own.map((design) => (
                             // The name gets the whole width; its actions sit on their own line under it, where they always fit.
                             SP_JSX.jsxs(DFL.Focusable, { "flow-children": "column", "data-pdc-design": design.id, style: { display: "flex", flexDirection: "column", gap: theme.space.xs }, children: [SP_JSX.jsx(ListRow$1, { dense: true, clamp: 2, label: design.name, ariaLabel: t("hud2.useNamed", { name: design.name }), active: settings.active === design.id, leading: SP_JSX.jsx(TemplateThumb, { layout: design, width: 44, height: 28, capabilities: capabilities, locale: lang, padding: theme.space.xs }), onPick: () => save({ active: design.id }) }), SP_JSX.jsxs(DFL.Focusable, { "flow-children": "row", navEntryPreferPosition: DFL.NavEntryPositionPreferences.MAINTAIN_X, style: { display: "flex", gap: theme.space.xs }, children: [SP_JSX.jsxs(RowAction$1, { label: t("hud2.editNamed", { name: design.name }), part: "design-edit", onPress: () => openHudEditor(runtime, { layout: design, created: false, onClosed: () => focusSoon$1(designEdit(design.id)) }), children: [SP_JSX.jsx(LuPencil, { "aria-hidden": true }), t("hud2.editor.edit")] }), SP_JSX.jsxs(RowAction$1, { label: t("hud2.deleteNamed", { name: design.name }), onPress: () => remove(design.id, design.name), children: [SP_JSX.jsx(LuTrash2, { "aria-hidden": true }), t("hud2.delete")] })] })] }, design.id))) })), SP_JSX.jsx(OutlineAction, { onPress: create, label: t("hud2.create"), part: "create-design", icon: SP_JSX.jsx(LuPlus, { "aria-hidden": true }), dimmed: full }), full && SP_JSX.jsx(NoticeRow, { children: t("hud2.editor.limit") })] }) })] }));
 };
@@ -43196,7 +43493,7 @@ function useLaunchEditor(game, catalog = CATALOG) {
     // a missing/throwing setter surfaces as "error", never a fake "Saved".
     SP_REACT.useEffect(() => {
         // Recomputed every render so the unmount flush never writes a stale value.
-        pending.current = pendingSave({ loaded: !!baseline, malformed: !!baseline?.malformed, dirty, preview });
+        pending.current = pendingSave({ loaded: !!baseline, malformed: !!baseline?.malformed, dirty, preview: game.isNonSteam ? shortcutLaunch(preview) : preview });
         if (pending.current === null) {
             setStatus((current) => current === "saving" ? null : current);
             return;
@@ -45123,14 +45420,6 @@ function DuoDropdown({ controlId, label, value, options, onChange, disabled, rea
 }
 
 const navigation$3 = createThemeNavigationAccess({ allowInactiveContext: true });
-/** Hands the gamepad focus to the first control inside `root`, for when the control that held it is about to disappear. */
-function focusFirstIn(root) {
-    window.setTimeout(() => {
-        const target = root?.querySelector("[role=button], button, .Focusable");
-        if (target?.isConnected)
-            navigation$3.focus(target);
-    }, 50);
-}
 const MOTION_CSS$1 = `
 @keyframes pdc-up-spin { to { transform: rotate(360deg); } }
 @keyframes pdc-up-shimmer { 0% { opacity: .35; } 50% { opacity: .7; } 100% { opacity: .35; } }
@@ -45447,11 +45736,6 @@ function readShortcutHint(appid, name, timeoutMs = 1500) {
     });
 }
 
-const MakoForeignNotice = ({ hdr }) => {
-    const { t } = useI18n();
-    return SP_JSX.jsx(Notice, { icon: hdr ? SP_JSX.jsx(LuTriangleAlert, { size: 16 }) : SP_JSX.jsx(LuArrowLeftRight, { size: 16 }), tone: hdr ? "warn" : undefined, children: t("up.mako.foreign") + (hdr ? " " + t("up.mako.foreignHdr") : "") });
-};
-
 /** Brings the installed engine up to date when it can; the installed version keeps working when it cannot. */
 async function refreshEngine(engine) {
     try {
@@ -45505,9 +45789,7 @@ function MakoScaling({ appid, liveAppid, isNonSteam, disabled, gameRunning, mixe
     }, [appid]);
     const profile = status?.profiles[appid];
     const active = !!profile?.scaling_enabled;
-    const makoLeftover = useMakoLeftover(appid, liveAppid, !!isNonSteam);
-    const leftover = !profile && makoLeftover.leftover;
-    const blocked = disabled || gameRunning || busy || !status || !status.supported || leftover || mixed || status.reason === "mako_identity_ambiguous";
+    const blocked = disabled || gameRunning || busy || !status || !status.supported || mixed;
     const save = async (enabled) => {
         if (blocked)
             return;
@@ -45535,8 +45817,8 @@ function MakoScaling({ appid, liveAppid, isNonSteam, disabled, gameRunning, mixe
                 setSaved(true);
         }
         catch (caught) {
-            if (["transition_failed_clean", "transition_restore_failed"].includes(upscalerErrorCode(caught)))
-                onChanged?.();
+            // A failed switch may have taken the upscaler out and put it back: the page shows what is there now.
+            onChanged?.();
             if (alive.current) {
                 const key = `up.error.${upscalerErrorCode(caught)}`;
                 setError(t(key) === key ? t("up.error.generic") : t(key));
@@ -45555,8 +45837,7 @@ function MakoScaling({ appid, liveAppid, isNonSteam, disabled, gameRunning, mixe
                             setSharpness(Math.round(Math.max(0, Math.min(100, value))));
                             setDirty(true);
                             setSaved(false);
-                        } } })] }), SP_JSX.jsx(Note, { children: t("up.mako.scaling.hint") }), mixed && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.mako.scaling.mixed") }), status && !status.supported && SP_JSX.jsx(Note, { children: t("up.mako.unsupported") }), leftover && SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(MakoForeignNotice, { hdr: status?.foreign_hdr }), makoLeftover.clearable && SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.mako.leftover.clear"), disabled: disabled || gameRunning, onPress: () => { setError(null); void makoLeftover.clear().catch(() => { if (alive.current)
-                                setError(t("up.lsfg.launchFailed")); }); } }) })] }), status?.reason === "mako_identity_ambiguous" && SP_JSX.jsx(Note, { children: t("up.mako.identity") }), gameRunning && SP_JSX.jsx(Note, { children: t("up.error.running") }), busy && SP_JSX.jsxs(Note, { children: [SP_JSX.jsx(Spinner, { size: 12 }), " ", t("up.activating")] }), !active && testedResolution && SP_JSX.jsx(Note, { children: t("up.input.activate", { input: testedResolution }) }), SP_JSX.jsxs(Row$3, { children: [dirty && SP_JSX.jsx(ActionButton$1, { label: t("up.discard"), disabled: busy, onPress: () => { if (status)
+                        } } })] }), SP_JSX.jsx(Note, { children: t("up.mako.scaling.hint") }), mixed && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.mako.scaling.mixed") }), status && !status.supported && SP_JSX.jsx(Note, { children: t("up.mako.unsupported") }), gameRunning && SP_JSX.jsx(Note, { children: t("up.error.running") }), busy && SP_JSX.jsxs(Note, { children: [SP_JSX.jsx(Spinner, { size: 12 }), " ", t("up.activating")] }), !active && testedResolution && SP_JSX.jsx(Note, { children: t("up.input.activate", { input: testedResolution }) }), SP_JSX.jsxs(Row$3, { children: [dirty && SP_JSX.jsx(ActionButton$1, { label: t("up.discard"), disabled: busy, onPress: () => { if (status)
                             accept(status); } }), (!active || dirty) && SP_JSX.jsx(ActionButton$1, { primary: true, label: t(active ? "up.save" : "up.activate", { name: "Mako" }), disabled: blocked, busy: busy, onPress: () => void save(true) }), active && SP_JSX.jsx(ActionButton$1, { label: t("up.deactivate", { name: "Mako" }), disabled: blocked, onPress: () => void save(false) })] }), engineNotice && SP_JSX.jsx(Note, { children: engineNotice }), saved && SP_JSX.jsx(Note, { children: t("up.image.saved") }), error && SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Note, { children: error }), !status && SP_JSX.jsx(ActionButton$1, { label: t("up.image.retry"), onPress: () => void load() })] })] });
 }
 
@@ -46827,6 +47108,34 @@ async function pickUserFile(folder, allowDll = false) {
     return picked?.realpath;
 }
 
+function unquote$1(value) { return value.replace(/^(["'])(.*)\1$/, "$2"); }
+function configuredLaunchTools(launch, appid) {
+    const parsed = parse$2(launch, appid);
+    if (parsed.malformed)
+        return [];
+    const names = new Set();
+    for (const token of parsed.wrappers) {
+        const name = unquote$1(token).split("/").pop() ?? "";
+        if (["mako-run", "mako-launch", "mako-framegen"].includes(name))
+            names.add("Mako");
+        if (["lsfg", "lsfg-vk", "lsfg-run"].includes(name))
+            names.add("Lossless Scaling");
+    }
+    for (const { name, value } of parsed.envs) {
+        if (!unquote$1(value) || unquote$1(value) === "0")
+            continue;
+        if (["LSFGVK_PROFILE", "LSFG_PROCESS"].includes(name))
+            names.add("Lossless Scaling");
+        if (["MAKO_CONFIG", "MAKO_PROFILE"].includes(name))
+            names.add("Mako");
+        if (name === "WINE_FULLSCREEN_FSR")
+            names.add("FSR");
+        if (name === "PROTON_FSR4_UPGRADE")
+            names.add("Proton FSR 4");
+    }
+    return [...names];
+}
+
 const JobProgress = ({ job }) => {
     const { t } = useI18n();
     const downloading = job.phase === "download";
@@ -47049,6 +47358,31 @@ async function transitionFrameGen(steps) {
     }
 }
 
+const queues = new Map();
+/** One writer per game: a profile and its launch options go together, so nobody writes from an answer read before. */
+function withLosslessLaunch(appid, write) {
+    const turn = (queues.get(appid) ?? Promise.resolve()).then(write);
+    queues.set(appid, turn.catch(() => undefined));
+    return turn;
+}
+/** Writes or clears a game's lsfg-vk profile and its launch options, undoing the profile if Steam keeps the old ones. */
+const saveLosslessProfile = (appid, liveAppid, next, previous, isNonSteam = false, { consent = analyticsConsent(), restoring = false } = {}) => withLosslessLaunch(appid, async () => {
+    const { env, running } = await setLsfgGame(appid, next);
+    let pending = false;
+    try {
+        const applied = await applyManagedLaunch(appid, liveAppid, "lsfg", { env }, { isNonSteam, requireComplete: next !== null, consent, restoring });
+        pending = !!applied.pending;
+        if (!applied.ok)
+            throw new Error("launch_failed");
+        return { running: !!running, preserved: !!(applied.preserved.env.length || applied.preserved.wrappers.length) };
+    }
+    catch (error) {
+        if (!pending || next === null)
+            await setLsfgGame(appid, previous);
+        throw error;
+    }
+});
+
 /** The Steam branch every option reads Lossless Scaling from. */
 const LOSSLESS_BRANCH = "lsfg-vk";
 const MODEL = { lsfg4: "lsfg-4.0", lsfg3: "lsfg-3.1" };
@@ -47083,22 +47417,6 @@ function losslessProfile(profile, saved) {
 }
 /** A Mako 5 profile moved to Mako 4.6: mode, multiplier and flow stay; the light model takes Mako 4.6's default. */
 const mako4Profile = (profile) => ({ ...profile, enabled: true, engine: 4, lsfg4: false, performance: true });
-/** Writes or clears a game's lsfg-vk profile and its launch options, undoing the profile if Steam keeps the old ones. */
-async function saveLossless(appid, next, previous, consent, restoring = false) {
-    const result = await setLsfgGame(appid, next);
-    let pending = false;
-    try {
-        const applied = await applyManagedLaunch(appid, Number(appid), "lsfg", { env: result.env }, { isNonSteam: isNonSteamId(appid), requireComplete: next !== null, consent, restoring });
-        pending = !!applied.pending;
-        if (!applied.ok)
-            throw new Error("launch_failed");
-    }
-    catch (error) {
-        if (!pending || next === null)
-            await setLsfgGame(appid, previous);
-        throw error;
-    }
-}
 /**
  * Whether this machine runs `version` now. "unknown": the DLL check gave no answer (Mako 4.6), or lsfg-vk.dll is there
  * without LSFG 4.0, which lsfg-vk then replaces with 3.1.
@@ -47119,9 +47437,6 @@ async function readiness(version, appid) {
  */
 async function prepareLsfg(model, onPhase) {
     const lsfg = await getLsfgStatus();
-    // Another tool's lsfg-vk is left alone: Panel can't set up its games on top of it.
-    if (lsfg.foreign)
-        throw new Error("lsfg_foreign");
     if (!lsfg.installed) {
         onPhase("engine");
         await installLsfg();
@@ -47260,11 +47575,105 @@ async function moveGame(appid, to, lsfg, consent) {
         return true;
     }
     const previous = lsfg.profiles[appid] ?? null;
+    const saveLossless = async (next, before, restoring = false) => { await saveLosslessProfile(appid, Number(appid), next, before, isNonSteamId(appid), { consent, restoring }); };
     await transitionFrameGen([
-        { apply: () => saveLossless(appid, { ...losslessProfile(profile, previous ?? lsfg.saved_profiles?.[appid]), model: MODEL.lsfg4 }, previous, consent), restore: () => saveLossless(appid, previous, null, consent, true) },
+        { apply: () => saveLossless({ ...losslessProfile(profile, previous ?? lsfg.saved_profiles?.[appid]), model: MODEL.lsfg4 }, previous), restore: () => saveLossless(previous, null, true) },
         { apply: () => saveMako({ ...profile, enabled: false }), restore: () => saveMako(profile, true) },
     ]);
     return true;
+}
+const REFRESH_MS$1 = 60000;
+const REFRESH_TRIES = 5;
+/** An earlier Panel left shortcuts starting with %command% after turning a generator off, and Steam doesn't start them. */
+async function unblockShortcuts(appids, signal) {
+    let left = false;
+    for (const appid of appids.filter(isNonSteamId)) {
+        await withLosslessLaunch(appid, async () => {
+            const details = await readAppDetails(Number(appid)).catch(() => null);
+            if (signal.aborted || gameRunning() || !details || details.launchKnown === false) {
+                left = true;
+                return;
+            }
+            const launch = shortcutLaunch(details.launch);
+            if (launch === details.launch)
+                return;
+            const ok = writeLaunchOptions(Number(appid), launch, true, true);
+            recordUiEvent$1("upscalers", "shortcut_unblocked", { appid }, ok);
+            if (!ok)
+                left = true;
+        });
+    }
+    return !left;
+}
+/** Games on Mako whose launch options point to files that are gone: without their launcher they don't even start. */
+async function repairMakoGames(signal, done) {
+    const status = await getMakoStatus().catch(() => null);
+    if (!status)
+        return false;
+    let left = !await unblockShortcuts(Object.keys(status.profiles), signal);
+    for (const key of status.broken ?? []) {
+        const appid = status.profile_games?.[key];
+        if (!appid || !status.profiles[key] || done.has(`mako:${appid}`))
+            continue;
+        if (signal.aborted || gameRunning())
+            return false;
+        const ok = await saveMakoProfile(appid, Number(appid), "stored", isNonSteamId(appid), { restoreMissing: true, refresh: true, consent: null }).then(() => true, () => false);
+        recordUiEvent$1("upscalers", "mako_launch_refreshed", { appid }, ok);
+        if (ok)
+            done.add(`mako:${appid}`);
+        else
+            left = true;
+    }
+    return !left;
+}
+/**
+ * Brings the games an earlier Panel set up to what they need now, and leaves no options in a game turned off. Waits while
+ * a game runs and tries again if Steam isn't ready.
+ */
+async function refreshLosslessLaunch(signal) {
+    const done = new Set();
+    for (let tries = 0; tries < REFRESH_TRIES && !signal.aborted;) {
+        if (!gameRunning()) {
+            tries++;
+            let status = await getLsfgStatus().catch(() => null);
+            let left = !status || !await unblockShortcuts(Object.keys(status.saved_profiles ?? {}), signal);
+            if (status && !status.installed && !status.unavailable && Object.keys(status.profiles).length) {
+                // Another tool took the shared layer an earlier Panel used: its games get Panel's own.
+                const repaired = await installLsfg().then((next) => next.installed, () => false);
+                recordUiEvent$1("upscalers", "lsfg_repaired", { games: Object.keys(status.profiles).length }, repaired);
+                status = repaired ? await getLsfgStatus().catch(() => null) : status;
+                left = !repaired || !status;
+            }
+            for (const appid of Object.keys(status?.outdated_launch ?? {})) {
+                if (done.has(appid))
+                    continue;
+                // Read again: an earlier game took a moment, and this one may have been changed meanwhile.
+                const result = await withLosslessLaunch(appid, async () => {
+                    const env = (await getLsfgStatus().catch(() => null))?.outdated_launch?.[appid];
+                    if (!env || signal.aborted || gameRunning())
+                        return null;
+                    const off = !Object.keys(env).length;
+                    return applyManagedLaunch(appid, Number(appid), "lsfg", { env }, { isNonSteam: isNonSteamId(appid), requireComplete: !off, restoring: off, refresh: true });
+                });
+                if (signal.aborted)
+                    return;
+                if (result)
+                    recordUiEvent$1("upscalers", "lsfg_launch_refreshed", { appid }, result.ok);
+                if (result?.ok)
+                    done.add(appid);
+                else
+                    left = true;
+            }
+            if (await repairMakoGames(signal, done) && !left)
+                return;
+        }
+        if (signal.aborted)
+            return;
+        await new Promise((resolve) => {
+            const timer = setTimeout(resolve, REFRESH_MS$1);
+            signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
+        });
+    }
 }
 /** Where the games on Lossless Scaling 4 through Mako go: lsfg-vk, or Mako 4.6 when Panel's lsfg-vk can't run it. */
 async function migrationTarget() {
@@ -47288,7 +47697,7 @@ async function migrationTarget() {
 }
 /**
  * Moves every other game set up with Lossless Scaling 4 on Mako 5.9 to lsfg-vk's, which reads the branch Steam is now
- * on; when Panel's lsfg-vk can't (another tool's layer, an update that can't run now), to Mako 4.6 Lossless, which reads
+ * on; when Panel's lsfg-vk can't (an update that can't run now), to Mako 4.6 Lossless, which reads
  * it too. A game that isn't installed keeps its profile and counts as skipped, not failed; its page offers to move it.
  */
 async function moveOtherGames(current, consent) {
@@ -47335,7 +47744,7 @@ const SWITCH_ERRORS = {
     lsfg_branch_failed: "up.switch.branchFailed", lsfg_branch_timeout: "up.switch.branchFailed", lsfg_branch_update_failed: "up.switch.branchFailed",
     lsfg_branch_unsupported: "up.switch.branchFailed", mako_arch: "up.mako.unsupported",
     lsfg4_engine_deferred: "up.engine.gameRunning", lsfg4_game_running: "up.engine.gameRunning", lsfg4_engine_failed: "up.engine.updateFailed",
-    mako_update: "up.engine.updateFailed", lsfg_update: "up.engine.updateFailed", lsfg_foreign: "up.lsfg.foreign",
+    mako_update: "up.engine.updateFailed", lsfg_update: "up.engine.updateFailed",
 };
 /** The button text for a switch's step, wherever it shows. */
 function switchStepText(t, { version, phase }) {
@@ -47422,6 +47831,21 @@ const FlowScale = ({ appid, value, disabled, onCommit }) => {
     return SP_JSX.jsx(ContainedSlider, { label: t("up.lsfg.flowScale"), value: percent, min: FLOW_SCALE_MIN, max: FLOW_SCALE_MAX, step: FLOW_SCALE_STEP, notchCount: NOTCH_COUNT, notchLabels: notchLabels, notchTicksVisible: false, disabled: disabled, bottomSeparator: "none", onChange: slide });
 };
 
+async function needsGeneratorRepair(appid, liveAppid, isNonSteam, owner) {
+    const details = await readAppDetails(liveAppid);
+    if (!details || details.launchKnown === false)
+        return false;
+    const steamAppid = isNonSteam ? undefined : appid;
+    return generatorLaunchBroken(details.launch, await readGeneratorReceipt(appid, details.launch, steamAppid), owner, steamAppid);
+}
+/** The generator the game starts with, from its launch options: a change cut short leaves the record behind them. */
+async function generatorInUse(liveAppid) {
+    const details = await readAppDetails(liveAppid);
+    if (!details || details.launchKnown === false)
+        return null;
+    return /\bLSFGVK_PROFILE=["']?pdc-\d/.test(details.launch) ? "lsfg" : /\bMAKO_PROFILE=["']?pdc-\d/.test(details.launch) ? "mako" : null;
+}
+
 const MULTIPLIERS$1 = [2, 3, 4, 5];
 const FLOWS = ["quality", "balanced", "performance", "fastest", "manual"];
 const FG_MODES = ["quality", "balanced", "performance", "extra-performance"];
@@ -47445,7 +47869,7 @@ const MakoControls = ({ profile, disabled, duo, showHdr = false, shadersSupporte
         pending.current = setTimeout(() => { pending.current = null; onChange({ ...profile, target_fps: next }); }, 350);
     };
     const mako5 = profile.engine === 5;
-    return SP_JSX.jsxs(ListCard, { children: [mako5 && SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-fg-mode`, showLabel: true, label: t("up.mako.fgMode"), value: profile.fg_mode ?? "balanced", disabled: disabled, options: FG_MODES.map(mode => ({ value: mode, label: t(`up.mako.fgMode.${mode}`) })), onChange: fg_mode => change({ ...profile, fg_mode }) }), SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-mode`, showLabel: true, label: t("up.mako.mode"), value: profile.mode, disabled: disabled, options: ["fixed", "adaptive"].map(mode => ({ value: mode, label: t(`up.mako.${mode}`) })), onChange: mode => change({ ...profile, mode }) }), profile.mode === "fixed" ? SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-multiplier`, showLabel: true, label: t("up.lsfg.multiplier"), value: String(profile.multiplier), disabled: disabled, options: MULTIPLIERS$1.map(multiplier => ({ value: String(multiplier), label: `×${multiplier}` })), onChange: value => change({ ...profile, multiplier: Number(value) }) }) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(ContainedSlider, { label: t("up.mako.target"), value: target, min: 30, max: 240, step: 1, showValue: true, disabled: disabled, bottomSeparator: "none", onChange: slide }), SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-max`, showLabel: true, label: t("up.mako.max"), value: String(profile.max_multiplier), disabled: disabled, options: MULTIPLIERS$1.map(multiplier => ({ value: String(multiplier), label: `×${multiplier}` })), onChange: value => change({ ...profile, max_multiplier: Number(value) }) })] }), SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-flow`, showLabel: true, label: t("up.lsfg.flow"), value: profile.flow, disabled: disabled, options: FLOWS.map(flow => ({ value: flow, label: t(`up.lsfg.flow.${flow}`) })), onChange: flow => change({ ...profile, flow }) }), profile.flow === "manual" && SP_JSX.jsx(FlowScale, { appid: appid, value: profile.flow_scale ?? 0.75, disabled: disabled, onCommit: flow_scale => change({ ...profile, flow_scale }) }), !mako5 && SP_JSX.jsx(ListRow, { label: t("up.lsfg.light"), caption: t("up.lsfg.lightHint"), on: profile.performance, disabled: disabled, onPress: () => change({ ...profile, performance: !profile.performance }) }), showHdr && SP_JSX.jsx(ListRow, { label: t("up.mako.hdr"), caption: t("up.mako.hdrHint"), on: !!profile.hdr, disabled: disabled, onPress: () => change({ ...profile, hdr: !profile.hdr }) }), mako5 && shadersSupported && SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(ListRow, { label: t("up.mako.shaders"), caption: t(shaderInstallBlocked ? "up.mako.shadersCloseGame" : "up.mako.shadersHint"), on: !!profile.shaders_enabled, disabled: disabled || shaderInstallBlocked, onPress: () => change({ ...profile, shaders_enabled: !profile.shaders_enabled }) }), profile.shaders_enabled && SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-shader-effect`, showLabel: true, label: t("up.mako.shaders.effect"), value: profile.shader_effect ?? "vibrance", disabled: disabled || shaderInstallBlocked, options: SHADER_EFFECTS.map(effect => ({ value: effect, label: t(`up.mako.shaders.${effect}`) })), onChange: shader_effect => change({ ...profile, shader_effect }) })] })] });
+    return SP_JSX.jsxs(ListCard, { children: [mako5 && SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-fg-mode`, showLabel: true, label: t("up.mako.fgMode"), value: profile.fg_mode ?? "balanced", disabled: disabled, options: FG_MODES.map(mode => ({ value: mode, label: t(`up.mako.fgMode.${mode}`) })), onChange: fg_mode => change({ ...profile, fg_mode }) }), SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-mode`, showLabel: true, label: t("up.mako.mode"), value: profile.mode, disabled: disabled, options: ["fixed", "adaptive"].map(mode => ({ value: mode, label: t(`up.mako.${mode}`) })), onChange: mode => change({ ...profile, mode }) }), profile.mode === "fixed" ? SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-multiplier`, showLabel: true, label: t("up.lsfg.multiplier"), value: String(profile.multiplier), disabled: disabled, options: MULTIPLIERS$1.map(multiplier => ({ value: String(multiplier), label: `×${multiplier}` })), onChange: value => change({ ...profile, multiplier: Number(value) }) }) : SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(ContainedSlider, { label: t("up.mako.target"), value: target, min: 30, max: 240, step: 1, showValue: true, disabled: disabled, bottomSeparator: "none", onChange: slide }), SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-max`, showLabel: true, label: t("up.mako.max"), value: String(profile.max_multiplier), disabled: disabled, options: MULTIPLIERS$1.map(multiplier => ({ value: String(multiplier), label: `×${multiplier}` })), onChange: value => change({ ...profile, max_multiplier: Number(value) }) })] }), SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-flow`, showLabel: true, label: t("up.lsfg.flow"), value: profile.flow, disabled: disabled, options: FLOWS.map(flow => ({ value: flow, label: t(`up.lsfg.flow.${flow}`) })), onChange: flow => change({ ...profile, flow }) }), profile.flow === "manual" && SP_JSX.jsx(FlowScale, { appid: appid, value: profile.flow_scale ?? 0.75, disabled: disabled, onCommit: flow_scale => change({ ...profile, flow_scale }) }), !mako5 && SP_JSX.jsx(ListRow, { label: t("up.lsfg.light"), caption: t("up.lsfg.lightHint"), on: profile.performance, disabled: disabled, onPress: () => change({ ...profile, performance: !profile.performance }) }), showHdr && SP_JSX.jsx(ListRow, { label: t("up.fg.hdr"), caption: t("up.fg.hdrHint"), on: !!profile.hdr, disabled: disabled, onPress: () => change({ ...profile, hdr: !profile.hdr }) }), mako5 && shadersSupported && SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(ListRow, { label: t("up.mako.shaders"), caption: t(shaderInstallBlocked ? "up.mako.shadersCloseGame" : "up.mako.shadersHint"), on: !!profile.shaders_enabled, disabled: disabled || shaderInstallBlocked, onPress: () => change({ ...profile, shaders_enabled: !profile.shaders_enabled }) }), profile.shaders_enabled && SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:mako-shader-effect`, showLabel: true, label: t("up.mako.shaders.effect"), value: profile.shader_effect ?? "vibrance", disabled: disabled || shaderInstallBlocked, options: SHADER_EFFECTS.map(effect => ({ value: effect, label: t(`up.mako.shaders.${effect}`) })), onChange: shader_effect => change({ ...profile, shader_effect }) })] })] });
 };
 
 const LOSSLESS4 = VERSION_NAMES.lsfg4;
@@ -47495,7 +47919,6 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
     const { t } = useI18n();
     const [status, setStatus] = SP_REACT.useState(null);
     const [mako, setMako] = SP_REACT.useState(null);
-    const picker = SP_REACT.useRef(null);
     const [selection, setSelection] = SP_REACT.useState(null);
     const [busy, setBusy] = SP_REACT.useState(false);
     const restartCheck = SP_REACT.useRef(null);
@@ -47546,7 +47969,6 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
         window.addEventListener("pdc-mako-changed", reload);
         return () => { alive = false; window.removeEventListener("pdc-mako-changed", reload); };
     }, [appid]);
-    const makoLeftover = useMakoLeftover(appid, liveAppid, !!isNonSteam);
     const profile = status?.profiles[appid] ?? null;
     const storedMako = mako?.profiles[appid] ?? null;
     const makoNames = { mako: `${makoName(4, mako?.version)} Lossless`, mako5: makoName(5, mako?.v5?.version), lsfg4: LOSSLESS4 };
@@ -47572,7 +47994,7 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
     const engineInstalled = engineKey === "mako" ? mako?.installed : engineKey === "mako5" ? mako?.v5?.installed : engineKey === "lsfg" ? status?.installed : false;
     const pendingUpdate = engineInstalled && engineUpdate?.engine === engineKey ? engineUpdate.available : null;
     const updateName = !pendingUpdate ? "" : engineKey === "lsfg" ? `lsfg-vk ${pendingUpdate}` : engineKey === "mako5" ? makoName(5, pendingUpdate) : `${makoName(4, pendingUpdate)} Lossless`;
-    const showUpdate = !!pendingUpdate && !(engineKey === "lsfg" && status?.foreign);
+    const showUpdate = !!pendingUpdate;
     const engineMessage = (result) => {
         if (result.state === "deferred") {
             if (result.blocker === "game_running")
@@ -47647,7 +48069,7 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
         }
         const engine = engineKey;
         const loaded = engine === "lsfg" ? status !== null : mako !== null;
-        if (!loaded || (engine === "lsfg" && status?.foreign) || (engine !== "lsfg" && !mako?.supported))
+        if (!loaded || (engine !== "lsfg" && !mako?.supported))
             return;
         let alive = true;
         let timer;
@@ -47686,13 +48108,14 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
                 if (!alive)
                     return;
                 setEngineUpdate(available && result.state !== "updated" ? { engine, available } : null);
-                setMessage(engineMessage(result));
+                // Nobody asked for this check: with the engine installed and working, failing to look for a newer one is no news.
+                if (result.state !== "failed" || available || !installed)
+                    setMessage(engineMessage(result));
                 if (result.state === "deferred")
                     timer = setTimeout(refresh, 30000);
             }
             catch {
-                if (alive)
-                    setMessage({ key: "up.engine.failed" });
+                // The button to update says what went wrong.
             }
             finally {
                 if (alive)
@@ -47703,44 +48126,24 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
         return () => { alive = false; if (timer)
             clearTimeout(timer); };
     }, [engineKey, appid, mako !== null, status !== null, mako?.installed, mako?.v5?.installed, status?.installed]);
-    const foreignNotice = showMakoLeftover(isMako, !!makoProfile, makoLeftover.leftover, mako?.foreign_hdr);
     const rowLabel = engineName || t(`up.fg.pick.${current}`);
     const rowInstalled = (current === "mako" ? mako?.version : engineKey === "mako5" ? mako?.v5?.version : engineKey === "lsfg" ? status?.version : null) ?? null;
     const anrOffered = offer.options.includes("anr");
     SP_REACT.useEffect(() => {
-        publishFrameGenRow({ appid: liveAppid, engine: current, label: rowLabel, installed: rowInstalled, available: pendingUpdate || null, phase: enginePhase, message: message?.key ?? null, foreign_notice: foreignNotice, anr_offered: anrOffered });
-    }, [liveAppid, current, rowLabel, rowInstalled, pendingUpdate, enginePhase, message?.key, foreignNotice, anrOffered]);
+        publishFrameGenRow({ appid: liveAppid, engine: current, label: rowLabel, installed: rowInstalled, available: pendingUpdate || null, phase: enginePhase, message: message?.key ?? null, anr_offered: anrOffered });
+    }, [liveAppid, current, rowLabel, rowInstalled, pendingUpdate, enginePhase, message?.key, anrOffered]);
     SP_REACT.useEffect(() => () => clearFrameGenRow(liveAppid), [liveAppid]);
     const saveLsfg = async (next, consent = analyticsConsent(), restoring = false) => {
-        const result = await setLsfgGame(appid, next);
-        let pending = false;
-        try {
-            const applied = await applyManagedLaunch(appid, liveAppid, "lsfg", { env: result.env }, { isNonSteam, requireComplete: next !== null, consent, restoring });
-            pending = !!applied.pending;
-            if (!applied.ok)
-                throw new Error("launch_failed");
-            window.dispatchEvent(new Event("pdc-lsfg-changed"));
-            if (applied.preserved.env.length || applied.preserved.wrappers.length)
-                setMessage({ key: "up.launch.preserved" });
-            // lsfg-vk reloads its config live: only a game started without this profile has to restart.
-            else if (gameRunning && next && !result.running)
-                setMessage({ key: "up.lsfg.restart" });
-        }
-        catch (error) {
-            if (!pending || next === null)
-                await setLsfgGame(appid, profile);
-            throw error;
-        }
+        const { running, preserved } = await saveLosslessProfile(appid, liveAppid, next, profile, isNonSteam, { consent, restoring });
+        window.dispatchEvent(new Event("pdc-lsfg-changed"));
+        if (preserved)
+            setMessage({ key: "up.launch.preserved" });
+        // lsfg-vk reloads its config live: only a game started without this profile has to restart.
+        else if (gameRunning && next && (!running || (next.hdr === false) !== (profile?.hdr === false)))
+            setMessage({ key: "up.lsfg.restart" });
     };
     // Mako's scaling next to Lossless Scaling, saved by a Panel whose launch options made Mako shut Lossless Scaling out.
     const losslessShutOut = !!profile && !!mako?.lossless_blocked?.includes(appid);
-    const repaired = SP_REACT.useRef(null);
-    SP_REACT.useEffect(() => {
-        if (!losslessShutOut || disabled || gameRunning || repaired.current === appid)
-            return;
-        repaired.current = appid;
-        void saveMakoProfile(appid, liveAppid, { scaling_enabled: true }, isNonSteam).catch(() => { });
-    }, [losslessShutOut, disabled, gameRunning, appid, liveAppid, isNonSteam]);
     const saveMako = async (next, reclaim = false, consent = analyticsConsent()) => {
         restartToken.current += 1;
         // Read fresh: a switch may have updated Mako 5 since this render.
@@ -47755,7 +48158,7 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
             ...(next.shader_effect ? { shader_effect: next.shader_effect } : {}),
         } : { enabled: false, ...(makoProfile?.shaders_enabled ? { shaders_enabled: false } : {}) };
         const before = storedMako;
-        const saved = await saveMakoProfile(appid, liveAppid, patch, isNonSteam, { reclaim, restoreMissing: reclaim, consent });
+        const saved = await saveMakoProfile(appid, liveAppid, patch, isNonSteam, { restoreMissing: reclaim, consent });
         restartCheck.current = next && gameRunning ? { before, saved } : null;
     };
     /** Runs after `run` released the controls, so a slow Mako reload never keeps the dropdown disabled; a newer save drops older answers. */
@@ -47779,7 +48182,9 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
     };
     // Puts back exactly what was stored, engine and spatial scaling included, not a fresh frame generation profile.
     const restoreMako = async (consent) => { await saveMakoProfile(appid, liveAppid, storedMako, isNonSteam, { restoring: true, consent }); };
+    const actions = SP_REACT.useRef(0);
     const run = async (work, activate = false) => {
+        actions.current += 1;
         setBusy(true);
         setActivating(activate);
         setMessage(null);
@@ -47789,7 +48194,7 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
         catch (error) {
             restartCheck.current = null;
             const code = upscalerErrorCode(error);
-            setMessage({ key: SWITCH_ERRORS[code] ?? (code === "mako_identity_ambiguous" ? "up.mako.identity" : code === "mako_foreign" ? "up.mako.foreignProfile" : code === "launch_failed" ? "up.lsfg.launchFailed" : ["mako_dll_missing", "mako_dll_incompatible"].includes(code) ? "up.mako.requirement" : "up.error.generic") });
+            setMessage({ key: SWITCH_ERRORS[code] ?? (code === "launch_failed" ? "up.lsfg.launchFailed" : ["mako_dll_missing", "mako_dll_incompatible"].includes(code) ? "up.mako.requirement" : "up.error.generic") });
         }
         finally {
             await Promise.allSettled([getLsfgStatus().then(setStatus), getMakoStatus(appid).then(setMako)]);
@@ -47801,6 +48206,38 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
                 void checkMakoRestart(check);
         }
     };
+    // What the page shows as active has to be: options another tool overwrote or removed go back in when it opens.
+    const checkedLaunch = SP_REACT.useRef(null);
+    const mounted = SP_REACT.useRef(true);
+    SP_REACT.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+    const ownActive = makoActive(storedMako);
+    SP_REACT.useEffect(() => {
+        const check = `${appid}:${losslessShutOut}`;
+        if (!(profile || ownActive) || !status || !mako || blocked || gameRunning || checkedLaunch.current === check)
+            return;
+        checkedLaunch.current = check;
+        const seen = actions.current;
+        const broken = (owner, active) => active && needsGeneratorRepair(appid, liveAppid, !!isNonSteam, owner).catch(() => false);
+        const filesGone = losslessShutOut || (ownActive && !!mako.broken?.includes(appid));
+        const both = profile && makoProfile ? generatorInUse(liveAppid).catch(() => null) : null;
+        void Promise.all([both, broken("lsfg", !!profile), filesGone || broken("mako", ownActive)]).then(([inUse, lsfg, own]) => {
+            // Whatever was pressed meanwhile already wrote its own launch options.
+            if (!(inUse || lsfg || own) || !mounted.current || gameRunningNow.current || actions.current !== seen)
+                return;
+            if (inUse) {
+                // A switch cut short left both on: the one the game starts with stays.
+                return run(() => inUse === "lsfg" ? saveMako(null, false, null) : saveLsfg(null, null));
+            }
+            recordUiEvent$1("upscalers", "generator_repair", { appid: liveAppid, lsfg, mako: own });
+            return run(async () => {
+                if (lsfg)
+                    await saveLsfg(profile, null);
+                const mended = own && makoActive(await saveMakoProfile(appid, liveAppid, "stored", isNonSteam, { restoreMissing: true, consent: null }));
+                if (lsfg || mended)
+                    setMessage({ key: "up.launch.repaired" });
+            });
+        });
+    }, [profile, makoProfile, ownActive, status, mako, blocked, gameRunning, appid, liveAppid, isNonSteam, losslessShutOut]);
     const ensureMako = async (engine) => {
         if (!(engine === 5 ? mako?.v5?.installed : mako?.installed))
             setMako(await installMako(engine));
@@ -47861,12 +48298,13 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
             onOptiscaler(pick === "off" ? "off" : "on", pick === "off" ? null : pick);
     };
     const lsfgNeedsRepair = isLsfg && lsfgPick === current && !status?.installed;
+    const makoNeedsRepair = !!mako?.broken?.includes(appid);
     const version = isLossless4 ? "lsfg4" : current === "mako" ? "mako4" : current === "lsfg" && !status?.arm ? "lsfg3" : null;
     // Saved while Steam is on another branch (changed in Steam), or Lossless Scaling 4 still on Mako 5.9: not what the
     // option runs now, so the button activates it again, which puts Steam back on `lsfg-vk`.
     const saved = isMako ? makoPick === current : isLsfg && lsfgPick === current;
     const offBranch = (isLossless4 && makoPick === "lsfg4") || (saved && !!version && steamBranch !== null && steamBranch !== LOSSLESS_BRANCH);
-    const selectedActive = !offBranch && (isMako ? makoPick === current : isLsfg ? lsfgPick === current && !lsfgNeedsRepair : current !== "off" && current === installedRoute && !profile && !makoProfile);
+    const selectedActive = !offBranch && (isMako ? makoPick === current && !makoNeedsRepair : isLsfg ? lsfgPick === current && !lsfgNeedsRepair : current !== "off" && current === installedRoute && !profile && !makoProfile);
     const xemfg = xemfgAvailable && gpu === "intel" && (current === "game" || current === "optiscaler")
         && routes[current]?.output === "xefg";
     const modFgNeedsInstall = current === "skyrim" && !canConfigureModFg;
@@ -47881,7 +48319,7 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
                 setSelection("off");
             }
             else {
-                if (!mako?.supported || (makoEngine === 4 && !mako.dll) || mako.reason === "mako_identity_ambiguous")
+                if (!mako?.supported || (makoEngine === 4 && !mako.dll))
                     return;
                 if (makoEngine === 4) {
                     await switchVersion$1("mako4", (consent) => makoProfile ? saveMako(mako4Profile(makoProfile), true, consent) : startMako(4, consent));
@@ -47897,14 +48335,14 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
         }
         if (isLsfg) {
             if (lsfgNeedsRepair) {
-                if (!status?.foreign && !status?.unavailable)
+                if (!status?.unavailable)
                     setStatus(await installLsfg());
             }
             else if (selectedActive) {
                 await saveLsfg(null);
                 setSelection("off");
             }
-            else if (lsfgCanStart && (!installedRoute || onApplyOptiscaler)) {
+            else if (lsfgOwned && (!installedRoute || onApplyOptiscaler)) {
                 const model = isLossless4 ? MODEL.lsfg4 : MODEL.lsfg3;
                 await switchVersion$1(isLossless4 ? "lsfg4" : "lsfg3", (consent) => enableLossless(consent, model));
             }
@@ -47935,13 +48373,12 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
     }, !selectedActive && current !== "off");
     // Saved for the other branch: it was on until another game moved Steam's branch, so it's turned back on.
     const action = lsfgNeedsRepair ? "up.repair" : offBranch ? "up.reactivate" : selectedActive || current === "off" ? "up.deactivate" : installedRoute || profile || makoProfile ? "up.save" : "up.activate";
-    const startEngine = isMako ? makoEngine : mako?.v5?.installed ? 5 : 4;
-    const makoCanStart = !!mako?.supported && (startEngine === 5 || !!mako.dll) && mako.reason !== "mako_identity_ambiguous" && (!!makoProfile || !installedRoute || !!onApplyOptiscaler);
     const lsfgUnavailable = isLsfg && !!status?.unavailable;
     // Off ARM the switch puts Steam on the lsfg-vk branch itself; on ARM lsfg-vk runs its own native layer.
-    const lsfgCanStart = !!status && !status.foreign && (status.arm ? !!status.dll : status.lossless);
-    const foreignBackup = !!status?.foreign_backup || !!status?.pending_clear?.length;
-    const showControls = !!mako || !!offer.own || !!installedRoute || offer.options.length > 0 || !!profile || !!status?.foreign || foreignBackup || lsfgUnavailable;
+    // Off ARM the DLL may still be missing: activating is what brings it, from Steam's `lsfg-vk` branch.
+    const lsfgOwned = !!status && (status.arm ? !!status.dll : status.lossless);
+    const foreignBackup = !!status?.foreign_backup;
+    const showControls = !!mako || !!offer.own || !!installedRoute || offer.options.length > 0 || !!profile || foreignBackup || lsfgUnavailable;
     const optionLabel = (label, icon) => (SP_JSX.jsxs("span", { ref: showFrameGenIcon, style: { display: "inline-flex", alignItems: "center", gap: theme.space.xs }, children: [SP_JSX.jsx("span", { "aria-hidden": true, style: { display: "inline-flex", width: 16, flexShrink: 0 }, children: icon }), SP_JSX.jsx("span", { children: label })] }));
     const lossless4Option = lossless4Offered ? [{ value: "lsfg4", label: optionLabel(LOSSLESS4, SP_JSX.jsx(GiPlasticDuck, { className: "pdc-up-lossless-icon", size: 16 })) }] : [];
     const makoOption = (value) => mako ? [{ value: value, label: optionLabel(makoNames[value], SP_JSX.jsx(GiSharkFin, { className: "pdc-up-mako-icon", size: 16 })) }] : [];
@@ -47959,52 +48396,20 @@ const FrameGenRow = ({ anrSettings = [], appid, liveAppid, isNonSteam, gameRunni
         })),
     ];
     const restore = isLsfg && foreignBackup && (SP_JSX.jsx(ListRow, { label: t("up.lsfg.restore"), busy: busy, onPress: () => void run(async () => {
-            const consent = analyticsConsent();
-            const restored = await restoreForeignLsfg();
-            await clearLsfgLaunch(restored.cleared ?? [], consent);
-            setStatus(restored);
+            setStatus(await restoreForeignLsfg());
         }) }));
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [showControls && SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.xs }, children: [SP_JSX.jsx(Label, { children: t("up.fg.title") }), options.length > 1 && (SP_JSX.jsx("div", { ref: picker, children: SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:fg`, ready: status !== null, label: t("up.fg.title"), value: current, disabled: blocked, onChange: (pick) => void choose(pick), options: options, badge: current === "optiscaler" ? SP_JSX.jsx(ExperimentalBadge, { children: t("up.fg.experimental") })
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [showControls && SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.xs }, children: [SP_JSX.jsx(Label, { children: t("up.fg.title") }), options.length > 1 && (SP_JSX.jsx("div", { children: SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:fg`, ready: status !== null, label: t("up.fg.title"), value: current, disabled: blocked, onChange: (pick) => void choose(pick), options: options, badge: current === "optiscaler" ? SP_JSX.jsx(ExperimentalBadge, { children: t("up.fg.experimental") })
                                 : fgAddonRoute(current) ? SP_JSX.jsx(ExperimentalBadge, { children: t("up.fg.beta") })
-                                    : isLossless4 ? SP_JSX.jsx(ExperimentalBadge, { children: t("up.fg.new") }) : undefined }) })), isMako && selectedActive && makoProfile && SP_JSX.jsx(MakoControls, { appid: appid, duo: duo, showHdr: !!mako?.display_hdr, shadersSupported: !!mako?.supported && /^5\.(?:[5-9]|[1-9]\d+)\./.test(mako.v5?.version ?? ""), shaderInstallBlocked: gameRunning, profile: makoProfile, disabled: blocked, onChange: (next) => void run(() => saveMako(next, true)) }), isMako && mako?.reason === "mako_identity_ambiguous" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.mako.identity") }), current === "mako" && mako && !mako.dll && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.mako.requirement") }), isMako && mako && !mako.supported && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.mako.unsupported") }), isLossless4 && selectedActive && status?.lsfg4 === false && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.lsfg4.waiting") }), isLsfg && !!storedMako?.scaling_enabled && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.lsfg.makoScaling") }), isLsfg && profile && lsfgPick === current && (SP_JSX.jsxs(ListCard, { children: [SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:multiplier`, showLabel: true, label: t("up.lsfg.multiplier"), value: String(profile.multiplier), disabled: blocked || lsfgNeedsRepair || !!status?.foreign, options: MULTIPLIERS.map((m) => ({ value: String(m), label: `×${m}` })), onChange: (m) => void run(() => saveLsfg({ ...profile, multiplier: Number(m) })) }), SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:flow`, showLabel: true, label: t("up.lsfg.flow"), value: flowMode(profile), disabled: blocked || lsfgNeedsRepair || !!status?.foreign, options: FLOW_MODES.map((mode) => ({ value: mode, label: t(`up.lsfg.flow.${mode}`) })), onChange: (mode) => void run(() => saveLsfg(mode === "manual"
+                                    : isLossless4 ? SP_JSX.jsx(ExperimentalBadge, { children: t("up.fg.new") }) : undefined }) })), isMako && selectedActive && makoProfile && SP_JSX.jsx(MakoControls, { appid: appid, duo: duo, showHdr: !!mako?.display_hdr, shadersSupported: !!mako?.supported && /^5\.(?:[5-9]|[1-9]\d+)\./.test(mako.v5?.version ?? ""), shaderInstallBlocked: gameRunning, profile: makoProfile, disabled: blocked, onChange: (next) => void run(() => saveMako(next, true)) }), current === "mako" && mako && !mako.dll && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.mako.requirement") }), isMako && mako && !mako.supported && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.mako.unsupported") }), isLossless4 && selectedActive && status?.lsfg4 === false && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.lsfg4.waiting") }), isLossless4 && gpu === "intel" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.lsfg4.intel") }), isLsfg && !!storedMako?.scaling_enabled && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.lsfg.makoScaling") }), isLsfg && profile && lsfgPick === current && (SP_JSX.jsxs(ListCard, { children: [SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:multiplier`, showLabel: true, label: t("up.lsfg.multiplier"), value: String(profile.multiplier), disabled: blocked || lsfgNeedsRepair, options: MULTIPLIERS.map((m) => ({ value: String(m), label: `×${m}` })), onChange: (m) => void run(() => saveLsfg({ ...profile, multiplier: Number(m) })) }), SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:flow`, showLabel: true, label: t("up.lsfg.flow"), value: flowMode(profile), disabled: blocked || lsfgNeedsRepair, options: FLOW_MODES.map((mode) => ({ value: mode, label: t(`up.lsfg.flow.${mode}`) })), onChange: (mode) => void run(() => saveLsfg(mode === "manual"
                                     ? { ...profile, flow_manual: true, flow_scale: profile.manual_scale ?? profile.flow_scale }
-                                    : { ...profile, flow_manual: false, flow_scale: FLOW_PRESETS[mode], manual_scale: flowMode(profile) === "manual" ? profile.flow_scale : profile.manual_scale })) }), flowMode(profile) === "manual" && SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(FlowScale, { appid: appid, value: profile.flow_scale, disabled: blocked || lsfgNeedsRepair || !!status?.foreign, onCommit: (flowScale) => void run(() => saveLsfg({ ...profile, flow_manual: true, flow_scale: flowScale, manual_scale: flowScale })) }), SP_JSX.jsx(Note, { children: t("up.lsfg.flowScaleHint") })] }), !isLossless4 && SP_JSX.jsx(ListRow, { label: t("up.lsfg.light"), caption: t("up.lsfg.lightHint"), on: profile.performance, disabled: blocked || lsfgNeedsRepair || !!status?.foreign, onPress: () => void run(() => saveLsfg({ ...profile, performance: !profile.performance })) })] })), xemfg && SP_JSX.jsxs(ListCard, { children: [SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:xemfg`, showLabel: true, label: t("up.lsfg.multiplier"), value: String(fgMultiplier), disabled: blocked || optiscalerDisabled || gameRunning, options: [2, 3, 4].map((value) => ({ value: String(value), label: `×${value}` })), onChange: (value) => {
+                                    : { ...profile, flow_manual: false, flow_scale: FLOW_PRESETS[mode], manual_scale: flowMode(profile) === "manual" ? profile.flow_scale : profile.manual_scale })) }), flowMode(profile) === "manual" && SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(FlowScale, { appid: appid, value: profile.flow_scale, disabled: blocked || lsfgNeedsRepair, onCommit: (flowScale) => void run(() => saveLsfg({ ...profile, flow_manual: true, flow_scale: flowScale, manual_scale: flowScale })) }), SP_JSX.jsx(Note, { children: t("up.lsfg.flowScaleHint") })] }), !isLossless4 && SP_JSX.jsx(ListRow, { label: t("up.lsfg.light"), caption: t("up.lsfg.lightHint"), on: profile.performance, disabled: blocked || lsfgNeedsRepair, onPress: () => void run(() => saveLsfg({ ...profile, performance: !profile.performance })) }), (!!mako?.display_hdr || profile.hdr === false) && !status?.arm && SP_JSX.jsx(ListRow, { label: t("up.fg.hdr"), caption: t("up.fg.hdrHint"), on: profile.hdr !== false, disabled: blocked || lsfgNeedsRepair, onPress: () => void run(() => saveLsfg({ ...profile, hdr: profile.hdr === false })) })] })), xemfg && SP_JSX.jsxs(ListCard, { children: [SP_JSX.jsx(PickerButton, { duo: duo, controlId: `${appid}:xemfg`, showLabel: true, label: t("up.lsfg.multiplier"), value: String(fgMultiplier), disabled: blocked || optiscalerDisabled || gameRunning, options: [2, 3, 4].map((value) => ({ value: String(value), label: `×${value}` })), onChange: (value) => {
                                     const multiplier = Number(value);
                                     if (selectedActive && onApplyMultiplier)
                                         void run(() => onApplyMultiplier(multiplier));
                                     else
                                         onMultiplier?.(multiplier);
-                                } }), SP_JSX.jsx(Note, { children: t("up.fg.xemfg.arcOnly") })] }), current === "off" && offer.own && !routes.skyrim && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuLayers, { size: 16 }), children: t("up.fg.own", { name: t(`up.fg.own.${offer.own}`) }) }), (current === "game" || current === "optiscaler") && recommendedRoutes && !recommendedRoutes[current] && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.fg.notRecommended") }), current === "game" && dlssBridge && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuLayers, { size: 16 }), children: t("up.fg.hint.dlss") }), modFgNeedsInstall && SP_JSX.jsx(Note, { children: t("up.fg.skyrimNeedsInstall") }), modFgGameRunning && SP_JSX.jsx(Note, { children: t("up.engine.gameRunning") }), current === "optiscaler" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.fg.hint.opti") }), current === "anr" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuSparkles, { size: 16 }), children: t(installedRoute === "anr" ? "up.fg.hint.anrGame" : "up.fg.hint.anr") }), current === "helixsr-fg" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuSparkles, { size: 16 }), children: t(installedRoute === "helixsr-fg" ? "up.fg.hint.anrGame" : "up.fg.hint.helixsr-fg") }), current === "anr" && anrSettings.map((entry) => SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.gameSetting", entry) }, entry.setting)), foreignNotice && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(MakoForeignNotice, { hdr: mako?.foreign_hdr }), !isMako && !makoCanStart && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t(mako?.supported ? "up.mako.requirement" : "up.mako.unsupported") }), makoLeftover.clearable && SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { primary: true, label: switching ? switchStepText(t, switching) : activating ? t("up.activating") : t("up.mako.usePanel"), busy: busy, disabled: blocked || gameRunning || !makoCanStart, onPress: () => void run(async () => {
-                                        const consent = analyticsConsent();
-                                        try {
-                                            await ensureMako(startEngine);
-                                        }
-                                        catch {
-                                            setMessage({ key: "up.engine.failed" });
-                                            return;
-                                        }
-                                        await makoLeftover.clear();
-                                        await startMako(startEngine, consent);
-                                        setSelection(startEngine === 5 ? "mako5" : "mako");
-                                        focusFirstIn(picker.current);
-                                    }, true) }) })] })), lsfgUnavailable && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.lsfg.armNoLayer") }), isLsfg && status?.foreign && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuArrowLeftRight, { size: 16 }), children: t("up.lsfg.foreign") }), SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.lsfg.adopt"), busy: busy, disabled: disabled || !status.dll, onPress: () => void run(async () => { const adopted = await adoptForeignLsfg(); setStatus(adopted); }) }) })] })), showUpdate && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: enginePhase === "updating" ? t("up.engine.downloading", { name: updateName }) : t("up.engine.update", { name: updateName }), busy: enginePhase === "updating", disabled: blocked, onPress: () => void updateEngine() }) })), (current !== "off" || !!profile || !!makoProfile || !!installedRoute) && !(isLsfg && status?.foreign) && !(isMako && !makoProfile && makoLeftover.leftover) && (SP_JSX.jsx(ActionButton$1, { label: switching ? switchStepText(t, switching) : enginePhase && !(showUpdate && enginePhase === "updating") ? t(`up.engine.${enginePhase}`) : activating ? t("up.activating") : t(action, { name: isMako ? makoNames[current] : isLossless4 ? LOSSLESS4 : current === "off" && makoPick ? makoNames[makoPick] : current === "off" && lsfgPick === "lsfg4" ? LOSSLESS4 : current === "lsfg" || (current === "off" && profile) ? lossless3Name : t(`up.fg.pick.${current === "off" ? installedRoute ?? "optiscaler" : current}`) }), busy: busy || (enginePhase !== null && !(showUpdate && enginePhase === "updating")), disabled: disabled || enginePhase !== null || modFgNeedsInstall || modFgGameRunning || (isMako ? (!selectedActive && (!mako?.supported || (makoEngine === 4 && !mako.dll) || mako.reason === "mako_identity_ambiguous" || (!makoProfile && !!installedRoute && !onApplyOptiscaler))) : isLsfg ? (lsfgUnavailable || (!selectedActive && !lsfgNeedsRepair && (!lsfgCanStart || (!!installedRoute && !onApplyOptiscaler)))) : !(current === "off" && (profile || makoProfile) && !installedRoute) && (!onApplyOptiscaler || optiscalerDisabled)), onPress: () => void applySelection() })), message && SP_JSX.jsx("span", { style: { fontSize: theme.font.caption, color: theme.color.warn }, children: t(message.key, message.params) })] }), renderAdvanced?.(restore)] }));
+                                } }), SP_JSX.jsx(Note, { children: t("up.fg.xemfg.arcOnly") })] }), current === "off" && offer.own && !routes.skyrim && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuLayers, { size: 16 }), children: t("up.fg.own", { name: t(`up.fg.own.${offer.own}`) }) }), (current === "game" || current === "optiscaler") && recommendedRoutes && !recommendedRoutes[current] && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.fg.notRecommended") }), current === "game" && dlssBridge && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuLayers, { size: 16 }), children: t("up.fg.hint.dlss") }), modFgNeedsInstall && SP_JSX.jsx(Note, { children: t("up.fg.skyrimNeedsInstall") }), modFgGameRunning && SP_JSX.jsx(Note, { children: t("up.engine.gameRunning") }), current === "optiscaler" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.fg.hint.opti") }), current === "anr" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuSparkles, { size: 16 }), children: t(installedRoute === "anr" ? "up.fg.hint.anrGame" : "up.fg.hint.anr") }), current === "helixsr-fg" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuSparkles, { size: 16 }), children: t(installedRoute === "helixsr-fg" ? "up.fg.hint.anrGame" : "up.fg.hint.helixsr-fg") }), current === "anr" && anrSettings.map((entry) => SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.gameSetting", entry) }, entry.setting)), lsfgUnavailable && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), children: t("up.lsfg.armNoLayer") }), showUpdate && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: enginePhase === "updating" ? t("up.engine.downloading", { name: updateName }) : t("up.engine.update", { name: updateName }), busy: enginePhase === "updating", disabled: blocked, onPress: () => void updateEngine() }) })), (current !== "off" || !!profile || !!makoProfile || !!installedRoute) && (SP_JSX.jsx(ActionButton$1, { label: switching ? switchStepText(t, switching) : enginePhase && !(showUpdate && enginePhase === "updating") ? t(`up.engine.${enginePhase}`) : activating ? t("up.activating") : t(action, { name: isMako ? makoNames[current] : isLossless4 ? LOSSLESS4 : current === "off" && makoPick ? makoNames[makoPick] : current === "off" && lsfgPick === "lsfg4" ? LOSSLESS4 : current === "lsfg" || (current === "off" && profile) ? lossless3Name : t(`up.fg.pick.${current === "off" ? installedRoute ?? "optiscaler" : current}`) }), busy: busy || (enginePhase !== null && !(showUpdate && enginePhase === "updating")), disabled: disabled || enginePhase !== null || modFgNeedsInstall || modFgGameRunning || (isMako ? (!selectedActive && (!mako?.supported || (makoEngine === 4 && !mako.dll) || (!makoProfile && !!installedRoute && !onApplyOptiscaler))) : isLsfg ? (lsfgUnavailable || (!selectedActive && !lsfgNeedsRepair && (!lsfgOwned || (!!installedRoute && !onApplyOptiscaler)))) : !(current === "off" && (profile || makoProfile) && !installedRoute) && (!onApplyOptiscaler || optiscalerDisabled)), onPress: () => void applySelection() })), message && SP_JSX.jsx("span", { style: { fontSize: theme.font.caption, color: theme.color.warn }, children: t(message.key, message.params) })] }), renderAdvanced?.(restore)] }));
 };
-async function clearLsfgLaunch(appids, consent) {
-    let failed = false;
-    for (const id of appids) {
-        const live = Number(id);
-        try {
-            const result = await applyManagedLaunch(id, live, "lsfg", {}, { isNonSteam: live > 0x7fffffff, consent, restoring: true });
-            if (!result.ok || result.pending || !await confirmLsfgClear(id))
-                failed = true;
-        }
-        catch {
-            failed = true;
-        }
-    }
-    if (failed)
-        throw new Error("launch_failed");
-}
 
 function showScalerIcon(element) {
     element?.querySelector("svg")?.style.setProperty("display", "inline-block", "important");
@@ -48766,14 +49171,6 @@ const ExternalMods = ({ appid, mods, disabled, errorText, onChanged }) => {
                         : t(item.id.startsWith("file:") ? "up.external.unknown" : item.id === "helixsr" ? "up.external.helixsr" : "up.external.linked"), detail: item.removable && !mods.locked ? t(item.copy ? "up.external.restore" : "up.external.remove") : undefined, busy: busy === rowKey(item), disabled: item.removable && !mods.locked && (disabled || busy !== null), onPress: item.removable && !mods.locked ? () => press(item) : undefined }, rowKey(item)))) }), locked && SP_JSX.jsx(Note, { children: t("up.external.locked") }), error && SP_JSX.jsx(Note, { tone: "warn", children: error })] }));
 };
 
-async function replaceForeignInstallation(adopt, install, start, refresh) {
-    await start(async () => {
-        await adopt();
-        return install();
-    });
-    await refresh();
-}
-
 const SETTLE_MS$2 = 400;
 function gameSessions() {
     try {
@@ -49038,6 +49435,7 @@ function jobErrorText(t, job) {
         : errorText(t, job.error);
     return job.detail && job.error?.startsWith("helixsr") ? `${text} (${job.detail})` : text;
 }
+const OPEN_GAME = new Set(["running"]);
 const GameView = ({ game, overview, onBack, onChanged, draft }) => {
     const { t } = useI18n();
     const appid = String(game.liveAppid);
@@ -49090,7 +49488,7 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
                     return;
                 const installed = !!status.profiles[appid]?.scaling_enabled;
                 setSpatialInstalled(installed);
-                setMakoAvailable(status.supported && !status.foreign && status.reason !== "mako_identity_ambiguous");
+                setMakoAvailable(status.supported);
                 if (initial && spatialSelected.current === undefined)
                     setSpatial(installed);
             }).catch(() => { });
@@ -49118,10 +49516,10 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
         let generation = 0;
         const refresh = () => {
             const current = ++generation;
-            void Promise.all([activeDisplayResolution(), readAppDetails(game.liveAppid), getUpscalerLaunchReceipt(appid, "mako")])
-                .then(([output, app, receipt]) => {
+            void Promise.all([activeDisplayResolution(), readAppDetails(game.liveAppid)])
+                .then(([output, app]) => {
                 if (current === generation)
-                    setSpatialOutput(app && !hasMakoLeftover(app.launch, receipt, steamAppid) ? output : null);
+                    setSpatialOutput(app ? output : null);
             }).catch(() => { if (current === generation)
                 setSpatialOutput(null); });
         };
@@ -49129,7 +49527,7 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
         window.addEventListener("resize", refresh);
         window.addEventListener("pdc-mako-changed", refresh);
         return () => { generation++; window.removeEventListener("resize", refresh); window.removeEventListener("pdc-mako-changed", refresh); };
-    }, [checkSpatial, appid, game.liveAppid, steamAppid]);
+    }, [checkSpatial, appid, game.liveAppid]);
     const tested = testedDefault(detail, appid, overview, checkSpatial ? spatialOutput : null, reshadeRedirected);
     const keepPreferred = !!detail?.install || detail?.analysis.anti_cheat_kind === "signed_only";
     const { build: preferred, model: testedModel } = (!keepPreferred && skyrimInitialBuild(detail, appid, overview))
@@ -49198,7 +49596,6 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
     const [verifying, setVerifying] = SP_REACT.useState(false);
     const [confirmAntiCheat, setConfirmAntiCheat] = SP_REACT.useState(false);
     const [foreignBusy, setForeignBusy] = SP_REACT.useState(false);
-    const foreignPending = SP_REACT.useRef(false);
     const [compat, setCompat] = SP_REACT.useState(null);
     const [compatPriority, setCompatPriority] = SP_REACT.useState();
     const [protonBusy, setProtonBusy] = SP_REACT.useState(false);
@@ -49363,7 +49760,11 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
             return;
         }
         takeJobNotice(appid);
-        if (next.state === "error") {
+        const request = next.state === "error" && OPEN_GAME.has(next.error ?? "") && !pendingInstall(appid) ? readInstallRequest(appid, next.id) : null;
+        if (request) {
+            queueForGameExit({ appid, liveAppid: game.liveAppid, isNonSteam: game.isNonSteam }, request);
+        }
+        else if (next.state === "error") {
             setMessage(jobErrorText(t, next));
         }
         else if (notice) {
@@ -49387,7 +49788,7 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
             trackJob(started, { appid, liveAppid: game.liveAppid, isNonSteam: game.isNonSteam, consent });
         }
         catch (error) {
-            if (upscalerErrorCode(error) === "ge_upgrade_cancelled")
+            if (["ge_upgrade_cancelled", "queued"].includes(upscalerErrorCode(error)))
                 return;
             recordUiEvent$1("upscalers", "action_error", { appid, code: upscalerErrorCode(error) }, false);
             setMessage(errorText(t, upscalerErrorCode(error)));
@@ -49453,7 +49854,18 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
         const names = upgrades.map((key) => t(key === "PROTON_FSR4_UPGRADE" ? "up.ge.fsr" : "up.ge.mlfg"));
         showModal(SP_JSX.jsx(DFL.ConfirmModal, { strTitle: t("up.ge.title"), strDescription: t("up.ge.body", { features: names.join(", ") }), strOKButtonText: t("up.ge.replace"), strCancelButtonText: t("up.bulk.cancel"), onOK: () => resolve(true), onCancel: () => resolve(false), onEscKeypress: () => resolve(false) }), window, { strTitle: t("up.ge.title"), fnOnClose: () => queueMicrotask(() => resolve(false)) });
     });
-    const interactiveInstall = (next, consent = analyticsConsent()) => startInstallJob({ ...jobGame, consent }, next, confirmGeTakeover);
+    const interactiveInstall = async (next, consent = analyticsConsent()) => {
+        try {
+            return await startInstallJob({ ...jobGame, consent, retryable: OPEN_GAME }, next, confirmGeTakeover);
+        }
+        catch (error) {
+            if (!OPEN_GAME.has(upscalerErrorCode(error)))
+                throw error;
+            // Steam already says it closed, but something of the game is still there: it goes in as soon as it leaves.
+            queueForGameExit({ ...jobGame, consent }, next);
+            throw new Error("queued");
+        }
+    };
     const checkGe = async (next, check, consent = analyticsConsent()) => {
         try {
             return await check;
@@ -49487,43 +49899,6 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
         return start(request
             ? () => interactiveInstall(request)
             : installSelected);
-    };
-    const adoptAndInstall = async () => {
-        const consent = analyticsConsent();
-        if (foreignPending.current || running || gameRunning || !selected?.available
-            || !detail?.analysis.target || detail.updating || buildBlocker(selected, detail.analysis.inputs, protonEnv)
-            || (antiCheatApplies && !antiCheatAccepted))
-            return;
-        foreignPending.current = true;
-        setForeignBusy(true);
-        try {
-            const next = selectedInstallChoice();
-            let approved;
-            await replaceForeignInstallation(async () => {
-                if (!detail.launcher)
-                    approved = await checkGe(next, preflightGe(jobGame, next, confirmGeTakeover));
-                await adoptForeignUpscaler(appid);
-            }, async () => {
-                try {
-                    return await startInstallJob({ ...jobGame, consent }, next, undefined, approved);
-                }
-                catch (error) {
-                    const code = upscalerErrorCode(error);
-                    if (["ge_upgrade_conflict", "ge_upgrade_unreadable", "skyrim_dependencies", "mod_launch_conflict"].includes(code)) {
-                        await restoreForeignUpscaler(appid);
-                    }
-                    throw error;
-                }
-            }, start, async () => {
-                await load();
-                onChanged();
-            });
-        }
-        finally {
-            foreignPending.current = false;
-            if (mounted.current)
-                setForeignBusy(false);
-        }
     };
     const apply = async (consent = analyticsConsent()) => {
         trace("apply");
@@ -49726,6 +50101,7 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
     };
     const foreignAction = async (action) => {
         setMessage(null);
+        setForeignBusy(true);
         try {
             await action(appid);
             await load();
@@ -49733,6 +50109,10 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
         }
         catch (error) {
             setMessage(errorText(t, upscalerErrorCode(error)));
+        }
+        finally {
+            if (mounted.current)
+                setForeignBusy(false);
         }
     };
     const check = async () => {
@@ -49813,7 +50193,7 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
     const fallback = (playing ? live.fallback : status === "active" ? facts?.fallback : null) ?? null;
     const render = facts?.resolution?.render[1] ?? null;
     const output = facts?.resolution?.output[1] ?? null;
-    const blocked = switchingScaler || foreignBusy || !detail?.analysis.target || !!detail.updating || (detail.analysis.foreign && !install)
+    const blocked = switchingScaler || foreignBusy || !detail?.analysis.target || !!detail.updating || externalHelix
         || (antiCheatApplies && !antiCheatAccepted);
     const inputs = solution?.inputs ?? detail?.analysis.inputs ?? {};
     const blockedBuilds = builds.filter((b) => b.available && b.supported && buildBlocker(b, inputs, protonEnv));
@@ -49841,7 +50221,7 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
     const finishImport = (next) => {
         if (install || next.install || blocked || gameRunning || running || !optiscalerRecipe || !selected?.available
             || !selected.supported || buildBlocker(selected, inputs, protonEnv) || !next.analysis.target
-            || next.updating || next.analysis.foreign || pendingInstall(appid) || next.skyrim_upscaling?.install_ready === false
+            || next.updating || next.analysis.foreign_identity?.engine === "helixsr" || pendingInstall(appid) || next.skyrim_upscaling?.install_ready === false
             || next.recipe_info?.user_files?.some(file => file.state !== "ready"))
             return;
         const request = selectedInstallChoice();
@@ -49919,7 +50299,7 @@ const GameView = ({ game, overview, onBack, onChanged, draft }) => {
                             markPendingReinstall(appid); setDetail(next); } })), recomp && SP_JSX.jsx(MhguRecomp, { game: { appid, liveAppid: game.liveAppid, isNonSteam: game.isNonSteam }, mod: recomp, onDetail: (next) => { setDetail(next); void onChanged(); }, disabled: running || foreignBusy || gameRunning || !!detail.updating }, appid), !ownRecipe && modCard && (SP_JSX.jsx(ModFile, { appid: appid, mod: detail.mod ?? null, needed: !!detail.recipe_info?.needs.includes("mod"), name: wikiModName(detail.recipe_info?.page), download: modDownload(detail), disabled: running || foreignBusy || gameRunning, onDetail: (next) => { if (next.install && !next.mod?.applied)
                             markPendingReinstall(appid); setDetail(next); }, ready: detail.recipe_info?.needs.includes("mod") ? finishImport : undefined, onApply: install ? reinstall : undefined })), (detail.native || externalHelix) && !recomp && SP_JSX.jsx(ListRow, { label: "Mako", chevron: true, disabled: running || foreignBusy, onPress: () => selectSpatial(!spatial) }), wikiUpdating && (SP_JSX.jsxs("span", { style: { display: "flex", alignItems: "center", gap: theme.space.xs, fontSize: theme.font.caption, color: theme.color.textMuted }, children: [SP_JSX.jsx(Spinner, { size: 10 }), " ", t("up.wiki.updating")] })), detail.launcher && SP_JSX.jsx("span", { style: { fontSize: theme.font.caption, color: theme.color.textMuted }, children: t(`up.launcher.${detail.launcher}`) }), detail.shortcut && !detail.native && !recomp && (SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: theme.space.xs, fontSize: theme.font.caption, color: theme.color.textMuted }, children: [SP_JSX.jsx("span", { style: { flex: 1 }, children: detail.identity?.steam_appid
                                     ? t("up.identity.known", { name: detail.identity.name ?? String(detail.identity.steam_appid) })
-                                    : t("up.identity.unknown") }), SP_JSX.jsx("span", { style: { width: 92 }, children: SP_JSX.jsx(ActionButton$1, { label: t("up.identity.change"), onPress: () => openIdentityModal(appid, detail.identity?.name ?? game.name, setDetail) }) })] }))] })) : !loadError && SP_JSX.jsx(Skeleton, { height: 64 }), !detail && !loadError && (SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: theme.space.xs, fontSize: theme.font.caption, color: theme.color.textMuted }, children: [SP_JSX.jsx(Spinner, { size: 12 }), " ", t("up.detect.analyzing")] })), loadError === "not_installed" && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Note, { tone: "warn", children: t("up.error.missingFolder") }), !game.isNonSteam && Number.isInteger(game.liveAppid) && game.liveAppid > 0 && game.liveAppid < 2 ** 31 && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.exe.choose"), disabled: running, onPress: () => void pickExe() }) }))] })), loadError && loadError !== "not_installed" && SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("load.retry"), onPress: () => void load(true) }) }), !ownRecipe && SP_JSX.jsxs(SP_JSX.Fragment, { children: [detail && !detail.native && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [detail.analysis.foreign && detail.analysis.foreign_identity?.engine !== "helixsr" && !install && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.foreign.adopt"), busy: foreignBusy, disabled: running || gameRunning || !selected?.available || !detail.analysis.target || !!detail.updating || !!buildBlocker(selected, detail.analysis.inputs, protonEnv) || (antiCheatApplies && !antiCheatAccepted), onPress: () => void adoptAndInstall() }) })), !detail.analysis.target && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.error.no_exe") }), detail.updating && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(detail.updating === "running" ? "up.error.updating" : "up.error.update_pending") }), detail.analysis.target && !enhancedGraphics && uses.length === 0 && !solution?.input_reconciled && !detail.recipe_info?.needs.includes("mod") && !detail.recipe_info?.user_files?.length && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.detect.noinputs") }), detail.recipe_info?.broken && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.broken") }), detail.recipe_info?.needs.filter((need) => !(need === "mod" && (detail.recipe_info?.user_files?.length || modCard))).filter((need) => need !== "luma" || (optiscalerRecipe && !detail.recipe_info?.luma_detected && !automaticLuma)).map((need) => SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(`up.recipe.need.${need}`) }, need)), !spatial && selectedEngine === "optiscaler" && detail.recipe_info?.game_settings?.map((entry) => (SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.gameSetting", entry) }, entry.setting))), !spatial && selectedEngine === "optiscaler" && detail.recipe_info?.quality_on_exit && overview.display && (SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.fullResolution", { size: `${Math.max(...overview.display)}x${Math.min(...overview.display)}` }) })), automaticLuma && SP_JSX.jsx(Note, { children: t("up.recipe.automatic.luma") }), install && optiscalerRecipe && !running && ["missing", "pending"].includes(detail.recipe_info?.windows_components ?? "") && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(detail.recipe_info?.windows_components_error === "prefix_tool_unavailable" ? "up.recipe.windowsComponentsTool" : "up.recipe.windowsComponents") }), SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("load.retry"), disabled: blocked || gameRunning, onPress: reinstall }) })] })), recipeBlocked && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.blocked") }), detail.recipe_info && (SP_JSX.jsx(WikiFacts, { appid: appid, info: detail.recipe_info, installed: !!install, onApplied: () => void load() })), antiCheatApplies && !acceptedBefore && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "danger", children: t("up.error.anti_cheat") }), SP_JSX.jsx(SegmentRow, { value: confirmAntiCheat ? "yes" : null, onChange: () => setConfirmAntiCheat(!confirmAntiCheat), options: [{ value: "yes", label: t("up.error.anti_cheat.confirm") }] })] }))] })), detail && spatial && SP_JSX.jsx(MakoScaling, { appid: appid, liveAppid: game.liveAppid, isNonSteam: game.isNonSteam, testedResolution: tested?.mode === "mako" ? tested.render?.join(" × ") : undefined, disabled: running || foreignBusy || gameRunning || switchingScaler || !!detail.updating, gameRunning: gameRunning, mixed: !install && detail.analysis.foreign, onChanged: () => { void load(); onChanged(); } }, appid), detail && !pendingModel && !spatial && !detail.native && !externalHelix && !replacesFsr && qualityMode.mode !== "game" && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Label, { children: t("up.section.quality") }), SP_JSX.jsx(SegmentRow, { compact: true, disabled: qualityMode.mode === "locked", value: choice.quality && QUALITIES.includes(choice.quality) ? choice.quality : null, onChange: (quality) => changeChoice({ ...choice, quality }), options: QUALITIES.map((q) => ({ value: q, label: t(`up.quality.${q}`), caption: height === undefined ? undefined : `${renderHeight(height, q)}p` })) }), qualityMode.mode === "panel" && !detail.recipe_info?.quality_on_exit && SP_JSX.jsx(ListCard, { children: SP_JSX.jsx(ListRow, { first: true, label: t("up.quality.useGame"), caption: t(choice.quality === null ? "up.quality.useGameCaption" : "up.quality.panelCaption"), on: choice.quality === null, onPress: () => changeChoice({ ...choice, quality: choice.quality === null ? panelQuality.current : null }) }) })] })), detail && !pendingModel && !spatial && !detail.native && !externalHelix && (qualityMode.mode === "game" || replacesFsr) && SP_JSX.jsx(Note, { children: t("up.quality.inGame") }), detail && !pendingModel && !spatial && qualityMode.mode === "locked" && SP_JSX.jsx(Note, { children: t("up.quality.useInput", { input: qualityMode.input }) }), notice && (notice !== "up.notice.rdr2Dx12" || optiscalerRecipe) && (notice === "up.notice.dx11Launch"
+                                    : t("up.identity.unknown") }), SP_JSX.jsx("span", { style: { width: 92 }, children: SP_JSX.jsx(ActionButton$1, { label: t("up.identity.change"), onPress: () => openIdentityModal(appid, detail.identity?.name ?? game.name, setDetail) }) })] }))] })) : !loadError && SP_JSX.jsx(Skeleton, { height: 64 }), !detail && !loadError && (SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: theme.space.xs, fontSize: theme.font.caption, color: theme.color.textMuted }, children: [SP_JSX.jsx(Spinner, { size: 12 }), " ", t("up.detect.analyzing")] })), loadError === "not_installed" && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Note, { tone: "warn", children: t("up.error.missingFolder") }), !game.isNonSteam && Number.isInteger(game.liveAppid) && game.liveAppid > 0 && game.liveAppid < 2 ** 31 && (SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("up.exe.choose"), disabled: running, onPress: () => void pickExe() }) }))] })), loadError && loadError !== "not_installed" && SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("load.retry"), onPress: () => void load(true) }) }), !ownRecipe && SP_JSX.jsxs(SP_JSX.Fragment, { children: [detail && !detail.native && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [!detail.analysis.target && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.error.no_exe") }), detail.updating && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(detail.updating === "running" ? "up.error.updating" : "up.error.update_pending") }), detail.analysis.target && !enhancedGraphics && uses.length === 0 && !solution?.input_reconciled && !detail.recipe_info?.needs.includes("mod") && !detail.recipe_info?.user_files?.length && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.detect.noinputs") }), detail.recipe_info?.broken && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.broken") }), detail.recipe_info?.needs.filter((need) => !(need === "mod" && (detail.recipe_info?.user_files?.length || modCard))).filter((need) => need !== "luma" || (optiscalerRecipe && !detail.recipe_info?.luma_detected && !automaticLuma)).map((need) => SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(`up.recipe.need.${need}`) }, need)), !spatial && selectedEngine === "optiscaler" && detail.recipe_info?.game_settings?.map((entry) => (SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.gameSetting", entry) }, entry.setting))), !spatial && selectedEngine === "optiscaler" && detail.recipe_info?.quality_on_exit && overview.display && (SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.fullResolution", { size: `${Math.max(...overview.display)}x${Math.min(...overview.display)}` }) })), automaticLuma && SP_JSX.jsx(Note, { children: t("up.recipe.automatic.luma") }), install && optiscalerRecipe && !running && ["missing", "pending"].includes(detail.recipe_info?.windows_components ?? "") && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(detail.recipe_info?.windows_components_error === "prefix_tool_unavailable" ? "up.recipe.windowsComponentsTool" : "up.recipe.windowsComponents") }), SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { label: t("load.retry"), disabled: blocked || gameRunning, onPress: reinstall }) })] })), recipeBlocked && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t("up.recipe.blocked") }), detail.recipe_info && (SP_JSX.jsx(WikiFacts, { appid: appid, info: detail.recipe_info, installed: !!install, onApplied: () => void load() })), antiCheatApplies && !acceptedBefore && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "danger", children: t("up.error.anti_cheat") }), SP_JSX.jsx(SegmentRow, { value: confirmAntiCheat ? "yes" : null, onChange: () => setConfirmAntiCheat(!confirmAntiCheat), options: [{ value: "yes", label: t("up.error.anti_cheat.confirm") }] })] }))] })), detail && spatial && SP_JSX.jsx(MakoScaling, { appid: appid, liveAppid: game.liveAppid, isNonSteam: game.isNonSteam, testedResolution: tested?.mode === "mako" ? tested.render?.join(" × ") : undefined, disabled: running || foreignBusy || gameRunning || switchingScaler || !!detail.updating, gameRunning: gameRunning, mixed: externalHelix, onChanged: () => { void load(); onChanged(); } }, appid), detail && !pendingModel && !spatial && !detail.native && !externalHelix && !replacesFsr && qualityMode.mode !== "game" && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Label, { children: t("up.section.quality") }), SP_JSX.jsx(SegmentRow, { compact: true, disabled: qualityMode.mode === "locked", value: choice.quality && QUALITIES.includes(choice.quality) ? choice.quality : null, onChange: (quality) => changeChoice({ ...choice, quality }), options: QUALITIES.map((q) => ({ value: q, label: t(`up.quality.${q}`), caption: height === undefined ? undefined : `${renderHeight(height, q)}p` })) }), qualityMode.mode === "panel" && !detail.recipe_info?.quality_on_exit && SP_JSX.jsx(ListCard, { children: SP_JSX.jsx(ListRow, { first: true, label: t("up.quality.useGame"), caption: t(choice.quality === null ? "up.quality.useGameCaption" : "up.quality.panelCaption"), on: choice.quality === null, onPress: () => changeChoice({ ...choice, quality: choice.quality === null ? panelQuality.current : null }) }) })] })), detail && !pendingModel && !spatial && !detail.native && !externalHelix && (qualityMode.mode === "game" || replacesFsr) && SP_JSX.jsx(Note, { children: t("up.quality.inGame") }), detail && !pendingModel && !spatial && qualityMode.mode === "locked" && SP_JSX.jsx(Note, { children: t("up.quality.useInput", { input: qualityMode.input }) }), notice && (notice !== "up.notice.rdr2Dx12" || optiscalerRecipe) && (notice === "up.notice.dx11Launch"
                         ? SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuInfo, { size: 16 }), children: t(notice) })
                         : SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(notice) })), strain && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuTriangleAlert, { size: 16 }), tone: "warn", children: t(`up.steamMachine.${strain}`) }), gameFsrMako && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuInfo, { size: 16 }), children: t("up.input.gameFsrMako") }), recommendedInput && notice !== "up.notice.dx11Launch" && SP_JSX.jsx(Notice, { icon: SP_JSX.jsx(LuInfo, { size: 16 }), children: t("up.input.recommended", { input: recommendedInput, name: badgeLabel(selected, choice.model, choice.build).full }) }), detail && !spatial && !detail.native && (installedOptiscaler || detail.analysis.foreign_identity?.engine === "helixsr") && (SP_JSX.jsx(ImageControls, { appid: appid, disabled: running || foreignBusy || (gameRunning && !installedOptiscaler) || switchingScaler || !!detail.updating, gameRunning: gameRunning, revision: JSON.stringify(install?.options ?? null), ref: imageControls, onDirty: setImageDirty, onSavedForNextLaunch: () => setApplied("restart") }, `${appid}:${detail.analysis.target}:${install?.build ?? "foreign"}`)), detail && !detail.native && helix && SP_JSX.jsx(Note, { children: t("up.helix.pick.fsr") }), detail && !detail.native && selected?.engine === "proton" && SP_JSX.jsx(Note, { children: t("up.proton.note") }), detail && !pendingModel && !spatial && !detail.native && !externalHelix && !running && (status === "broken" || dirty || imageDirty || install) && (SP_JSX.jsx("div", { style: { display: "flex", flexDirection: "column", gap: theme.space.sm, paddingTop: theme.space.sm, borderTop: `1px solid ${theme.color.hairline}` }, children: status === "broken" || (install?.repair_build && choice.build === install.repair_build) ? (SP_JSX.jsxs(Row$3, { children: [install?.repair_build && deactivate, SP_JSX.jsx(ActionButton$1, { primary: true, label: t("up.repair"), onPress: reinstall, disabled: blocked || gameRunning })] })) : !install ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [activationInput && SP_JSX.jsx(Note, { children: t("up.input.activate", { input: guidance?.fixedQuality ? activationInput + " (" + t("up.quality.quality") + ")" : activationInput }) }), SP_JSX.jsx(Row$3, { children: SP_JSX.jsx(ActionButton$1, { primary: true, label: t("up.activate", { name: badgeLabel(selected, choice.model, choice.build).full }), onPress: () => apply(), disabled: blocked }) })] })) : dirty || imageDirty ? (SP_JSX.jsxs(SP_JSX.Fragment, { children: [dirty && changes.map((line) => (SP_JSX.jsx("span", { style: { fontSize: theme.font.caption + 1, color: theme.color.textMuted, textAlign: "center" }, children: line }, line))), SP_JSX.jsxs(Row$3, { children: [SP_JSX.jsx(ActionButton$1, { label: t("up.discard"), onPress: () => { discard(); imageControls.current?.discard(); } }), SP_JSX.jsx(ActionButton$1, { primary: true, label: t("up.save"), onPress: saveAll, disabled: blocked })] })] })) : (SP_JSX.jsx(Row$3, { children: deactivate })) })), applied === "now" && !message && SP_JSX.jsx(Note, { children: t("up.live.appliedNow") }), (applied === "restart" || awaitingExit) && !message && gameRunning && (SP_JSX.jsxs(InView, { children: [SP_JSX.jsx(Note, { children: t(awaitingExit ? "up.live.appliedOnExit" : "up.live.appliedNext") }), SP_JSX.jsxs(Row$3, { children: [awaitingExit && SP_JSX.jsx(ActionButton$1, { label: t("up.discard"), onPress: discard }), SP_JSX.jsx(ActionButton$1, { primary: awaitingExit, label: t("up.restart.button"), onPress: askRestart })] })] })), applied === "restarting" && SP_JSX.jsx(Note, { children: t("up.restart.doing") }), detail && playing && !comparing && (SP_JSX.jsx(DuringPlay, { appid: appid, optiscaler: installedOptiscaler, fpsCounter: detail.recipe_info?.fps_counter !== false, fg: installedOptiscaler && install?.options.fg === "on", live: live, onGenerating: setGenerating, focusCompare: compareClosed, onCompareFocused: () => setCompareClosed(false), onCompare: () => { setCompareClosed(false); setComparing(true); } })), detail && install && comparing && (SP_JSX.jsx(CompareView, { appid: appid, gameRunning: gameRunning, onClose: () => { setCompareClosed(true); setComparing(false); } }))] }), detail && !recomp && (!standalone || appid === "12210") && (SP_JSX.jsx(FrameGenRow, { duo: duo, disabled: running || foreignBusy, onApplyOptiscaler: (fg, route, consent) => applyFrameGeneration(fg, route, undefined, consent), optiscalerDisabled: blocked || !!standalone, appid: appid, liveAppid: game.liveAppid, isNonSteam: game.isNonSteam, gameRunning: gameRunning, recommendedRoutes: solution ? solution.fg_plan?.routes ?? {} : undefined, routes: detail.native || !selectedFgPlan || replacesFsr ? {} : routes, canConfigureModFg: installedOptiscaler, inputs: detail.native || gameFsrMako ? {} : inputs, optiscaler: { fg: choice.fg ?? "off", route }, fgMultiplier: choice.fg_multiplier ?? install?.options.fg_multiplier ?? 2, installedRoute: install?.options.fg === "on" ? install.options.fg_route ?? detail.fg_plan?.route ?? detail.fg_plan?.source ?? "game" : null, gpu: overview.gpu, xemfgAvailable: overview.xemfg_available === true, anrSettings: detail.recipe_info?.anr_settings, onOptiscaler: (fg, fg_route) => changeChoice({ ...choice, fg, fg_route: fg_route ?? choice.fg_route ?? null }), onMultiplier: (fg_multiplier) => changeChoice({ ...choice, fg_multiplier }), onApplyMultiplier: (fg_multiplier) => applyFrameGeneration("on", route, fg_multiplier), renderAdvanced: (restore) => detail.native ? restore && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { role: "separator", style: { borderTop: `1px solid ${theme.color.hairline}`, marginTop: theme.space.md, paddingTop: theme.space.sm } }), SP_JSX.jsx(Fold, { label: t("up.advanced"), open: advanced, onToggle: toggleAdvanced }), advanced && SP_JSX.jsx(ListCard, { children: restore })] })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx("div", { role: "separator", style: { borderTop: `1px solid ${theme.color.hairline}`, marginTop: theme.space.md, paddingTop: theme.space.sm } }), SP_JSX.jsx(Fold, { label: t("up.advanced"), open: advanced, onToggle: toggleAdvanced }), advanced && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(ListCard, { children: [restore, detail.foreign_backup && !install && !detail.analysis.foreign && (SP_JSX.jsx(ListRow, { label: t("up.foreign.restore"), disabled: foreignBusy || running || gameRunning, onPress: () => void foreignAction(restoreForeignUpscaler) })), playing && installedOptiscaler && detail.recipe_info?.fps_counter !== false && (SP_JSX.jsx(ListRow, { label: t("up.play.fpsStyle"), chevron: true, onPress: () => void nextCounterStyle() })), nativeVulkanAvailable && SP_JSX.jsx(ListRow, { label: t("up.vulkan.native"), caption: t("up.vulkan.native.caption"), on: nativeVulkan, disabled: running || foreignBusy, onPress: () => changeChoice({ ...choice, vulkan_native: !nativeVulkan }) }), installedOptiscaler && !running && SP_JSX.jsx(AdvancedIni, { appid: appid }), SP_JSX.jsx(ListRow, { label: t("up.exe"), detail: detail.analysis.manual && detail.analysis.exe ? detail.analysis.exe.split("/").pop() : t("up.exe.auto"), chevron: true, disabled: running, onPress: () => void pickExe() }), detail.analysis.manual && (SP_JSX.jsx(ListRow, { label: t("up.detect.auto"), disabled: running, onPress: () => void clearExe() })), install && !running && SP_JSX.jsx(ListRow, { label: t("up.verify"), chevron: true, busy: verifying, onPress: () => void check() }), install && !running && (SP_JSX.jsx(ListRow, { danger: true, label: t("up.remove"), caption: t("up.remove.caption"), onPress: () => start(() => uninstallUpscaler(appid)) }))] }), counterStyleFailed && SP_JSX.jsx(Note, { tone: "warn", children: t("up.live.failed") }), (selectedModels?.length ?? 0) > 1 && SP_JSX.jsx(Note, { children: t("up.model.help") }), blockedBuilds.map((b) => (SP_JSX.jsx(Note, { children: t(buildBlocker(b, inputs, protonEnv) === "needsProton" ? "up.proton.needsProton" : "up.helix.needsFsr31", { name: buildLabel(b) }) }, b.id))), coming.map((b) => SP_JSX.jsx(Note, { children: t("up.build.soonLine", { name: buildLabel(b) }) }, b.id)), detail.history.length > 1 && (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsx(Label, { children: t("up.history") }), [...detail.history].reverse().slice(0, 5).map((entry) => {
                                             const build = builds.find((b) => b.id === entry.build);
@@ -76668,6 +77048,9 @@ class HudRuntime {
             this.saving = this.flush().finally(() => (this.saving = null));
         return this.saving;
     }
+    whenSaved() {
+        return this.saving ?? Promise.resolve();
+    }
     async flush() {
         while (this.pending) {
             const next = this.pending;
@@ -76699,7 +77082,7 @@ class HudRuntime {
 
 /** Pushed backend snapshots, handed straight to the pieces that draw them; React never re-renders per snapshot. */
 class HudStream {
-    constructor(port, readPlaytime = () => null) {
+    constructor(port, readPlaytime) {
         this.port = port;
         this.readPlaytime = readPlaytime;
         this.listeners = new Set();
@@ -76750,11 +77133,11 @@ class HudStream {
     }
     /** `appid` is Steam's live id of the game, which gamescope also uses for non-Steam shortcuts. */
     async watch(visible, metrics, appid = null) {
-        const wanted = visible && appid !== null && metrics.includes("playtime");
+        const wanted = this.readPlaytime && visible && appid !== null && metrics.includes("playtime");
         if (!wanted)
             this.playtime = null;
         else if (this.playtime?.appid !== appid)
-            this.playtime = { appid, minutes: this.readPlaytime(appid) };
+            this.playtime = { appid, minutes: this.readPlaytime?.(appid) ?? null };
         // The total is built on the session the backend measures, so it is asked for even when no piece shows it.
         const sorted = visible ? [...new Set(wanted ? [...metrics, "session"] : metrics)].sort() : [];
         const live = visible ? appid : null;
@@ -76935,7 +77318,6 @@ const es = {
     "hud2.editor.bg.shots": "Tus capturas",
     "hud2.editor.bg.library": "Biblioteca de Steam",
     "hud2.editor.bg.none": "Aún no hay capturas. Haz una con Steam + R1 y saldrá aquí.",
-    "hud2.editor.bg.pick": "Elegir otro fondo",
     "hud2.editor.legend.pick": "Elegir",
     "hud2.editor.legend.grab": "Coger",
     "hud2.editor.legend.drop": "Soltar",
@@ -76949,8 +77331,6 @@ const es = {
     "hud2.editor.legend.back": "Atrás",
     "hud2.editor.legend.background": "Fondo",
     "hud2.editor.resize": "Cambiar tamaño",
-    "hud2.editor.reorder.before": "Mover antes",
-    "hud2.editor.reorder.after": "Mover después",
     "hud2.editor.start.title": "¿Por dónde empiezas?",
     "hud2.editor.start.blank": "Empezar en blanco",
     "hud2.editor.start.hint": "Elige una base. Luego cambias lo que quieras.",
@@ -77185,7 +77565,6 @@ const en = {
     "hud2.editor.bg.shots": "Your screenshots",
     "hud2.editor.bg.library": "Steam library",
     "hud2.editor.bg.none": "No screenshots yet. Take one with Steam + R1 and it will show up here.",
-    "hud2.editor.bg.pick": "Choose another background",
     "hud2.editor.legend.pick": "Pick",
     "hud2.editor.legend.grab": "Grab",
     "hud2.editor.legend.drop": "Drop",
@@ -77199,8 +77578,6 @@ const en = {
     "hud2.editor.legend.back": "Back",
     "hud2.editor.legend.background": "Background",
     "hud2.editor.resize": "Resize",
-    "hud2.editor.reorder.before": "Move earlier",
-    "hud2.editor.reorder.after": "Move later",
     "hud2.editor.start.title": "Where do you want to start?",
     "hud2.editor.start.blank": "Start blank",
     "hud2.editor.start.hint": "Pick a base. Change anything you like afterwards.",
@@ -77435,7 +77812,6 @@ const it = {
     "hud2.editor.bg.shots": "I tuoi screenshot",
     "hud2.editor.bg.library": "Libreria di Steam",
     "hud2.editor.bg.none": "Ancora nessuno screenshot. Falne uno con Steam + R1 e comparirà qui.",
-    "hud2.editor.bg.pick": "Scegli un altro sfondo",
     "hud2.editor.legend.pick": "Scegli",
     "hud2.editor.legend.grab": "Prendi",
     "hud2.editor.legend.drop": "Lascia",
@@ -77449,8 +77825,6 @@ const it = {
     "hud2.editor.legend.back": "Indietro",
     "hud2.editor.legend.background": "Sfondo",
     "hud2.editor.resize": "Ridimensiona",
-    "hud2.editor.reorder.before": "Sposta prima",
-    "hud2.editor.reorder.after": "Sposta dopo",
     "hud2.editor.start.title": "Da dove vuoi partire?",
     "hud2.editor.start.blank": "Parti da zero",
     "hud2.editor.start.hint": "Scegli una base. Poi cambi quello che vuoi.",
@@ -77685,7 +78059,6 @@ const de = {
     "hud2.editor.bg.shots": "Deine Screenshots",
     "hud2.editor.bg.library": "Steam-Bibliothek",
     "hud2.editor.bg.none": "Noch keine Screenshots. Mach einen mit Steam + R1, dann erscheint er hier.",
-    "hud2.editor.bg.pick": "Anderen Hintergrund wählen",
     "hud2.editor.legend.pick": "Wählen",
     "hud2.editor.legend.grab": "Greifen",
     "hud2.editor.legend.drop": "Ablegen",
@@ -77699,8 +78072,6 @@ const de = {
     "hud2.editor.legend.back": "Zurück",
     "hud2.editor.legend.background": "Hintergrund",
     "hud2.editor.resize": "Größe ändern",
-    "hud2.editor.reorder.before": "Nach vorn",
-    "hud2.editor.reorder.after": "Nach hinten",
     "hud2.editor.start.title": "Womit möchtest du beginnen?",
     "hud2.editor.start.blank": "Leer beginnen",
     "hud2.editor.start.hint": "Wähle eine Basis. Danach änderst du, was du willst.",
@@ -77935,7 +78306,6 @@ const ptBR = {
     "hud2.editor.bg.shots": "Suas capturas",
     "hud2.editor.bg.library": "Biblioteca da Steam",
     "hud2.editor.bg.none": "Ainda não há capturas. Tire uma com Steam + R1 e ela aparecerá aqui.",
-    "hud2.editor.bg.pick": "Escolher outro fundo",
     "hud2.editor.legend.pick": "Escolher",
     "hud2.editor.legend.grab": "Pegar",
     "hud2.editor.legend.drop": "Soltar",
@@ -77949,8 +78319,6 @@ const ptBR = {
     "hud2.editor.legend.back": "Voltar",
     "hud2.editor.legend.background": "Fundo",
     "hud2.editor.resize": "Redimensionar",
-    "hud2.editor.reorder.before": "Mover para antes",
-    "hud2.editor.reorder.after": "Mover para depois",
     "hud2.editor.start.title": "Por onde você quer começar?",
     "hud2.editor.start.blank": "Começar em branco",
     "hud2.editor.start.hint": "Escolha uma base. Depois mude o que quiser.",
@@ -78185,7 +78553,6 @@ const fr = {
     "hud2.editor.bg.shots": "Tes captures",
     "hud2.editor.bg.library": "Bibliothèque Steam",
     "hud2.editor.bg.none": "Aucune capture pour l'instant. Fais-en une avec Steam + R1 et elle apparaîtra ici.",
-    "hud2.editor.bg.pick": "Choisir un autre arrière-plan",
     "hud2.editor.legend.pick": "Choisir",
     "hud2.editor.legend.grab": "Prendre",
     "hud2.editor.legend.drop": "Poser",
@@ -78199,8 +78566,6 @@ const fr = {
     "hud2.editor.legend.back": "Retour",
     "hud2.editor.legend.background": "Arrière-plan",
     "hud2.editor.resize": "Redimensionner",
-    "hud2.editor.reorder.before": "Placer avant",
-    "hud2.editor.reorder.after": "Placer après",
     "hud2.editor.start.title": "Par où voulez-vous commencer ?",
     "hud2.editor.start.blank": "Partir de zéro",
     "hud2.editor.start.hint": "Choisissez une base. Ensuite, changez ce que vous voulez.",
@@ -78949,6 +79314,7 @@ var index = definePlugin(() => {
     }));
     const standardLifecycle = new AbortController();
     startAutoRepair(standardLifecycle.signal);
+    void refreshLosslessLaunch(standardLifecycle.signal);
     const releaseArtworkHost = configureArtworkHost({ read: getDuoArtwork, write: setDuoArtwork });
     const releaseVidaArtworkHost = vidaArtwork.configureHost({
         read: () => getThemeArtwork("vida"),
