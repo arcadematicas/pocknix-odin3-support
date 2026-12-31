@@ -36,7 +36,7 @@ lo que es acción nuestra; así no se confunde "abierto" con "pendiente de nosot
 
 | 2026-12-04 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/pull/2 | PR | open · 3 comentarios · 03/12 · pendiente review | ellos | Revisar el shader CRT MIT y el selector; no tocar hasta que conteste. Release del fork publicada y comentada en #6. |
 | 2026-12-04 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/issues/6 | Issue | **closed** · 2 comentarios · 04/12 | hecho | Propuesta de RA local; cerrado. No insistir. |
-| 2026-12-04 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/issues/7 | Issue | open · 0 comentarios · 04/12 | ellos | Propuesta de presets de zoom (Original/Wide/Close) y oferta de prototipo/PR; esperar interés. |
+| 2026-12-04 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/issues/7 | Issue | open · upstream mergió el zoom (31/12) | ellos | Upstream implementó el zoom del mapa en master (872626a, c8149de, 2adb0c1 → 75e5a0c); ya lo tenemos en linux-hd-ra-local vía merge ea9a29f. Sin acción; esperar cierre upstream, no insistir. |
 | 2026-12-05 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/pull/8 | PR | **closed (no merge)** · 3 comentarios · 09/12 | hecho | Rumble ampliado y volumen MSU independiente, rebasado sobre `b9e94a0`; cerrado sin integrar. No insistir. |
 | 2026-12-03 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/pull/3 | PR | **closed** (no merge) · 1 comentario · 03/12 | hecho | Referencia de los scripts de build Linux; cerrado. |
 | 2026-12-03 | Zelda 3 HD (ghost19880) | https://github.com/ghost19880/zelda3/pull/4 | PR | **closed** (no merge) · 1 comentario · 03/12 | hecho | Fix de 60 Hz/VSync integrado por otra vía; cerrado. |
