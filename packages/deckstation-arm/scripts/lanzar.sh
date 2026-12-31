@@ -119,7 +119,13 @@ fi
 case "$(basename "${EXEC_TARGET:-}")" in
   *[Rr]etro[Aa]rch*)
     _hk="$DIR/../../configs/retroarch/retroarch-hotkeys.cfg"
-    [ -r "$_hk" ] && set -- "--appendconfig=${_hk}" "$@"
+    if [ -r "$_hk" ]; then
+      # Mando nativo (sin InputPlumber): no hay mando virtual, el jugador 1 es el indice 0.
+      if compgen -G "/sys/firmware/devicetree/base/soc@0/*/*/gamepad/native-gamepad" >/dev/null; then
+        _hk="${_hk}|$DIR/../../configs/retroarch/retroarch-native-gamepad.cfg"
+      fi
+      set -- "--appendconfig=${_hk}" "$@"
+    fi
     ;;
 esac
 
