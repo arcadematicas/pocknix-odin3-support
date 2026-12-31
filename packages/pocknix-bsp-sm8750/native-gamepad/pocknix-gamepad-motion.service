@@ -6,7 +6,7 @@ After=hexagonrpcd-adsp-sensorspd.service
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=/usr/local/bin/rsinput-motion --matrix 0,-1,0,1,0,0,0,0,1
+ExecStart=/usr/local/bin/pocknix-gamepad-motion-start
 Restart=on-failure
 RestartSec=2
 CPUSchedulingPolicy=fifo

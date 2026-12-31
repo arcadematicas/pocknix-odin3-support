@@ -111,7 +111,7 @@ function ResetCalibModal({ onConfirm, closeModal }: { onConfirm: () => Promise<v
       strDescription={
         running
           ? "Restableciendo…"
-          : "Se borra la calibración guardada y los sticks y gatillos vuelven a los rangos por defecto del driver. InputPlumber se reinicia y el mando se desconecta un segundo."
+          : "Se borra la calibración guardada y los sticks y gatillos vuelven a los rangos por defecto del driver. El mando se desconecta un segundo."
       }
       strOKButtonText={running ? "Restableciendo…" : "Restablecer"}
       bDestructiveWarning={true}
@@ -527,7 +527,7 @@ export function System({ config, setConfig }: {
           <PanelSectionRow>
             <ToggleField
               label="Giroscopio"
-              description="Giro del Sensor Core (SSC) para Steam Input. Al cambiarlo se reinicia inputplumber."
+              description="Giro del Sensor Core (SSC) para Steam Input. Al cambiarlo, el mando puede desconectarse un segundo."
               checked={gyro.enabled}
               onChange={(v: boolean) => cambiarGiro(v)}
             />

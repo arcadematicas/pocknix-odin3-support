@@ -108,7 +108,9 @@ pkgver=0.1.0
 #     service.py cambió upstream (ya no se comprueba 'foreign') y se actualiza en las DOS copias
 #     del script (overlay + rootfs, sincronizadas). El dist nuevo ya trae el optional chaining del
 #     frontend (DFL?.staticClasses?.Title): el parche de frontend sigue no-op.
-pkgrel=98
+# pkgrel 99 (31/12/2026): el giroscopio de CalvOS Control reinicia pocknix-gamepad-motion con el
+#     mando nativo (sin InputPlumber).
+pkgrel=99
 pkgdesc="Decky Loader (arm64 nativo) + CalvOS Control + default CSS Loader theme"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
