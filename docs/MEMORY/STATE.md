@@ -1,3 +1,10 @@
+## 31/12/2026 — Paridad kernel Armada (SM8750 kernel-next + SM8250) CERRADA
+
+- **SM8750 (kernel-next 7.3.11, commit 93a8e4d3)**: portados 0038d (20-sm8750), 0536/0538/0539 (40-armada-upstream), 1023/1025/1026 como 36-kettle/1423-1425 (1022 ya estaba como 1422). Stack aplica 238/238; `make kernel DEVICE=sm8750` OK (Image 46.774.784 B, md5 af1b8026...). 0528a/b/c NO van al SM8750 (sm8250.c; SM8750 usa sc8280xp y CONFIG_SND_SOC_SM8250 off) -> waived.
+- **SM8250 (odin3-sm8750, commit 634024ad)**: portados 15 a 20-sm8250 (0096/0097/0099/0101/0114, 0528a/b/c, 0637-0642, 0644). Stack aplica 88/88. **0643 pendiente** de rebase a 7.2 (msm_dp_audio_prepare distinto) -> waived.
+- **Chivato**: armada=0 en ambos (SM8750 0 faltan, 19 por contenido, 11 waived; SM8250 0). Doc `docs/ARMADA-KERNEL-PARIDAD-20261231.md`. Centro `0ed4562` (waivers) pusheado.
+- **Pendiente**: rebase de 0643; empaquetar/probar kernel-next en la Portal (no tocado).
+
 ## 31/12/2026 — Strata (PC): mantenimiento automatico + guardia de reinicio
 
 - Strata corre en el PC como `strata-qwen.path`/`strata-qwen.service` (usuario; `strata launch --yes --no-tui --preset "Compact 256K" --port 8090`, datos en SHARE `IA Local/Qwen4`). Fallo hoy 14:09 (core dump de `strata-host` en ROCm AsyncEventsLoop); el runtime de Control relanzo el motor luego. Actualizado 16:59 con el script nuevo: Control 0.1.98->0.1.100, motor Qwen4 0.1.99->0.1.100 (terminal 0.2.46->0.2.48); servicio reiniciado, HTTP 200.
