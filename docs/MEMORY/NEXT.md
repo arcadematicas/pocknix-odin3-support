@@ -304,3 +304,5 @@ Pocknix ya tiene `pocknix-proton-wrapper` con `inject_x86_protocol_libs`, `repai
 > **30/12/2026 — SGSR/MangoHud**: mangohud 0.8.5.rc1.r48.g136eea3d en repo+R2 sm8750 (fila UPSCALER con SGSR via gamescope); gamescope ya hacía FSR→SGSR (upstream-0009). Pendiente: integrar toggle Sharp→SGSR en Panel/CalvOS Control junto a MAKO.
 
 > **30/12/2026 (2) — ventilador**: Panel de Control (pocknix-pwm) lee `[fan] min_pwm` de `/etc/armada/power-profiles.conf`; sin fichero floor=51 (no para nunca). BSP 85 lo instala con 0 -> pwm1=0 a 37C con `silent`. R2 sm8750.
+
+> **31/12/2026 — Zelda3 HD-2D toast de logros**: Fase 1 cerrada en `zelda3-hd2d` `hd2d-merge` (`68d62ab`, push fork OK): banner con el fuente VWF del diálogo, cabecera localizada, 5 s, dedup OK. Pendiente: checks visuales extra (cabecera DE, fallback 6x7) y ligar el toast al RT real (hoy solo hook de debug).

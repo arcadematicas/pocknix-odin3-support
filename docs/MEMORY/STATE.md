@@ -32,3 +32,11 @@
 - El que no bajaba era el **Panel de Control (Hooandee)**: su backend `pocknix-pwm` (PocknixFanBackend -> ArmadaFanBackend -> GenericPwmFanBackend min_duty=powerd_min_duty()) lee `[fan] min_pwm` de `/etc/armada/power-profiles.conf`; sin fichero cae a `_DEFAULT_MIN_DUTY = 51` -> pwm clavado en 51 aunque el preset `silent` diga 0 a 40C.
 - **Arreglo**: BSP 85 instala `/etc/armada/power-profiles.conf` con `[fan] min_pwm = 0` (backup). En la Portal: reiniciado `pocknix-decky-loader.service`, Panel loguea `Fan transition pocknix-pwm curve applied`, `pwm1 = 0` a ~37C con preset `silent`. Publicado en R2 sm8750 (+1 -1).
 
+
+## 31/12/2026 — Zelda3 HD-2D: toast de logros dedicado (Fase 1)
+
+- Toast de desbloqueo sustituido en `~/zelda3-hd2d` (rama `hd2d-merge`): banner centrado con el fuente VWF del diálogo del idioma activo, cabecera EN/DE/ES por el idioma del menú, puntos dorados alineados a la derecha, corte en ≤2 líneas por espacios con elipsis y duración 5 s; SFX nativo de logro al desbloquear; sin re-toast de logros ya desbloqueados y `saves/achievements.dat` con formato intacto.
+- Ficheros: `hd2d/hd2d.h`, `hd2d/notice.cpp` (+327/−1), `src/hd_achievements.c`; hook de prueba `HD2D_RA_TEST_UNLOCK=<idx>` solo con `HD2D_RA_DEBUG`. Commit `68d62ab`, push `fork hd2d-merge` (`047d9c7..68d62ab`, sin force).
+- Ojo con el fuente del diálogo: el MemBlk del asset 95 de `zelda3_assets.dat` es `[tabla de 4 B][4096 B de glyphs][99 B de anchuras]`; los glyphs se leen con `FindIndexInMemblk(blk,0)` (igual que `VWF_RenderSingle`); leer `blk.ptr` directo desplaza 4 bytes y producía líneas de guiones sobre el texto (bug encontrado y corregido en esta Fase 1).
+- Verificado: `make -j4` OK con `-Werror`; smoke EXIT=124 + línea de init; captura Xvfb con texto VWF limpio y toast que desaparece a los 5 s; deduplicación OK; el `dat` y los temporales de prueba borrados; `hd2d_settings.txt` sin cambios.
+- Plan actualizado en `~/zelda3-build` `docs/PLAN-FUSION-HD2D.md` (commit `57996f2`, push `origin linux-hd-ra-local`). Pendiente de Fase 1: revisión visual de la cabecera DE y de la línea base del fallback 6x7; el toast 2D de `hd_menu` no se porta.
