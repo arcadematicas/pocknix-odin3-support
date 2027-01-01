@@ -6,32 +6,138 @@ Subject: [PATCH] input: rsinput: give each reader its own rumble slot
 With native-gamepad, Steam and a game both open the gamepad. The single
 force feedback slot went to whichever uploaded first, and the other got
 ENOSPC, so a game with Steam Input off could not rumble while Steam held
-the slot. The haptics driver plays one effect and ignores the effect id
-on playback, so the latest request still wins.
+the slot.
+
+The haptics chip holds only the last uploaded effect and ignores the
+effect id, and a stop unloads it. Load a slot's effect again before
+playing it when the chip holds another or none. The latest played effect
+wins, and uploads and stops for the other slots leave it alone.
 ---
- drivers/input/joystick/rsinput.c | 5 ++++-
- 1 file changed, 4 insertions(+), 1 deletion(-)
+ drivers/input/joystick/rsinput.c         |  2 +-
+ drivers/input/misc/qcom-hv-haptics.c     | 40 ++++++++++++++++++++---
+ include/linux/soc/qcom/qcom_hv_haptics.h |  3 ++
+ 3 files changed, 40 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/input/joystick/rsinput.c b/drivers/input/joystick/rsinput.c
-index 7d4a2b2..2f00ffc 100644
+index 7d4a2b2..94a5af5 100755
 --- a/drivers/input/joystick/rsinput.c
 +++ b/drivers/input/joystick/rsinput.c
-@@ -634,6 +634,9 @@ static const struct serdev_device_ops rsinput_rx_ops = {
-     .receive_buf = rsinput_rx,
- };
- 
-+/* One slot per reader (Steam, a game), the haptics chip plays the latest request. */
-+#define RSINPUT_FF_EFFECTS 16
-+
- static int rsinput_rumble_upload(struct input_dev *dev, struct ff_effect *effect,
-                                  struct ff_effect *old)
- {
-@@ -1036,7 +1039,7 @@ static int rsinput_probe(struct serdev_device *serdev) {
+@@ -1036,7 +1036,7 @@ static int rsinput_probe(struct serdev_device *serdev) {
  
      input_set_capability(drv->input, EV_FF, FF_PERIODIC);
  
 -    error = input_ff_create(drv->input, 1);
-+    error = input_ff_create(drv->input, RSINPUT_FF_EFFECTS);
++    error = input_ff_create(drv->input, QCOM_HAPTICS_GLOBAL_EFFECTS);
      if (error) {
          dev_err(&serdev->dev, "Unable to create force feedback device: %d\n", error);
          return error;
+diff --git a/drivers/input/misc/qcom-hv-haptics.c b/drivers/input/misc/qcom-hv-haptics.c
+index c76bfa5..f981a12 100755
+--- a/drivers/input/misc/qcom-hv-haptics.c
++++ b/drivers/input/misc/qcom-hv-haptics.c
+@@ -792,7 +792,11 @@ struct haptics_chip {
+ 	struct notifier_block		lpass_ssr_nb;
+ 	struct mutex			vmax_lock;
+ 	struct work_struct		set_gain_work;
++	/* Guards the two below. The chip holds only the last uploaded effect. */
+ 	struct mutex			global_ff_lock;
++	struct ff_effect		global_effects[QCOM_HAPTICS_GLOBAL_EFFECTS];
++	/* Slot the chip holds, or -1. */
++	int				global_loaded_id;
+ 	struct work_struct		global_playback_work;
+ 	spinlock_t			global_playback_lock;
+ 	u32				global_playback_seq;
+@@ -6454,6 +6458,7 @@ static int haptics_probe(struct platform_device *pdev)
+ 	INIT_DELAYED_WORK(&chip->stop_work, haptics_stop_constant_effect_play);
+ 	INIT_WORK(&chip->set_gain_work, haptics_set_gain_work);
+ 	mutex_init(&chip->global_ff_lock);
++	chip->global_loaded_id = -1;
+ 	spin_lock_init(&chip->global_playback_lock);
+ 	INIT_WORK(&chip->global_playback_work, haptics_global_playback_work);
+ 
+@@ -6758,6 +6763,15 @@ static void haptics_shutdown(struct platform_device *pdev)
+ 	haptics_ds_suspend_config(chip->dev);
+ }
+ 
++/* Called with global_ff_lock held. */
++static int haptics_global_load(struct haptics_chip *chip, struct ff_effect *effect)
++{
++	int ret = haptics_upload_effect(chip->input_dev, effect, NULL);
++
++	chip->global_loaded_id = ret ? -1 : effect->id;
++	return ret;
++}
++
+ static void haptics_global_playback_work(struct work_struct *work)
+ {
+ 	struct haptics_chip *chip = container_of(work, struct haptics_chip,
+@@ -6781,10 +6795,19 @@ static void haptics_global_playback_work(struct work_struct *work)
+ 		spin_unlock_irqrestore(&chip->global_playback_lock, flags);
+ 
+ 		mutex_lock(&chip->global_ff_lock);
+-		if (val)
++		if (val && effect_id != chip->global_loaded_id) {
++			ret = haptics_global_load(chip, &chip->global_effects[effect_id]);
++			if (ret) {
++				dev_warn_ratelimited(chip->dev, "global load failed: %d\n", ret);
++				val = 0; /* or the slot still playing could no longer be stopped */
++			}
++		}
++		if (val) {
+ 			ret = haptics_playback(chip->input_dev, effect_id, val);
+-		else
++		} else {
+ 			ret = haptics_erase(chip->input_dev, effect_id);
++			chip->global_loaded_id = -1;
++		}
+ 		mutex_unlock(&chip->global_ff_lock);
+ 
+ 		if (ret)
+@@ -6800,7 +6823,7 @@ static void haptics_global_playback_work(struct work_struct *work)
+ int qcom_spmi_haptics_global_upload(struct ff_effect *effect)
+ {
+ 	struct haptics_chip *chip;
+-	int ret;
++	int ret = 0;
+ 
+ 	/* Process context (the input_ff_upload ioctl), so the guard is safe */
+ 	mutex_lock(&haptics_global_lock);
+@@ -6811,7 +6834,11 @@ int qcom_spmi_haptics_global_upload(struct ff_effect *effect)
+ 	}
+ 
+ 	mutex_lock(&chip->global_ff_lock);
+-	ret = haptics_upload_effect(chip->input_dev, effect, NULL);
++	/* The worker loads the other slots when they play, so they do not disturb this one. */
++	if (effect->id == chip->global_loaded_id)
++		ret = haptics_global_load(chip, effect);
++	if (!ret)
++		chip->global_effects[effect->id] = *effect;
+ 	mutex_unlock(&chip->global_ff_lock);
+ 	mutex_unlock(&haptics_global_lock);
+ 
+@@ -6837,6 +6864,11 @@ int qcom_spmi_haptics_global_playback(int effect_id, int val)
+ 		return -ENODEV;
+ 
+ 	spin_lock_irqsave(&chip->global_playback_lock, flags);
++	/* A stop for a slot that did not play last must not end the current rumble. */
++	if (!val && effect_id != chip->global_effect_id) {
++		spin_unlock_irqrestore(&chip->global_playback_lock, flags);
++		return 0;
++	}
+ 	chip->global_effect_id = effect_id;
+ 	chip->global_playback_val = val;
+ 	chip->global_playback_seq++;
+diff --git a/include/linux/soc/qcom/qcom_hv_haptics.h b/include/linux/soc/qcom/qcom_hv_haptics.h
+index e32deab..020b700 100755
+--- a/include/linux/soc/qcom/qcom_hv_haptics.h
++++ b/include/linux/soc/qcom/qcom_hv_haptics.h
+@@ -10,6 +10,9 @@
+ #include <linux/remoteproc/qcom_rproc.h>
+ #include <linux/platform_device.h>
+ 
++/* One slot per reader of the gamepad, such as Steam and a game. */
++#define QCOM_HAPTICS_GLOBAL_EFFECTS 16
++
+ #if IS_ENABLED(CONFIG_INPUT_QCOM_HV_HAPTICS)
+ bool qcom_haptics_vi_sense_is_enabled(void);
+ 
