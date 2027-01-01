@@ -54,3 +54,10 @@ xdotool
 # gate lo cuente como provide externo de ALARM (mismo modelo que las deps de
 # peanuts/rustdesk). fastrpc lo declara en depends=.
 libyaml
+
+# --- ALARM core deps (glibc/gcc-libs): provided by ALARM on every device on
+# top of the frozen [pocknix-base]; they are not hosted extras but the device
+# resolves them from ALARM core, so the stage-check gate treats them as
+# external notes instead of missing providers.
+glibc
+gcc-libs
