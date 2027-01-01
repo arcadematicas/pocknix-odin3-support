@@ -71,20 +71,44 @@ avail="$(df -B1 --output=avail "$FLASH" | tail -1 | tr -d ' ')"
 
 mkdir -p "$FLASH/dtbs" "$FLASH/loader/entries"
 
+img_size="$(stat -c%s "${SRCROOT}/boot/Image")"
 if [ "$image_new" = 1 ]; then
+  if [ "$img_size" -lt 1048576 ]; then
+    say "ERROR: Image nuevo sospechosamente pequeno ($img_size B) — no se toca /flash"
+    exit 0
+  fi
   [ -z "$OUT_SUFFIX" ] && [ -f "$FLASH/Image" ] && put "$FLASH/Image" "$FLASH/Image.bak"
   put "${SRCROOT}/boot/Image" "$FLASH/Image${OUT_SUFFIX}"
   say "wrote $FLASH/Image${OUT_SUFFIX} (kernel ${kver})"
 fi
 
+# Safety: cuantos dtbs trae el paquete nuevo vs los que ya hay en /flash/dtbs
+n_new=${#dtbs[@]}
+n_old=$(ls "$FLASH"/dtbs/*.dtb 2>/dev/null | wc -l)
+if [ "$n_new" = 0 ]; then
+  say "ERROR: el paquete no trae ningun dtb ($SRCROOT/boot/dtbs vacio) — no se toca /flash"
+  exit 0
+fi
+if [ -z "$OUT_SUFFIX" ] && [ "$n_old" -gt 0 ] && [ "$n_new" -lt "$n_old" ]; then
+  say "AVISO: el paquete trae $n_new dtbs y /flash/dtbs tiene $n_old — NO se poda (se conservan los viejos)"
+  say "       (esto evita dejar sin dtb a un modelo; revisa si el build perdio los .dts)"
+  prune=0
+else
+  prune=1
+fi
 for d in "${dtbs[@]}"; do
   same "$d" "$FLASH/dtbs/$(basename "$d")" && [ -z "$OUT_SUFFIX" ] && continue
   put "$d" "$FLASH/dtbs/$(basename "$d")${OUT_SUFFIX}"
 done
 # OpenABL lists every dtb here in its model menu, so a board the kernel dropped must go too.
-if [ -z "$OUT_SUFFIX" ]; then
+# Pero nunca se borra sin copia: los podados van a /flash/dtbs.bak/.
+if [ -z "$OUT_SUFFIX" ] && [ "$prune" = 1 ]; then
+  mkdir -p "$FLASH/dtbs.bak"
   for d in "$FLASH"/dtbs/*.dtb; do
-    [ -f "${SRCROOT}/boot/dtbs/$(basename "$d")" ] || rm -f "$d"
+    [ -f "${SRCROOT}/boot/dtbs/$(basename "$d")" ] && continue
+    put "$d" "$FLASH/dtbs.bak/$(basename "$d")"
+    rm -f "$d"
+    say "dtb podado (a dtbs.bak): $(basename "$d")"
   done
 fi
 
