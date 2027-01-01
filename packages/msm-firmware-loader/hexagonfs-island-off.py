@@ -17,6 +17,12 @@ import shutil
 import sys
 
 BASE = "/run/msm-firmware-loader/hexagonrpc/sensors"
+# El arbol hexagonfs enlaza sensors/config desde la particion vendor (link_path) si esta
+# montada cuando corre msm-firmware-loader.sh; si ese mount falla, el enlace no existe
+# cuando corre este script y el config del SSC se queda con island=1. La copia del
+# firmware de la raiz (/usr/lib/firmware/sensors/config, pocknix-sensors-config) esta
+# siempre disponible: se usa como fuente cuando BASE/config no existe.
+ROOTFS_SENSORS = "/usr/lib/firmware/sensors"
 LOG = "/run/pocknix-island-off.log"
 
 
@@ -97,6 +103,33 @@ def copy_over_symlink(name: str) -> str | None:
     return path
 
 
+def _ensure_config_dir() -> str | None:
+    """Devuelve el directorio de config del SSC ya en /run y escribible.
+
+    Casos: (1) existe como directorio real -> ok; (2) es un symlink (a la particion
+    vendor o a /usr/lib/firmware) -> se copia y se sustituye; (3) NO existe (el
+    link_path fallo en el boot) -> se copia desde la raiz /usr/lib/firmware.
+    """
+    path = os.path.join(BASE, "config")
+    if os.path.islink(path):
+        return copy_over_symlink("config")
+    if os.path.isdir(path):
+        return path
+    # No existe: copiar desde la copia de la raiz.
+    real = os.path.join(ROOTFS_SENSORS, "config")
+    tmp = path + ".island-off"
+    try:
+        if os.path.exists(tmp):
+            shutil.rmtree(tmp)
+        shutil.copytree(real, tmp, symlinks=False)
+        os.rename(tmp, path)
+    except OSError as exc:
+        log(f"copy config (rootfs): {exc}")
+        return None
+    log(f"copiado config desde {real}")
+    return path
+
+
 def main() -> int:
     model = _model()
     if "odin 3" not in model.lower().replace("odin3", "odin 3"):
@@ -106,7 +139,7 @@ def main() -> int:
         return 0
 
     ok = False
-    cfg = copy_over_symlink("config")
+    cfg = _ensure_config_dir()
     if cfg:
         for name in os.listdir(cfg):
             if name.startswith("pakala") and name.endswith("_power_0.json"):
