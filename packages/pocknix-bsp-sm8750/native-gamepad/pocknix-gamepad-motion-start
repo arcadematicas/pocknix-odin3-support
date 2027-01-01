@@ -1,0 +1,12 @@
+#!/bin/bash
+# Starts rsinput-motion with the gyro settings of CalvOS Control (gyro.py). From Armada's armada-gamepad-motion-start.
+set -euo pipefail
+
+conf=/etc/pocknix/gyro.conf
+gyro=$(sed -n 's/^POCKNIX_GYRO=//p' "$conf" 2>/dev/null | head -1 || true)
+correction=$(sed -n 's/^POCKNIX_GYRO_CORRECTION=//p' "$conf" 2>/dev/null | head -1 || true)
+[[ "${gyro:-1}" == 1 ]] || exit 0
+
+args=(--matrix 0,-1,0,1,0,0,0,0,1 --gyro-auto-calibration)
+[[ -z "$correction" ]] || args+=(--mount-correction "$correction")
+exec /usr/local/bin/rsinput-motion "${args[@]}"

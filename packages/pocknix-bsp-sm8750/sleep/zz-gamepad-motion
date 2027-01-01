@@ -1,0 +1,6 @@
+#!/bin/sh
+# An open sensor keeps the ADSP awake and the SoC out of deep sleep (see packages/inputplumber 0008).
+case "$1" in
+  pre)  systemctl stop pocknix-gamepad-motion.service ;;
+  post) systemctl start pocknix-gamepad-motion.service ;;
+esac

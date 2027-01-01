@@ -1,0 +1,16 @@
+[Unit]
+Description=Gyro samples into the rsinput motion sensors node
+ConditionPathExistsGlob=/sys/firmware/devicetree/base/soc@0/*/*/gamepad/native-gamepad
+After=hexagonrpcd-adsp-sensorspd.service
+# The motion node and the sensors process can come up late.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/bin/pocknix-gamepad-motion-start
+Restart=on-failure
+RestartSec=2
+CPUSchedulingPolicy=fifo
+CPUSchedulingPriority=40
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Back paddles as back buttons while Steam Input is on for the game
+ConditionPathExistsGlob=/sys/firmware/devicetree/base/soc@0/*/*/gamepad/native-gamepad
+
+[Service]
+ExecStart=/usr/local/bin/rsinput-paddles
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

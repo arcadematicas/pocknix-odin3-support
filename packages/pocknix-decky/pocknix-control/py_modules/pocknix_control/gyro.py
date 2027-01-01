@@ -8,7 +8,8 @@ de la mount_matrix del yaml del dispositivo).
 Este modulo guarda la eleccion en /etc/pocknix/gyro.conf y materializa un drop-in
 propio (/etc/systemd/system/inputplumber.service.d/zz-pocknix-gyro.conf) que impone
 las dos variables; despues recarga systemd y reinicia inputplumber. Si el reinicio
-falla, se deja todo como estaba.
+falla, se deja todo como estaba. Con el mando nativo (sin InputPlumber) quien lee
+gyro.conf es pocknix-gamepad-motion, y es ese el que se reinicia.
 """
 from pathlib import Path
 import subprocess
@@ -16,6 +17,7 @@ import subprocess
 CONF = Path("/etc/pocknix/gyro.conf")
 DROPIN = Path("/etc/systemd/system/inputplumber.service.d/zz-pocknix-gyro.conf")
 BASE_DROPIN = Path("/usr/lib/systemd/system/inputplumber.service.d/10-fastrpc.conf")
+DEVICE_TREE = Path("/sys/firmware/devicetree/base")
 KEYS = ("POCKNIX_GYRO", "POCKNIX_GYRO_CORRECTION")
 # Mismas correcciones que Armada Control: invierten los ejes de Steam que dice el nombre.
 ORIENTATIONS = {
@@ -24,6 +26,11 @@ ORIENTATIONS = {
     "pitch-yaw": "-1,0,0;0,-1,0;0,0,1",
     "roll-yaw": "-1,0,0;0,1,0;0,0,-1",
 }
+
+
+def _gyro_service() -> str:
+    native = any(DEVICE_TREE.glob("soc@0/*/*/gamepad/native-gamepad"))
+    return "pocknix-gamepad-motion" if native else "inputplumber"
 
 
 def _supported() -> bool:
@@ -93,7 +100,7 @@ def _write(**changes) -> dict:
     _atomic_write(DROPIN, _dropin_text(enabled, correction))
     try:
         _run(["/usr/bin/systemctl", "daemon-reload"])
-        _run(["/usr/bin/systemctl", "restart", "inputplumber"])
+        _run(["/usr/bin/systemctl", "restart", _gyro_service()])
     except Exception:
         try:
             if previous_conf is None:

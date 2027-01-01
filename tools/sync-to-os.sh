@@ -130,6 +130,7 @@ overlay "packages/shared/calvos-dotnet-x86_64" "packages/shared/calvos-dotnet-x8
 overlay "packages/shared/calvos-decomps-tools" "packages/shared/calvos-decomps-tools"
 overlay "packages/shared/calvos-x86_64-libs" "packages/shared/calvos-x86_64-libs"
 overlay "packages/pocknix-bsp-common" "packages/shared/pocknix-bsp-common"
+overlay "packages/shared/pocknix-gamepad-calibration" "packages/shared/pocknix-gamepad-calibration"
 
 # --- kernel patches + DTS ----------------------------------------------------
 # kernel/patches/ mirrors the build's kernel/sm8750/patches/ layout (05-speedup, 10-mainline,
